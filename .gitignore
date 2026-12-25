@@ -41,24 +41,6 @@ keysync/typing-logs/
 cornix/generated/
 cornix/backups/
 
-# Claude runtime artifacts
-.claude/cache/
-.claude/backups/
-.claude/debug/
-.claude/history.jsonl
-.claude/projects/
-.claude/file-history/
-.claude/ide/
-.claude/paste-cache/
-.claude/plans/
-.claude/plugins/
-.claude/session-env/
-.claude/sessions/
-.claude/shell-snapshots/
-.claude/tasks/
-.claude/telemetry/
-.claude/todos/
-.claude/usage-data/
-.claude/stats-cache.json
+# Claude Code のマシン固有の設定と worktree
 .claude/settings.local.json
-!.claude/settings.json
+.claude/worktrees/

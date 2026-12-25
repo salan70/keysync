@@ -1,0 +1,7 @@
+# 取り込んだ資産と生成物は、GitHub の差分で折り畳み、言語の統計から外す。
+.claude/skills/** linguist-vendored
+.claude/agents/** linguist-vendored
+tools/pstack/upstream/** linguist-vendored
+pnpm-lock.yaml linguist-generated
+flake.lock linguist-generated
+src/ui/components/__snapshots__/** linguist-generated

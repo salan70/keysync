@@ -6,7 +6,7 @@
 ## プロジェクト
 
 KeySyncは複数のキーボードのキーマップを1か所で管理し、実機とOSへ同期するツールです。
-対象はCornix LPとMacのキーボード（MacBook内蔵、Magic Keyboard）です。
+対象は Cornix LP、Mac のキーボード（MacBook 内蔵、Magic Keyboard）、Linux で使う Apple 製キーボードです。
 
 ## クイックリファレンス
 
@@ -21,17 +21,19 @@ KeySyncは複数のキーボードのキーマップを1か所で管理し、実
 ```bash
 nix develop            # direnv 未設定の場合の devShell
 just                   # コマンド一覧（just --list）
-just setup             # pre-commit / pre-push フックの導入
+just setup             # 依存パッケージと Git フックの導入
 just lint              # pre-commit を全ファイルへ適用
 just format            # oxfmt
 just test              # pnpm test
+just verify            # 型検査とテストの全量（pre-push と同じ）
 just test-tools        # tools/ の Python（pstack と AI の hook）の test
 just docbridge-check   # コードとdocs/specs/のリンク検証
 just docbridge-audit   # 未ドキュメント / 未リンクの監査
 ```
 
 ツールチェーンは必ずピン留め環境経由で呼び出します（direnv 済みシェル、または `nix develop -c <cmd>`）。
-システムの `node` は要件を満たさない場合があるため直接使わないでください。
+システムの `node` は要件を満たさない場合があるため直接使わないでください。\
+direnv が効かない環境（クラウドなど）では、最初に `nix develop -c just setup` を実行します。
 
 ## 指示の優先順位
 
@@ -81,29 +83,26 @@ just docbridge-audit   # 未ドキュメント / 未リンクの監査
 - 上の 2 つは利用者の指示であり、`collaborating-on-github` の改行の基準より優先する。
 - 日本語と英数字やインラインコードの間には半角スペースを入れる。全角括弧の内外には入れない。
 
-## ブランチ戦略
+## コミットと push
 
-main ブランチへの直接コミットが可能です。feature branch は任意。
+main に直接 commit して push します。\
+feature branch と pull request は、ユーザーが頼んだときだけ使います。
 
-## コミット方針
-
-**ユーザーの指示を待たずに、作業単位ごとに commit します。** 完了報告のたびに commit の
-可否を確認する必要はありません。手順は `git-operations` スキルに従います。
-
-粒度は**判断 1 つ = commit 1 つ**です。ADR・`docs/specs/`・実装・test・fixture・作業ログを
-1 つの commit にまとめ、判断とその根拠が 1 か所で追えるようにします。Spike が判断の
-根拠になっている場合は同じ commit へ含めます。既存の history がこの粒度で並んでいます。
-
-commit しないもの:
-
-- test・typecheck・lint のいずれかが通らない状態
-- 依頼スコープ外の変更（別 commit に分けるのではなく、そもそも行わない）
-
-`push` と pull request の作成は依頼された場合のみ行います。
+- **確認を待たずに、作業単位ごとに commit して push します。**\
+  手順は `git-operations` に従います。
+- 粒度は**判断 1 つ = commit 1 つ**です。\
+  ADR、`docs/specs/`、実装、test、fixture、作業ログを 1 つの commit にまとめ、判断と根拠を 1 か所で追えるようにします。\
+  判断の根拠になった Spike も同じ commit に含めます。
+- test、typecheck、lint のどれかが通らない状態と、依頼の範囲外の変更は commit しません。
+- push の前に `git fetch origin main` で差を確かめ、進んでいれば merge で取り込みます。\
+  push 済みの履歴は書き換えません。
+- push のあとに CI の `check` の結果を確かめ、落ちたら直す commit を続けて push します。
+- hook の迂回（`--no-verify`、`SKIP=`）、force push、`git reset --hard`、`git add .` は使いません。\
+  `tools/hooks/git_guard.py` が AI の実行を止めます。
 
 pre-commit の local hook は `tools/devshell.sh` 経由でピン留めした toolchain へ入り直します。\
 direnv 済みシェルでなくても、素の `git commit` と `git push` が検査を通ります。\
-前提は `nix`、`pnpm install`（hook の検査が `node_modules` を使う）、`just setup`（フックの導入）です。\
+前提は `nix` と `just setup` です。\
 フックが使う Python（`INSTALL_PYTHON`）は nix store にあります。\
 direnv の GC root が無い環境で GC すると hook が動かなくなるため、`nix develop -c just setup` で入れ直します。
 
@@ -113,7 +112,7 @@ direnv の GC root が無い環境で GC すると hook が動かなくなるた
 - workspace fixtureやexampleがある場合に`keymap.yaml`を編集する
 - validation、analysis、diff、render、exportを実行する
 - test・fixtureを作成、更新する
-- 作業単位ごとにcommitする（「コミット方針」を参照）
+- 作業単位ごとに commit し、main へ push する（「コミットと push」を参照）
 - 依頼された場合にpull requestを作成する
 
 ## 禁止する操作
@@ -149,7 +148,9 @@ direnv の GC root が無い環境で GC すると hook が動かなくなるた
 
 次の操作は OS の状態を変えます。\
 取り消せる作業に見えても、実行の前に毎回、その操作を名指ししたユーザーの承認を取ります。\
-「確認せずに進める」とする Skill や規則は、これらの操作に当てはめません。
+「確認せずに進める」とする Skill や規則は、これらの操作に当てはめません。\
+シェルから実行するものは `tools/hooks/device_guard.py` が見つけ、Claude Code では承認待ちにし、Codex では止めます。\
+変数や自作のスクリプトを経由した実行と、Web UI の Apply は見つけられないので、hook に頼らず規則を守ります。
 
 - `just mac apply`（`keysync mac apply`）
 - `just linux apply`（sudo で keyd の設定を書く）
@@ -175,10 +176,9 @@ Markdown に `@code` のアンカーを張り、`docbridge` スキルで維持�
 Markdown 同士の相対リンクと `#anchor` の実在は `tools/check-doc-links.ts`（`just check-doc-links`）が検査し、pre-commit と CI でブロックします。\
 対象は Git が追跡する Markdown だけで、DocBridge とは別の責務です。\
 `docbridge check`（リンク切れ）は pre-commit と CI でブロックします。\
-`related-gate`（リンク先の未更新）は pre-push と CI で報告のみ行います。\
+`related-gate`（リンク先の未更新）は pre-push で報告のみ行います。\
 pre-push は `just verify`（型検査とテストの全量）も実行し、失敗した push を止めます。\
-CI の `lint` workflow は `pre-commit run --all-files` で oxlint、oxfmt、markdownlint、文書間リンクを検査します。\
-型検査は `typecheck` workflow、DocBridge は `docbridge` workflow が担うため、`lint` workflow では `SKIP` で外します。\
+CI の `check` workflow は、`pre-commit run --all-files`、`just verify`、`just build` を同じ devShell で実行します。\
 DocBridge のバージョンは `.docbridge-version` が単一の定義元で、flake・CI・フックがすべてこれを参照します。
 
 ## 対話原則

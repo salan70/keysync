@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # pre-push 用: push 対象の変更セットに対して related-gate を実行する。
-# CI と同じく informational。リンク先の未更新を報告するだけで push は止めない。
+# informational。リンク先の未更新を報告するだけで push は止めない。
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
@@ -22,6 +22,6 @@ if printf '%s\n' "$changed" | ./tools/docbridge.sh related --stdin --gate; then
 else
   echo
   echo "docbridge related-gate: 上記のカウンターパートはこの push で更新されていません。"
-  echo "更新するか、更新不要な理由を PR に記載してください（push はブロックしません）。"
+  echo "更新するか、更新不要な理由を commit メッセージに書いてください（push はブロックしません）。"
 fi
 exit 0

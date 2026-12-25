@@ -1,0 +1,17 @@
+# エディタの文字コード、改行、字下げを揃える。整形の正本は oxfmt で、ここはその既定に合わせる。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[{*.py,justfile}]
+indent_size = 4
+
+# 行末の空白 2 つは改行の記法なので消さない。
+[*.md]
+trim_trailing_whitespace = false

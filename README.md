@@ -1,7 +1,7 @@
 # KeySync
 
 複数のキーボードのキーマップを 1 か所で管理し、実機と OS へ同期するローカルファーストなツールです。\
-対象は Cornix LP と Mac のキーボード（MacBook 内蔵、Magic Keyboard）です。\
+対象は Cornix LP、Mac のキーボード（MacBook 内蔵、Magic Keyboard）、Linux で使う Apple 製キーボードです。\
 ブラウザ、CLI、Git、AI から設定の読み取り、編集、検証、可視化、版管理を行えます。
 
 実機の読み取り（read）は設定を変更しません。\
@@ -20,13 +20,14 @@ just ui                                  # clone したリポジトリで Web UI
 
 依存関係とツールチェーンは Nix flake で固定しています。\
 コマンドは justfile が唯一の定義元で、`just` で一覧を表示できます。\
-pre-commit / pre-push フック（`just setup`）は導入スクリプトが入れます。
+依存パッケージと Git フックは導入スクリプトが入れます。\
+手動で入れるときは `just setup` を実行します。
 
 | コマンド               | 用途                                                 |
 | ---------------------- | ---------------------------------------------------- |
 | `just ui`              | Web UI のビルドと起動                                |
 | `just dev`             | 開発サーバーの起動（UI 開発用）                      |
-| `just test`            | 単体テストの実行（Vitest）                           |
+| `just test`            | 単体テストの実行（`node --test`）                    |
 | `just typecheck`       | TypeScript の型検査                                  |
 | `just lint`            | pre-commit による全ファイル検査                      |
 | `just format`          | oxfmt によるコード整形                               |

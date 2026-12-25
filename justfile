@@ -6,8 +6,9 @@
 default:
     @just --list
 
-# pre-commit / pre-push フックを導入する（初回のみ）
+# 依存パッケージと Git フックを入れる（clone か worktree の作成のあとに 1 回）
 setup:
+    pnpm install --frozen-lockfile
     pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
 
 # ツールチェーンのバージョンを表示する

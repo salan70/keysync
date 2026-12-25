@@ -79,10 +79,7 @@ json_field() {
 }
 
 install_common() {
-  step "依存パッケージを入れる"
-  pnpm install --frozen-lockfile
-
-  step "Git フックを入れる"
+  step "依存パッケージと Git フックを入れる"
   just setup
   direnv allow "$repo"
 }

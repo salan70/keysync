@@ -1,0 +1,46 @@
+name: check
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # 検査の定義元は .pre-commit-config.yaml と justfile で、ここでは入口を呼ぶだけにする。
+  # main へ直接 push する運用なので、手元の hook を通らなかった push をここで見つける。
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Install dependencies
+        run: nix develop -c pnpm install --frozen-lockfile
+
+      # 型検査は次の just verify が担う。
+      - name: Lint
+        env:
+          SKIP: typecheck
+        run: nix develop -c pre-commit run --all-files --show-diff-on-failure
+
+      # 前の検査が落ちても、残りの結果を一度に出す。
+      - name: Typecheck and test
+        if: ${{ !cancelled() }}
+        run: nix develop -c just verify
+
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: nix develop -c just build
