@@ -2,8 +2,9 @@
   description = "KeySync — 複数のキーボードのキーマップを管理するツール";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-24.11";
-    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # 更新すると kanata の path が変わり、Mac で入力監視とアクセシビリティの許可を与え直すことになる。
+    # 上げるときは nix/kanata.nix の注意も読む。
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
   };
 
@@ -16,12 +17,11 @@
   # スキル構成はこのバージョンと連動する（0.8.0 以降は単一の `docbridge` スキル）。
   # バージョンを上げるときは .docbridge-version を書き換えたうえで
   # `docbridge upgrade --force --yes` でスキルを更新する。
-  outputs = { self, nixpkgs, nixpkgs-unstable, flake-utils, ... }:
+  outputs = { self, nixpkgs, flake-utils, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
-        unstable = import nixpkgs-unstable { inherit system; };
-        kanata = unstable.callPackage ./nix/kanata.nix { };
+        kanata = pkgs.callPackage ./nix/kanata.nix { };
       in
       {
         packages.kanata = kanata;
@@ -39,15 +39,15 @@
 
         devShells.default = pkgs.mkShell {
           packages = [
-            unstable.nodejs_24 # docbridge が node >= 22 を要求する
-            unstable.pnpm
+            pkgs.nodejs_24 # docbridge が node >= 22 を要求する
+            pkgs.pnpm
             pkgs.just
             pkgs.direnv
             pkgs.pre-commit
             pkgs.oxlint
-            unstable.oxfmt
+            pkgs.oxfmt
             pkgs.markdownlint-cli2
-          ] ++ pkgs.lib.optionals pkgs.stdenv.isDarwin [
+          ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
             kanata # Mac の engine（ADR 0049、0051）
           ];
 
@@ -65,6 +65,6 @@
           '';
         };
 
-        formatter = pkgs.nixfmt-classic;
+        formatter = pkgs.nixfmt;
       });
 }
