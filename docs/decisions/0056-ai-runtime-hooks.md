@@ -1,6 +1,6 @@
 # AI の実行時の hook で、モデル未指定の spawn と nix の path: を止める
 
-状態: 採用
+状態: 採用（spawn を止める動きと Codex の扱いは [ADR 0057](./0057-ai-foundation-refresh.md) で置き換え）
 
 2026-11-22 に、AI の実行時の hook を使わない方針を改めた（Issue #26）。\
 従来の方針は `.pre-commit-config.yaml` の冒頭の「機械的強制は pre-commit と CI が担う（AI hooks は使わない）」だった。

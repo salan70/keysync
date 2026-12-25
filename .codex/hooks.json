@@ -1,0 +1,24 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/hooks/bash_guard.py\" --deny"
+          }
+        ]
+      },
+      {
+        "matcher": "^(spawn_agent|mcp__t3-code__delegate_task|mcp__t3_code_direct__delegate_task)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/pstack/spawn_guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

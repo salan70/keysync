@@ -12,12 +12,12 @@ GLOBAL_NAME = 'pstack-models.md'
 KEY = re.compile(r'[a-z][a-z0-9 ,.-]*')
 TEMPLATE = """\
 # pstack のモデルのローカル上書き。git 管理外で、すべての worktree が共有する。
-# 何も書かなければ、マシン共通（~/.config/pstack/pstack-models.md）、次に .claude/rules/pstack-models.md の値を使う。
-# 書いた行だけが、同じ名前の行を置き換える。会話中の利用者の指示はこのファイルより優先する。
-# 設定できる名前の例を次に示す（行頭の # を外して値を書く）。
-#   provider: thread（スレッドを始めたモデルの provider）、claude、codex のいずれか。
-#   cross-provider: on のときだけ、パネルともう一方の provider への委譲を使う。
-#   ui: UI を担当するモデル（例: claude:opus low）。
+# 書いた行だけが .claude/rules/pstack-models.md の同じ名前の行を置き換える。会話中の利用者の指示はこのファイルより優先する。
+# provider: thread（スレッドを始めたモデルの provider）、claude、codex のいずれか。
+# cross-provider: on のときだけ、パネルともう一方の provider への委譲を使う。
+# パネルはスレッドの provider ともう一方の provider に 1 席ずつ取り、それを超える席はスレッドの provider に置く。コードを書く席は implement の行に従う（既定は thread）。
+# 何も書かなければ、マシン共通の設定（~/.config/pstack/pstack-models.md）、次に .claude/rules/pstack-models.md の値を使う。
+# 設定できる名前の例: provider、cross-provider、ui（implement やレベル名の行も書ける）。
 # 変更は `python3 tools/pstack/pstack.py models set <名前> <値>` か、このファイルを直接直す。
 """
 GLOBAL_TEMPLATE = """\
@@ -26,10 +26,10 @@ GLOBAL_TEMPLATE = """\
 # リポジトリのローカル上書きと会話中の利用者の指示は、このファイルより優先する。
 # 変更は `python3 tools/pstack/pstack.py models set --global <名前> <値>` か、このファイルを直接直す。
 """
-HEADER = ('# Local model override (git-ignored, shared by every worktree): {path}\n'
-          '# Lines here replace the lines with the same name in .claude/rules/pstack-models.md.\n')
-GLOBAL_HEADER = ('# Machine-wide model override (git-ignored, applies to every repository on this machine): {path}\n'
-                 '# Lines here are read before the local override; the local override wins on lines with the same name.\n')
+HEADER = ('# モデルのローカル上書き（git 管理外、すべての worktree が共有）: {path}\n'
+          '# ここに書いた行は .claude/rules/pstack-models.md の同じ名前の行を置き換える。\n')
+GLOBAL_HEADER = ('# モデルのマシン共通上書き（git 管理外、このマシンのすべてのリポジトリに効く）: {path}\n'
+                 '# ここに書いた行はローカル上書きより先に読み、同じ名前の行はローカル上書きが勝つ。\n')
 
 
 def _git(checkout, *args):
@@ -89,7 +89,7 @@ def _set_value(target, key, value):
 def _valid(key, value):
     key, value = key.strip(), ' '.join(value.split())
     if not KEY.fullmatch(key) or not value:
-        raise ValueError('Use a role or setting name such as "ui" or "cross-provider", and a value')
+        raise ValueError('「ui」や「cross-provider」のような役割か設定の名前と、値を指定してください')
     return key, value
 
 

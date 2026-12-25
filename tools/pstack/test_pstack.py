@@ -78,6 +78,36 @@ class InstallTest(unittest.TestCase):
         pstack.sync()
         self.assertIn('new rule', (self.repo / 'skills/poteto-mode/SKILL.md').read_text())
 
+    def test_agent_model_is_replaced_and_verified(self):
+        name = 'pstack/skills/how/SKILL.md'
+        self.upstream[name] = b'---\nname: how\nmodel: cursor-slug\n---\nbody\n'
+        self.data['files'][name] = sha(self.upstream[name])
+        self.data['agent_models'] = {name: {'upstream': 'cursor-slug', 'installed': 'inherit'}}
+        self.write_manifest()
+        self.assertTrue(pstack.sync()['valid'])
+        target = self.repo / 'skills/how/SKILL.md'
+        self.assertIn('\nmodel: inherit\n', target.read_text())
+        target.write_bytes(self.upstream[name])
+        self.assertEqual(pstack.status()['invalid'], [name])
+
+    def test_invalid_agent_model_is_rejected(self):
+        model = {'upstream': 'cursor-slug', 'installed': 'inherit'}
+        for models in ([], {'pstack/skills/how/TYPO.md': model},
+                       {'pstack/skills/how/SKILL.md': {'upstream': 'cursor-slug'}},
+                       {'pstack/skills/how/SKILL.md': 'inherit'}):
+            with self.subTest(models=models):
+                self.data['agent_models'] = models
+                self.write_manifest()
+                with self.assertRaises(ValueError):
+                    pstack.manifest()
+
+    def test_changed_upstream_agent_model_stops_sync(self):
+        self.data['agent_models'] = {
+            'pstack/skills/how/SKILL.md': {'upstream': 'cursor-slug', 'installed': 'inherit'}}
+        self.write_manifest()
+        with self.assertRaisesRegex(ValueError, 'Agent model changed upstream'):
+            pstack.sync()
+
     def test_stale_file_in_managed_directory_is_removed(self):
         pstack.sync()
         stale = self.repo / 'skills/how/old.md'
@@ -167,9 +197,9 @@ class LocalModelsTest(unittest.TestCase):
     def test_show_creates_the_template_and_keeps_existing_lines(self):
         machine = self.root / 'machine' / local_models.GLOBAL_NAME
         shown = local_models.show(self.root, self.target, machine)
-        self.assertIn('Local model override', shown)
-        self.assertTrue(all(line.startswith('#') for line in local_models.TEMPLATE.splitlines() if line))
-        self.assertNotRegex(local_models.TEMPLATE, r'(?m)^[a-z-]+:')
+        self.assertTrue(self.target.exists())
+        self.assertFalse([l for l in self.target.read_text().splitlines() if l and not l.startswith('#')])
+        self.assertFalse([l for l in shown.splitlines() if l and not l.startswith('#')])
         self.target.write_text('provider: claude\n')
         self.assertTrue(local_models.show(self.root, self.target, machine).endswith('\nprovider: claude\n'))
 
@@ -177,27 +207,28 @@ class LocalModelsTest(unittest.TestCase):
         machine = self.root / 'machine' / local_models.GLOBAL_NAME
         shown = local_models.show(self.root, self.target, machine)
         self.assertFalse(machine.exists())
-        self.assertNotIn('Machine-wide', shown)
+        self.assertNotIn('マシン共通上書き', shown)
         machine.parent.mkdir()
-        machine.write_text('devin: high=swe-2-1-medium (max-max, *max)\n')
-        self.target.write_text('devin: high=swe-2-high (max-max, *max)\n')
+        machine.write_text('codex: high=sol (low-xhigh, *high)\n')
+        self.target.write_text('codex: low=luna (low-max, *xhigh)\n')
         shown = local_models.show(self.root, self.target, machine)
-        self.assertLess(shown.index('swe-2-1-medium'), shown.index('swe-2-high'))
-        self.assertLess(shown.index('Machine-wide'), shown.index('Local model override'))
+        self.assertLess(shown.index('high=sol'), shown.index('low=luna'))
+        self.assertLess(shown.index('マシン共通上書き'), shown.index('ローカル上書き'))
 
-    def test_show_separates_machine_global_without_trailing_newline(self):
+    def test_show_separates_headings_when_machine_file_lacks_trailing_newline(self):
         machine = self.root / 'machine' / local_models.GLOBAL_NAME
         machine.parent.mkdir()
         machine.write_text('provider: codex')
         shown = local_models.show(self.root, self.target, machine)
-        self.assertIn('provider: codex\n# Local model override', shown)
+        self.assertIn('provider: codex\n' + local_models.HEADER.format(path=self.target)[:6], shown)
+        self.assertNotIn('provider: codex#', shown)
 
     def test_set_global_creates_comments_only_template(self):
         machine = self.root / 'machine' / local_models.GLOBAL_NAME
-        result = local_models.set_global_value('devin', 'high=swe-2-1-medium (max-max, *max)', machine)
+        result = local_models.set_global_value('codex', 'mid=terra (low-high, *medium)', machine)
         text = machine.read_text()
-        self.assertEqual(result['line'], 'devin: high=swe-2-1-medium (max-max, *max)')
-        self.assertIn('devin: high=swe-2-1-medium (max-max, *max)\n', text)
+        self.assertEqual(result['line'], 'codex: mid=terra (low-high, *medium)')
+        self.assertIn('codex: mid=terra (low-high, *medium)\n', text)
         self.assertNotIn('provider: thread', text)
         self.assertTrue(all(line.startswith('#') or not line for line in text.splitlines()[:4]))
 
@@ -208,6 +239,7 @@ class LocalModelsTest(unittest.TestCase):
         self.assertEqual([l for l in lines if l.startswith('ui:')], ['ui: claude:opus low'])
         self.assertEqual(lines[-1], 'small edits: codex:terra medium')
         self.assertTrue(lines[0].startswith('#'))
+
 
     def test_set_rejects_empty_or_odd_names(self):
         for key, value in (('', 'x'), ('ui', ' '), ('UI:', 'x')):

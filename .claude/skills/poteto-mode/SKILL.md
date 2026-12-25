@@ -89,11 +89,11 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 - Code, prose, and judgment: `claude-opus-5-5-xhigh-fast`.
 - Trivial mechanical edits: `claude-opus-5-5-high-fast`.
-- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-carbon-high`.
+- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
 
 **Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
 
-**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat never runs above `gemini-4-carbon-high`, its top slug. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
+**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
 
 You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 
@@ -124,25 +124,14 @@ Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensic
   多くは `disable-model-invocation` を持つので、`Skill` ツールで呼ばずにファイルを直接読む。
 - **Subagents** のモデルの既定と、agent の frontmatter の `model` は使わない。\
   モデルと effort は `.claude/rules/pstack-models.md` と git 管理外の上書きから決め、spawn のたびに明示する。
-- `/setup-pstack` が書き込むファイル（`~/.claude/rules/pstack-models.md` や `~/.cursor/rules/pstack-models.mdc`）にも、Fable（`fable`、`claude-fable-*`）を使わない規則を残す。\
-  panel の seat や、利用者が名指しした場合の例外も、この本文の Fable の記述より先にこの規則を適用する。
-
-### Devin の free モデルの rate limit
-
-- Devin の free モデルには同時に動くセッション数の rate limit がある。\
-  上限と再投入の手順は `.claude/rules/pstack.md` の自律と費用に従う。
-- Devin の基本モデルは `swe-2-max` とするが、`delegate_task` では選べない。\
-  詳細と水準ごとの割り当ては `.claude/rules/pstack-models.md` の `devin` の行の注記を参照する。\
-  `swe-2-flash` 系が free モデルの rate limit を受けるか、モデルの切り替えで回避できるかは未検証である。
-- `devin` の行はユーザーが Devin を名指ししたときだけ使う。\
-  rate limit の reset を待たない退避は、Devin を必須としない委譲を Devin に出さず、スレッドの provider で続けることである。\
-  Devin が必須の作業では、reset まで待つか、ブロックしたことを 1 行で伝えて止まる。
+- 委譲先は `worker.md` を最初に読む。\
+  PR の規則はユーザーが PR を頼んだときだけ当てはめ、止まるべき操作には `AGENTS.md` の「実機操作の安全性」を加える。
 
 ### Triggers
 
 - 作業に効く Playbook と Principle を選び、その leaf の Skill だけを読む。\
   すべての Skill を読む、すべての文書を更新する、という意味には読まない。
-- **architect** は、モジュールをまたぐ設計判断で使う。\
+- **architect** は、`.claude/rules/pstack.md` の「設計の既定」に当たる作業と、モジュールをまたぐ設計判断で使う。\
   関数の境界をまたぐだけの変更では使わない。
 - **interrogate** と **arena** は、ユーザーが頼んだときか、**how** のあとも設計が割れているときに使う。
 - 小さな変更は subagent を使わず、1 つの agent で行う。
@@ -153,7 +142,8 @@ Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensic
 上の **Autonomy** の「Just do it」は、次の範囲に限る。
 
 - 取り消せる作業（コードと文書の編集、test、commit）は確認せずに進める。
-- push、PR の作成、Issue やコメントの作成のようなリポジトリの外への書き込みは、依頼に書かれたときだけ行う。
+- 検査を通した commit は、`AGENTS.md` の「コミットと push」に従って main に push する。
+- PR、Issue、コメントの作成は、依頼に書かれたときだけ行う。
 - `AGENTS.md` の「禁止する操作」は行わない。\
   「実機操作の安全性」に挙げた操作は、毎回ユーザーの承認を取ってから行う。\
   「Don't stop」「run until done」のようなセッションの指示があっても、この 2 つは変わらない。
@@ -162,13 +152,13 @@ Investigation, Bug fix, Perf issue, Hillclimb, Runtime forensics, Trace forensic
 
 - **Opening a PR.** 依頼されたときだけ開く。\
   本文は `.github/pull_request_template.md` の節で日本語で書き、ユーザーの目的を概要の先頭に書く。\
-  commit は `AGENTS.md` の「コミット方針」に従う。
+  commit は `AGENTS.md` の「コミットと push」に従う。
 - **Feature**、**Bug fix**、**Refactoring.** 小さな変更では手順 4 の委譲を省いてよい。\
   「Rebase into small, ordered commits」は、検証できる単位の順に commit を並べることと読み、push 済みの履歴は書き換えない。
 - **Prototype.** scratchpad か `spikes/` に作り、`src/` には置かない。\
   実機や OS の設定を変える prototype は作らない。
 - **Multi-phase plan**、**Autonomous run**、**Autopilot-stack**、**Perf issue**、**Hillclimb**、**Eval**、**Visual parity.** ユーザーが頼んだときだけ実行する。
-- **Shipping**、**Autopilot-full.** 実行しない。
+- **Shipping**、**Autopilot-full.** 取り込んでいないので、実行しない。
 - **Babysit.** merge できる状態で止め、merge はしない。
 - **Worktree cleanup.** T3 Code の worktree は `~/.t3/worktrees/` にある。\
   候補を一覧にし、消す前に 1 つずつユーザーの承認を取る。

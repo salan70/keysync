@@ -1,7 +1,7 @@
 # pstack の取り込み
 
 上流の [cursor/plugins](https://github.com/cursor/plugins) の `pstack/` を、固定した commit から Skill として取り込む。\
-取り込む理由と範囲は ADR 0055、AI の実行時の hook は ADR 0056 にある。\
+取り込む理由と範囲は ADR 0055 と 0057、AI の実行時の hook は ADR 0056 と 0057 にある。\
 振る舞いの規則は `.claude/rules/pstack.md`、モデルの表は `.claude/rules/pstack-models.md` が受け持つ。
 
 ## 置き場所
@@ -10,7 +10,7 @@
 | ------------------------------------------- | ------------------------------------------------------------------- |
 | `tools/pstack/manifest.json`                | 上流の commit、取り込み先、上書き、ファイルごとの SHA256            |
 | `tools/pstack/overlays/`                    | Skill の末尾に足すプロジェクトの上書き（「Project overrides」の節） |
-| `tools/pstack/upstream/`                    | 上流の LICENSE、README、導入ガイド、Claude Code の対応表            |
+| `tools/pstack/upstream/`                    | 上流の LICENSE と、Claude Code の対応表                             |
 | `.claude/skills/<name>/`、`.claude/agents/` | 取り込んだ Skill と agent。本文は直接直さない                       |
 
 `.claude/skills/` には、ほかの管理元の Skill も並ぶ。\
@@ -54,6 +54,6 @@ git 管理外の上書きは 2 枚ある。\
 ```sh
 python3 tools/pstack/pstack.py models show               # 両方の中身を表示する（リポジトリのほうが無ければ雛形から作る）
 python3 tools/pstack/pstack.py models set provider codex # リポジトリの上書きの 1 行を書き換える
-python3 tools/pstack/pstack.py models set --global mid devin:swe-2-high max # マシン共通の上書きの 1 行を書き換える
+python3 tools/pstack/pstack.py models set --global mid claude:sonnet high # マシン共通の上書きの 1 行を書き換える
 python3 tools/pstack/pstack.py models path --global      # マシン共通の場所を表示する（ファイルは作らない）
 ```

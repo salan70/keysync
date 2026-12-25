@@ -1,7 +1,4 @@
 {
-  "permissions": {
-    "allow": []
-  },
   "theme": "dark-ansi",
   "hooks": {
     "SessionStart": [
@@ -16,7 +13,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "Agent|mcp__t3-code__delegate_task",
+        "matcher": "^(Agent|mcp__t3-code__delegate_task|mcp__t3_code_direct__delegate_task)$",
         "hooks": [
           {
             "type": "command",
@@ -25,11 +22,11 @@
         ]
       },
       {
-        "matcher": "Bash",
+        "matcher": "^Bash$",
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/nix_path_guard.py\""
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/hooks/bash_guard.py\""
           }
         ]
       }

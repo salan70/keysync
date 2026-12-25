@@ -2,7 +2,8 @@
 
 manifest.json の install が上流のパスと取り込み先を対応させる。
 overlays に指定したファイルは、上流の本文の後ろにプロジェクトの上書きを足して書く。
-status は取り込み済みのファイルから上書きを外し、上流の SHA256 と照合する。
+agent_models に指定した agent は、`model:` の上流の値を取り込み後の値に替える。
+status は取り込み済みのファイルから上書きを外し、替えた `model:` を戻して、上流の SHA256 と照合する。
 models は git 管理外のモデルの上書き（local_models.py）を表示し、値を書き換える。
 """
 import argparse
@@ -56,6 +57,13 @@ def manifest(path=None):
         if not _safe(name) or not isinstance(digest, str) or not re.fullmatch('[0-9a-f]{64}', digest):
             raise ValueError('Invalid file entry: ' + name)
         target_of(data, name)
+    models = data.get('agent_models', {})
+    if not isinstance(models, dict):
+        raise ValueError('agent_models must be an object')
+    for name, model in models.items():
+        if name not in data['files'] or not isinstance(model, dict) or not all(
+                isinstance(model.get(key), str) and model[key] for key in ('upstream', 'installed')):
+            raise ValueError('Invalid agent model: ' + name)
     return data
 
 
@@ -85,7 +93,18 @@ def _marker(overlay):
     return f'\n<!-- pstack project overlay: {overlay} -->\n'.encode()
 
 
+def _model_lines(data, name):
+    """agent の `model:` の行の (上流, 取り込み後)。上流の値は Cursor の slug なので、manifest の値へ替える。"""
+    models = data.get('agent_models', {}).get(name)
+    return models and tuple(f'\nmodel: {models[key]}\n'.encode() for key in ('upstream', 'installed'))
+
+
 def compose(data, name, upstream):
+    lines = _model_lines(data, name)
+    if lines:
+        if lines[0] not in upstream:
+            raise ValueError('Agent model changed upstream: ' + name)
+        upstream = upstream.replace(*lines, 1)
     overlay = data['overlays'].get(name)
     if overlay is None:
         return upstream
@@ -93,11 +112,19 @@ def compose(data, name, upstream):
 
 
 def upstream_part(data, name, installed):
+    """取り込み済みの本文から上流の本文を復元する。上書きか model の行が合わなければ None。"""
     overlay = data['overlays'].get(name)
-    if overlay is None:
-        return installed
-    suffix = _marker(overlay) + (REPO / overlay).read_bytes()
-    return installed[:-len(suffix)] if installed.endswith(suffix) else None
+    if overlay is not None:
+        suffix = _marker(overlay) + (REPO / overlay).read_bytes()
+        if not installed.endswith(suffix):
+            return None
+        installed = installed[:-len(suffix)]
+    lines = _model_lines(data, name)
+    if lines:
+        if lines[1] not in installed:
+            return None
+        installed = installed.replace(lines[1], lines[0], 1)
+    return installed
 
 
 def _context():
