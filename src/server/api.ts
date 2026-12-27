@@ -26,8 +26,6 @@ export type ApiHandler = (
 
 /**
  * workspace のファイル API と Mac の適用 API を 1 つにまとめる。
- *
- * @doc docs/specs/local-server.md#createlocalapi
  */
 export function createLocalApi(root: string): ApiHandler {
   const workspace = createWorkspaceApi({ root });
@@ -47,8 +45,6 @@ export function createLocalApi(root: string): ApiHandler {
  * `api` へ渡す。
  *
  * `origin` は `http://127.0.0.1:5178` の形で、開いたページの origin と一致させる。
- *
- * @doc docs/specs/local-server.md#createapihandler
  */
 export function createApiHandler(options: {
   readonly origin: string;

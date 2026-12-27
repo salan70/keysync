@@ -1,7 +1,5 @@
 /**
  * 機能アイコンの見た目。`dish` は天面の凹みを淡い面で描く組（keycap-dish-fill）、`flat` は凹みの無い組（keycap-squircle）。
- *
- * @doc docs/specs/ui.md#icons
  */
 export type IconStyle = "flat" | "dish";
 
@@ -14,12 +12,10 @@ interface IconStyleStorage {
   readonly setItem: (key: string, value: string) => void;
 }
 
-/** @doc docs/specs/ui.md#icons */
 export function parseIconStyle(value: string | null | undefined): IconStyle {
   return value === "flat" || value === "dish" ? value : DEFAULT_ICON_STYLE;
 }
 
-/** @doc docs/specs/ui.md#icons */
 export function loadIconStyle(storage: IconStyleStorage | undefined): IconStyle {
   if (storage === undefined) return DEFAULT_ICON_STYLE;
   try {
@@ -29,7 +25,6 @@ export function loadIconStyle(storage: IconStyleStorage | undefined): IconStyle 
   }
 }
 
-/** @doc docs/specs/ui.md#icons */
 export function saveIconStyle(storage: IconStyleStorage | undefined, style: IconStyle): void {
   try {
     storage?.setItem(ICON_STYLE_STORAGE_KEY, style);
@@ -39,7 +34,6 @@ export function saveIconStyle(storage: IconStyleStorage | undefined, style: Icon
   }
 }
 
-/** @doc docs/specs/ui.md#icons */
 export function applyIconStyle(root: Pick<HTMLElement, "dataset">, style: IconStyle): void {
   root.dataset.iconStyle = style;
 }

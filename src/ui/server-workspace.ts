@@ -102,7 +102,6 @@ export type OpenedWorkspace =
   | { readonly kind: "unreachable" }
   | { readonly kind: "failed"; readonly message: string };
 
-/** @doc docs/specs/ui.md#workspace入口 */
 export async function openServerWorkspace(fetcher: Fetch = fetch): Promise<OpenedWorkspace> {
   const status = await post<WorkspaceStatusResponse | MacApiFailure>(
     fetcher,

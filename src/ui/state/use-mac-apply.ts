@@ -22,8 +22,6 @@ export type MacApplyStopped = MacPlanBlocked | MacApiFailure | MacServerUnreacha
  * kanata で効いていると確かめた mod-tap の閾値。適用して kanata が読み直したとき、または
  * 差分が無く kanata が常駐していると分かったときにだけ記録する。打鍵テストが、どの閾値で
  * 打った結果かを示すのに使う（ADR 0045・0049）。
- *
- * @doc docs/specs/ui.md#typing-panel
  */
 export interface MacEffectiveTappingTerm {
   readonly layout: MacKeyboardLayout;
@@ -48,8 +46,6 @@ export type MacApplyView =
  * `kanata へ適用…` の状態。ローカルサーバーへの問い合わせだけを持ち、ファイルには触れない。
  *
  * このマシンの配列は起動時に 1 回だけ訊く。内蔵配列は起動中に変わらない。
- *
- * @doc docs/specs/ui.md#mac-apply
  */
 export function useMacApply() {
   const [machine, setMachine] = useState<MacMachine>({ kind: "unknown" });

@@ -31,8 +31,6 @@ export const EMPTY_SETTINGS_VOCABULARY: SettingsVocabulary = { labels: new Map()
  *
  * 辞書に無い qsid でも**必ず値を出す**。辞書の欠落で設定が画面から消えると、
  * ユーザーは変更に気づけない。
- *
- * @doc docs/specs/semantic-diff.md#describesetting
  */
 export function describeSetting(
   qsid: number,
@@ -48,8 +46,6 @@ export function describeSetting(
  *
  * semantic diff が raw keycode を並べずに済むのはこの関数のため。definition 依存の部分
  * （`USERnn`）だけ `KeycodeTable` に聞き、それ以外は語彙表で解く。
- *
- * @doc docs/specs/semantic-diff.md#describekeycode
  */
 export function describeKeycode(keycode: string, table?: KeycodeTable | undefined): string {
   const lexeme = classifyKeycode(keycode);

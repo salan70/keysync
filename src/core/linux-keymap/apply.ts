@@ -37,8 +37,6 @@ export interface LinuxApplyPlan {
 
 /**
  * 現在のファイルの内容（無ければ `undefined`）と desired state から適用計画を組む。
- *
- * @doc docs/specs/linux-keymap.md#planlinuxapply
  */
 export function planLinuxApply(
   current: string | undefined,
@@ -61,8 +59,6 @@ export function planLinuxApply(
 
 /**
  * 適用後に読み直したファイルが生成物と一致するか。テキストで比べる。
- *
- * @doc docs/specs/linux-keymap.md#planlinuxapply
  */
 export function verifyLinuxApply(observed: string | undefined, expected: string): boolean {
   return observed === expected;
@@ -73,8 +69,6 @@ export function verifyLinuxApply(observed: string | undefined, expected: string)
  *
  * 解釈するのは KeySync が出す形（`[section]`、`key = action`、`[ids]` の id 行）だけで、
  * コメントと空行は見ない。手で書かれた別の構文は 1 行を 1 キーとして扱う。
- *
- * @doc docs/specs/linux-keymap.md#planlinuxapply
  */
 export function diffKeydText(before: string, after: string): readonly KeydBindingDiff[] {
   const left = indexKeyd(before);

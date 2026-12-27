@@ -24,8 +24,6 @@ export interface DefinitionBindingForGate {
 
 /**
  * 差分 1 件を実機 write の単位へ写す。write できない差分（layer 外のキー、Macro など）は `undefined`。
- *
- * @doc docs/specs/ui.md#apply-modal-steps
  */
 export function toWriteTarget(entry: DiffEntry): WriteTarget | undefined {
   const subject = entry.subject;
@@ -57,8 +55,6 @@ export function toWriteTarget(entry: DiffEntry): WriteTarget | undefined {
  *
  * validation の診断に、definition の不一致と write 未対応の差分を error として足す。
  * severity と Apply の可否を結ぶのは `evaluateApplyGate` だけで、UI はここで severity を変えない。
- *
- * @doc docs/specs/ui.md#apply-modal-steps
  */
 export function buildApplyGate(input: {
   readonly document: VilDocument;
@@ -121,8 +117,6 @@ export function buildApplyGate(input: {
  * Apply を開始できない理由。開始できるときは `undefined`。
  *
  * 理由は画面にそのまま出すため、利用者が次に取る行動が分かる文にする。
- *
- * @doc docs/specs/ui.md#apply-modal-steps
  */
 export function applyBlockedReason(input: {
   readonly cornixReady: boolean;

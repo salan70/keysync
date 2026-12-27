@@ -35,8 +35,6 @@ export interface ReachabilityResult {
  *
  * `VilDocument` を取らない。到達性は keycode だけで決まるので、matrix を持つ device に
  * 限る理由が無い。MacBook 内蔵キーボードの疎な map（ADR 0022）からも同じ解析を使う。
- *
- * @doc docs/specs/validation.md#analyzelayergraph
  */
 export function analyzeLayerGraph(
   layers: ReadonlyMap<number, readonly string[]>,
@@ -73,8 +71,6 @@ export function analyzeLayerGraph(
 
 /**
  * layer グラフを組んで到達性を求める。
- *
- * @doc docs/specs/validation.md#analyzereachability
  */
 export function analyzeReachability(document: VilDocument): ReachabilityResult {
   const layers = new Map<number, readonly string[]>();
@@ -102,8 +98,6 @@ export function analyzeReachability(document: VilDocument): ReachabilityResult {
  *   設計上の指摘であって Apply を止める事実ではない（ADR 0010）
  * - 出口の無い layer へ持続的に入れる: warning。実機が操作不能になりうる
  * - 割り当ての無い layer: information。未使用なだけで壊れていない
- *
- * @doc docs/specs/validation.md#reachability-diagnostics
  */
 export function toReachabilityDiagnostics(
   document: VilDocument,

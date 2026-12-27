@@ -13,7 +13,7 @@ WebHID、React、filesystemには依存しません。
   → 失敗したら中断し、全readからやり直す
 ```
 
-<!-- @code src/core/apply/commands.ts#WRITE_COMMANDS -->
+<!-- @code src/core/apply/commands.ts -->
 
 ## WRITE_COMMANDS
 
@@ -27,7 +27,7 @@ commandが存在しなければ呼びようがありません。
 `0x0B` BootloaderJump、`0x06`、`0x15`は載せません。理由は`NOT_IMPLEMENTED_COMMANDS`の
 コメントにあります。
 
-<!-- @code src/core/apply/plan.ts#createValidatedApplyInput -->
+<!-- @code src/core/apply/plan.ts -->
 
 ## createValidatedApplyInput
 
@@ -46,7 +46,7 @@ silent skipしてApply計画へ進めません。desiredのすべてのtargetが
 この関数が返す branded type が、validation済み入力の唯一の公開入口です。通常の gate、
 独立した context、caller supplied desiredを別引数として渡すAPIはありません。
 
-<!-- @code src/core/apply/plan.ts#createApplyPlan -->
+<!-- @code src/core/apply/plan.ts -->
 
 ## createApplyPlan
 
@@ -61,7 +61,7 @@ desiredにあってbackupに無いtargetは差分に含めません。実機が�
 あるため、計画生成前に precondition error として止めます。容量は実機が申告するものです
 （ADR 0003）。
 
-<!-- @code src/core/apply/plan.ts#confirmApply -->
+<!-- @code src/core/apply/plan.ts -->
 
 ## confirmApply
 
@@ -73,7 +73,7 @@ rollbackも専用のvalidation bypassを持ちません。rollback対象のdesir
 別のvalidation evidenceを受け取り、元のApplyとdefinition / device contextが一致する場合
 だけ同じplan生成経路へ進みます。
 
-<!-- @code src/core/apply/plan.ts#recordVerifyResult -->
+<!-- @code src/core/apply/plan.ts -->
 
 ## recordVerifyResult
 
@@ -86,7 +86,7 @@ RMKの応答は`output_data`のechoで成否を示すbyteが無く、範囲外in
 一致しなければそこで中断します。再readの一致は**永続化の証明にはなりません**。
 flashへの書き込みは別taskが非同期に行い、失敗しても host へは返らないためです。
 
-<!-- @code src/core/apply/plan.ts#abortApply -->
+<!-- @code src/core/apply/plan.ts -->
 
 ## abortApply
 

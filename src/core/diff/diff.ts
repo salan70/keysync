@@ -72,8 +72,6 @@ export interface DiffOptions {
 
 /**
  * 2 つの `.vil` を意味の単位で比較する。
- *
- * @doc docs/specs/semantic-diff.md#diffdocuments
  */
 export function diffDocuments(
   before: VilDocument,

@@ -2,7 +2,7 @@
 # AI の実行時の hook（.claude/settings.json）は、ファイルの差分に現れない
 # AI のツール呼び出しに限って使う（ADR 0056、0057）。
 #
-# 次は正本（dotfiles / docbridge / pstack の上流）からコピーした vendor 資産のため
+# 次は正本（dotfiles / kokoronome / pstack の上流）からコピーした vendor 資産のため
 # lint / format の対象外にする。整形すると正本との差分が生まれ、再同期のたびに衝突する。
 # .claude/rules/ と .claude/settings.json はこのリポジトリで書くので対象に含める。
 exclude: '^(\.agents/|\.claude/(skills|agents)/|tools/pstack/upstream/)'
@@ -72,29 +72,31 @@ repos:
         language: system
         stages: [commit-msg]
 
-  # DocBridge — コードと docs/specs/ のリンク検証
-  # 全リポジトリ対象のため pass_filenames: false。実測 0.5 秒未満（500ファイル規模）。
-  # バージョンは .docbridge-version が単一の定義元。
+  # Kokoronome — コードと docs/specs/ のリンク検証
+  # バージョンは nix/kokoronome.nix が単一の定義元。
   - repo: local
     hooks:
-      - id: docbridge-check
-        name: docbridge check
-        entry: tools/devshell.sh tools/docbridge.sh check
+      - id: kokoronome-validate
+        name: kokoronome validate
+        entry: tools/devshell.sh just kokoronome-validate
         language: system
-        files: \.(ts|md)$
-        pass_filenames: false
-
-      # related-gate は informational。push 時のみ実行し、ブロックしない。
-      - id: docbridge-related
-        name: docbridge related-gate
-        entry: tools/devshell.sh tools/docbridge-related.sh
-        language: system
-        stages: [pre-push]
+        # コードの削除だけの commit でもリンクは切れるが、files には当たらないため常に実行する。
         always_run: true
         pass_filenames: false
 
+      # 直していない仕様の節の報告。push 時のみ実行し、ブロックしない。
+      # pre-commit は成功した hook の出力を隠すため、verbose で表示する。
+      - id: kokoronome-review
+        name: kokoronome review
+        entry: tools/devshell.sh just kokoronome-review
+        language: system
+        stages: [pre-push]
+        always_run: true
+        verbose: true
+        pass_filenames: false
+
   # 文書間リンク — Markdown 同士の相対リンクと #anchor の実在を検査する
-  # DocBridge（コード↔docs/specs/）とは別の責務。リンク先の削除で壊れるため、全 Markdown を走査する。
+  # Kokoronome（コード↔docs/specs/）とは別の責務。リンク先の削除で壊れるため、全 Markdown を走査する。
   - repo: local
     hooks:
       - id: check-doc-links

@@ -53,8 +53,6 @@ export interface VilRaw {
  * `.vil` を逐語保持した raw ドキュメント。
  *
  * `uid` は 64bit 整数で `JSON.parse` では桁落ちするため、**文字列として持つ**（ADR 0001）。
- *
- * @doc docs/specs/vil-document.md#vildocument
  */
 export interface VilDocument {
   readonly version: number;

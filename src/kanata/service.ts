@@ -37,8 +37,6 @@ export interface KanataServiceOptions {
  *
  * `RunAtLoad` で起動時に動かし、`KeepAlive` で落ちたら起動し直す。`--no-wait` は、エラーで
  * 止まるときに Enter の入力を待たないようにする（launchd には端末が無い）。
- *
- * @doc docs/specs/mac-keymap.md#kanataserviceplist
  */
 export function kanataServicePlist(options: KanataServiceOptions): string {
   const port = options.port ?? KANATA_PORT;
@@ -88,8 +86,6 @@ export interface ServiceResult {
 
 /**
  * launchd と sudo の境界。
- *
- * @doc docs/specs/mac-keymap.md#servicehost
  */
 export interface ServiceHost {
   /** plist が置かれているか。 */
@@ -104,8 +100,6 @@ export interface ServiceHost {
 
 /**
  * 実物の sudo と launchctl を呼ぶ `ServiceHost`。
- *
- * @doc docs/specs/mac-keymap.md#servicehost
  */
 export function createServiceHost(): ServiceHost {
   return {

@@ -250,12 +250,12 @@ class LocalModelsTest(unittest.TestCase):
 class OwnershipTest(unittest.TestCase):
     """sync は取り込み先のディレクトリにある manifest 外のファイルを消す。
 
-    dotfiles（infra/ai/sync-ai-assets.sh）と DocBridge も .claude/skills/ へ Skill を置くので、
+    dotfiles（infra/ai/sync-ai-assets.sh）と Kokoronome も .claude/skills/ へ Skill を置くので、
     pstack の取り込み先は Skill ごとのディレクトリと agent ごとのファイルに限り、ほかの管理元の名前と重ねない。
     """
 
-    # AGENTS.md の「スキル」の表。dotfiles の 3 本、DocBridge、プロジェクト固有の Skill。
-    OTHERS = {'git-operations', 'collaborating-on-github', 'verifying-environment', 'docbridge', 'grilling'}
+    # AGENTS.md の「スキル」の表。dotfiles の 3 本、Kokoronome、プロジェクト固有の Skill。
+    OTHERS = {'git-operations', 'collaborating-on-github', 'verifying-environment', 'kokoronome', 'grilling'}
 
     def test_targets_do_not_reach_other_owners(self):
         for target in pstack.manifest()['install'].values():

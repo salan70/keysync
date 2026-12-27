@@ -108,8 +108,6 @@ interface Context {
  * layer は番号の昇順に `deflayermap` で並べる。最初が layer 0（`base`）で、kanata は最初の
  * layer を起動時の layer にする。layer 1 以上は書かれていないキーを `XX`（割り当てなし）にする。
  * `MO` / `LT` が指す layer は、割り当てが無くても空の layer を出す。
- *
- * @doc docs/specs/mac-keymap.md#generatekanataconfig
  */
 export function generateKanataConfig(
   document: MacKeymapDocument,
@@ -168,8 +166,6 @@ export type MacKeycodeSupport =
  *
  * **判定を書き写さない。** 実際の lowering を 1 キーの probe で走らせ、error 診断が出たか
  * どうかで決める。「落とせるか」の正は `actionFor` の閉じた switch である（ADR 0025）。
- *
- * @doc docs/specs/mac-keymap.md#mackeycodesupport
  */
 export function macKeycodeSupport(keycode: string): MacKeycodeSupport {
   const context: Context = {
@@ -190,8 +186,6 @@ export function macKeycodeSupport(keycode: string): MacKeycodeSupport {
  *
  * kanata は macOS のデバイスを製品名の完全一致で指す。内蔵は固定の名前、外付けは宣言した
  * 名前をそのまま使う（ADR 0052）。同じ名前は 1 つにまとめる。
- *
- * @doc docs/specs/mac-keymap.md#generatekanataconfig
  */
 export function deviceNames(devices: readonly MacDeviceIdentifier[]): readonly string[] {
   return [

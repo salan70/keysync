@@ -20,8 +20,6 @@ export interface LinuxKeymapFile {
 /**
  * 指定した配列の設定を読む。無ければ `undefined`。中の `layout` 宣言がファイル名と
  * 違えば落とす。
- *
- * @doc docs/specs/workspace-cli.md#readlinuxkeymapfor
  */
 export async function readLinuxKeymapFor(
   store: Pick<WorkspaceFileStore, "readText">,

@@ -42,8 +42,6 @@ export const DEFAULT_BULK_CHANGE_THRESHOLD: BulkChangeThreshold = {
  *
  * どちらも warning にする。**大量変更それ自体は壊れていない**ので error にはできない。
  * 一方で見過ごすと keymap 全体を取り違えたまま実機へ書くため、既定では Apply を止める。
- *
- * @doc docs/specs/semantic-diff.md#detectbulkchange
  */
 export function detectBulkChange(
   diff: KeymapDiff,

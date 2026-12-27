@@ -14,7 +14,6 @@ interface BrowserFilePicker {
   }) => Promise<readonly OpenFileHandle[]>;
 }
 
-/** @doc docs/specs/ui.md#browser-import-export */
 export async function pickVilText(): Promise<string> {
   const picker = (globalThis as typeof globalThis & BrowserFilePicker).showOpenFilePicker;
   if (picker !== undefined) {

@@ -23,17 +23,17 @@ just ui                                  # clone したリポジトリで Web UI
 依存パッケージと Git フックは導入スクリプトが入れます。\
 手動で入れるときは `just setup` を実行します。
 
-| コマンド               | 用途                                                 |
-| ---------------------- | ---------------------------------------------------- |
-| `just ui`              | Web UI のビルドと起動                                |
-| `just dev`             | 開発サーバーの起動（UI 開発用）                      |
-| `just test`            | 単体テストの実行（`node --test`）                    |
-| `just typecheck`       | TypeScript の型検査                                  |
-| `just lint`            | pre-commit による全ファイル検査                      |
-| `just format`          | oxfmt によるコード整形                               |
-| `just docbridge-check` | コードと仕様書（docs/specs/）のリンク検証            |
-| `just mac …`           | Mac のキーボードの設定を扱う（例: `just mac apply`） |
-| `just linux …`         | Linux の内蔵キーボードの設定を扱う（keyd へ適用）    |
+| コマンド                   | 用途                                                 |
+| -------------------------- | ---------------------------------------------------- |
+| `just ui`                  | Web UI のビルドと起動                                |
+| `just dev`                 | 開発サーバーの起動（UI 開発用）                      |
+| `just test`                | 単体テストの実行（`node --test`）                    |
+| `just typecheck`           | TypeScript の型検査                                  |
+| `just lint`                | pre-commit による全ファイル検査                      |
+| `just format`              | oxfmt によるコード整形                               |
+| `just kokoronome-validate` | コードと仕様書（docs/specs/）のリンク検証            |
+| `just mac …`               | Mac のキーボードの設定を扱う（例: `just mac apply`） |
+| `just linux …`             | Linux の内蔵キーボードの設定を扱う（keyd へ適用）    |
 
 ## 設計方針
 

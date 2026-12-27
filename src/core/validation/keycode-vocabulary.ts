@@ -305,8 +305,6 @@ const WRAPPER_PATTERN = /^([A-Z_0-9]+)\((.+)\)$/;
 /**
  * alias を長い表記へ畳む。**保存にも export にも使わない**（ADR 0001）。
  * 「表記だけの差」を判定するためだけの純関数。
- *
- * @doc docs/specs/validation.md#canonicalkeycode
  */
 export function canonicalKeycode(keycode: string): string {
   const wrapped = WRAPPER_PATTERN.exec(keycode);
@@ -377,8 +375,6 @@ const LAYER_WRAPPERS: ReadonlyMap<string, LayerAction> = new Map<string, LayerAc
  * definition も容量も引数に取らない。したがってここでは
  * 「`USER99` は custom keycode の 99 番」までしか言えず、それが実在するかは判定しない。
  * 実在の判定は definition と容量を持つ `references.ts` の責務（ADR 0002・0003）。
- *
- * @doc docs/specs/validation.md#classifykeycode
  */
 export function classifyKeycode(keycode: string): KeycodeLexeme {
   if (keycode === "KC_NO") return { kind: "none" };

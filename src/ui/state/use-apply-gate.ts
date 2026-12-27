@@ -12,8 +12,6 @@ type CornixReady = Extract<WorkspaceModel["cornix"], { kind: "ready" }>;
  * 実機の現在状態と目標状態の差分と、それに対する Apply gate。
  *
  * 実機を読み込んでいなければ差分は 0 件で、gate は無い。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useApplyGate(input: {
   readonly cornix: CornixReady | undefined;

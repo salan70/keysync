@@ -21,7 +21,6 @@ const READABLE_LABELS_SCHEMAS: ReadonlySet<string> = new Set([
 
 export const EMPTY_LABELS: WorkspaceLabels = { layers: new Map(), keycodes: new Map() };
 
-/** @doc docs/specs/workspace-cli.md#表示名の仕様 */
 export function parseLabelsYaml(text: string): WorkspaceLabels {
   const layers = new Map<number, string>();
   const keycodes = new Map<string, string>();
@@ -71,7 +70,6 @@ export function parseLabelsYaml(text: string): WorkspaceLabels {
   return { layers, keycodes };
 }
 
-/** @doc docs/specs/workspace-cli.md#表示名の仕様 */
 export function serializeLabelsYaml(labels: WorkspaceLabels): string {
   const lines = [`schema: ${LABELS_SCHEMA}`, "layers:"];
   for (const [layer, name] of [...labels.layers.entries()].sort(([a], [b]) => a - b)) {
@@ -105,7 +103,6 @@ export function updateLayerLabel(
 
 /**
  * raw keycode式の完全一致表示名。名前が無ければundefinedを返す。
- * @doc docs/specs/workspace-cli.md#表示名の仕様
  */
 export function keycodeLabel(labels: WorkspaceLabels, keycode: string): string | undefined {
   return labels.keycodes.get(keycode);

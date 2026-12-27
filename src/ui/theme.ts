@@ -1,4 +1,3 @@
-/** @doc docs/specs/ui.md#light-dark-theme */
 export type ThemePreference = "system" | "light" | "dark";
 
 export type ResolvedTheme = "light" | "dark";
@@ -10,12 +9,10 @@ interface ThemeStorage {
   readonly setItem: (key: string, value: string) => void;
 }
 
-/** @doc docs/specs/ui.md#light-dark-theme */
 export function parseThemePreference(value: string | null | undefined): ThemePreference {
   return value === "light" || value === "dark" || value === "system" ? value : "system";
 }
 
-/** @doc docs/specs/ui.md#light-dark-theme */
 export function loadThemePreference(storage: ThemeStorage | undefined): ThemePreference {
   if (storage === undefined) return "system";
   try {
@@ -25,7 +22,6 @@ export function loadThemePreference(storage: ThemeStorage | undefined): ThemePre
   }
 }
 
-/** @doc docs/specs/ui.md#light-dark-theme */
 export function saveThemePreference(
   storage: ThemeStorage | undefined,
   preference: ThemePreference,
@@ -38,12 +34,10 @@ export function saveThemePreference(
   }
 }
 
-/** @doc docs/specs/ui.md#light-dark-theme */
 export function resolveTheme(preference: ThemePreference, systemDark: boolean): ResolvedTheme {
   return preference === "system" ? (systemDark ? "dark" : "light") : preference;
 }
 
-/** @doc docs/specs/ui.md#light-dark-theme */
 export function applyTheme(
   root: Pick<HTMLElement, "dataset">,
   preference: ThemePreference,

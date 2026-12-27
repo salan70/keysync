@@ -46,7 +46,7 @@ severityの割り当て側を疑います。
 `keymap.yaml`のschema検証はここではありません。この層が見るのは`.vil` rawの構造だけで、
 入力の出どころに依存しません。
 
-<!-- @code src/core/validation/types.ts#createDiagnostic -->
+<!-- @code src/core/validation/types.ts -->
 
 ## createDiagnostic
 
@@ -55,7 +55,7 @@ severityの割り当て側を疑います。
 `id`は`code`と対象だけでなく**根拠の値の指紋**も含みます。含めないと、一度acknowledgeした
 warningが、対象は同じで中身が変わった後もそのまま通ってしまいます。
 
-<!-- @code src/core/validation/keycode-vocabulary.ts#classifyKeycode -->
+<!-- @code src/core/validation/keycode-vocabulary.ts -->
 
 ## classifyKeycode
 
@@ -70,7 +70,7 @@ QMK / Vialのkeycode語彙表です。`docs/specs/semantic-model.md`が
 この表は閉じた語彙ではありません。載っていない表記は`unknown`として
 `reference/unknown-keycode`（warning）で報告し、黙って`KC_NO`へ落としません。
 
-<!-- @code src/core/validation/keycode-vocabulary.ts#canonicalKeycode -->
+<!-- @code src/core/validation/keycode-vocabulary.ts -->
 
 ## canonicalKeycode
 
@@ -80,7 +80,7 @@ alias（`KC_BSPC`と`KC_BSPACE`）を長い表記へ畳みます。**保存に�
 alias表は不完全でよい設計です。取りこぼしは「変更あり」側へ倒れるため、差分を静かに
 消すことはありません。
 
-<!-- @code src/core/validation/structure.ts#validateStructure -->
+<!-- @code src/core/validation/structure.ts -->
 
 ## validateStructure
 
@@ -91,7 +91,7 @@ alias表は不完全でよい設計です。取りこぼしは「変更あり」
 「値を読めない」のどちらかで、1件単位の欠落として扱えるものがありません。
 例外はraw保持のescape hatchを踏んだことの通知で、これはinformationになります。
 
-<!-- @code src/core/validation/compatibility.ts#validateCompatibility -->
+<!-- @code src/core/validation/compatibility.ts -->
 
 ## validateCompatibility
 
@@ -102,7 +102,7 @@ matrixの形が違えばerrorで、**そこで打ち切ります**。座標の�
 `.vil`側が`-1`になっている位置（`compatibility/unassignable-key`）は1件単位の欠落なので
 warningで、layer横断の事実として位置ごとに1件へまとめます。
 
-<!-- @code src/core/validation/compatibility.ts#validateDeviceMatch -->
+<!-- @code src/core/validation/compatibility.ts -->
 
 ## validateDeviceMatch
 
@@ -115,7 +115,7 @@ uid不一致と容量超過はerrorです。別のキーボードのkeymapを書
 `assertSameDevice`（ADR 0008）がApply直前に投げるのと同じ事実を、
 **人間確認の前にdiffと並べて見せる**ためにここでも診断として出します。
 
-<!-- @code src/core/validation/references.ts#validateReferences -->
+<!-- @code src/core/validation/references.ts -->
 
 ## validateReferences
 
@@ -128,7 +128,7 @@ definition依存の解決（`USERnn`）は`createKeycodeTable`、definitionに�
 **必ず実機の申告値を渡します**（ADR 0003）。範囲外参照をwarningにするのは、Vial側の
 `restore_layout`が無言で`KC_NO`へ落とすためです。落ちるのは1件単位なので座標は動きません。
 
-<!-- @code src/core/validation/reachability.ts#analyzeLayerGraph -->
+<!-- @code src/core/validation/reachability.ts -->
 
 ## analyzeLayerGraph
 
@@ -136,7 +136,7 @@ layer番号からその layer に置かれた keycode の列を引くmapを受�
 取りません。到達性は座標ではなくkeycodeだけで決まるので、matrixを持つdeviceに限る理由が
 ありません。MacBook内蔵キーボードの疎なmap（ADR 0022）もここへ渡します。
 
-<!-- @code src/core/validation/reachability.ts#analyzeReachability -->
+<!-- @code src/core/validation/reachability.ts -->
 
 ## analyzeReachability
 
@@ -151,7 +151,7 @@ layer遷移を見ていません。したがって結果をerrorにはできま�
 `VilDocument`の`layout`と`encoderLayout`を layer ごとのkeycodeの列へ均してから
 `analyzeLayerGraph`へ渡す薄いwrapperです。
 
-<!-- @code src/core/validation/reachability.ts#toReachabilityDiagnostics -->
+<!-- @code src/core/validation/reachability.ts -->
 
 ## Reachability diagnostics
 
@@ -163,7 +163,7 @@ layer遷移を見ていません。したがって結果をerrorにはできま�
   実機が操作不能になりえます。解析が不完全なのでerrorにはせず、人間が越えられる形にします
 - `reachability/empty-layer`: information
 
-<!-- @code src/core/validation/reference-usage.ts#ReferenceUsageSummary -->
+<!-- @code src/core/validation/reference-usage.ts -->
 
 ## ReferenceUsageSummary
 
@@ -171,7 +171,7 @@ References tabが表示するdynamic entryの参照回数は、validationの可�
 読み取り専用の集計です。未知keycodeや数値表記の意味は推測せず、`TD(n)` / `M(n)`を
 構文として解釈できる参照だけを数えます。
 
-<!-- @code src/core/validation/reference-usage.ts#collectReferenceUsage -->
+<!-- @code src/core/validation/reference-usage.ts -->
 
 ## collectReferenceUsage
 
@@ -179,7 +179,7 @@ matrix、encoder、tap dance、comboのkeycodeと、modifier / layer wrapperの�
 走査して参照回数を集計します。UIはこの結果とentry容量を突き合わせてunusedを示し、
 `analyzeReachability`の結果からunreachable layerも併記します。
 
-<!-- @code src/core/validation/validate.ts#validateKeymap -->
+<!-- @code src/core/validation/validate.ts -->
 
 ## validateKeymap
 
@@ -192,7 +192,7 @@ matrix、encoder、tap dance、comboのkeycodeと、modifier / layer wrapperの�
 この通常入口はdiagnosticsだけを返し、Apply用evidenceを生成しません。Applyへ進む場合は
 `validateApplyKeymap`を使います。
 
-<!-- @code src/core/validation/validate.ts#validateApplyKeymap -->
+<!-- @code src/core/validation/validate.ts -->
 
 ## validateApplyKeymap
 
@@ -209,7 +209,7 @@ exportせず、`validateApplyKeymap`だけがevidenceを生成します。した
 evidenceの`inputFingerprint`はcontext、diagnostics、desired、targetから決定的に作り、Apply
 gateとplanから失われません。documentを変更した場合は新しいevidenceとgateが必要です。
 
-<!-- @code src/core/validation/gate.ts#evaluateApplyGate -->
+<!-- @code src/core/validation/gate.ts -->
 
 ## evaluateApplyGate
 
@@ -229,7 +229,7 @@ warningを非blockingにしないのは、warningの中身が「Vialが無言で
 受け取ります。desiredとwrite targetはevidenceからしか取得できないため、古いvalidation
 結果と新しいApply対象を組み合わせる引数がありません。
 
-<!-- @code src/core/validation/gate.ts#assertApplyAllowed -->
+<!-- @code src/core/validation/gate.ts -->
 
 ## assertApplyAllowed
 

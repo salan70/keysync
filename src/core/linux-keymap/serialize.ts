@@ -7,7 +7,6 @@
 
 import { LINUX_KEYMAP_SCHEMA, type LinuxKeymapDocument } from "./types.ts";
 
-/** @doc docs/specs/linux-keymap.md#serializelinuxkeymapyaml */
 export function serializeLinuxKeymapYaml(document: LinuxKeymapDocument): string {
   const lines = [
     `schema: ${LINUX_KEYMAP_SCHEMA}`,

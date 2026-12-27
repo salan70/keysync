@@ -27,8 +27,6 @@ const MANAGED_DIRECTORIES: ReadonlySet<string> = new Set([
 /**
  * workspace ファイル API を作る。返す関数は path と JSON 本文を受けて応答を返し、
  * 知らない path には `undefined` を返す。
- *
- * @doc docs/specs/local-server.md#createworkspaceapi
  */
 export function createWorkspaceApi(deps: {
   readonly root: string;
@@ -81,8 +79,6 @@ export function createWorkspaceApi(deps: {
  *
  * `..`、絶対 path、空の区切りは拒否する。配置の外（`justfile` や `src/` など）も拒否し、
  * Web UI の不具合で repository の他のファイルを書き換えないようにする。
- *
- * @doc docs/specs/local-server.md#createworkspaceapi
  */
 export function workspacePath(body: unknown): string {
   const path = stringField(body, "path");
@@ -103,8 +99,6 @@ export function workspacePath(body: unknown): string {
  * 本文の `directory` を、一覧してよい directory として取り出す。
  *
  * `""` は root で、保持したキーマップを並べるために使う。ほかは管理ディレクトリだけを通す。
- *
- * @doc docs/specs/local-server.md#createworkspaceapi
  */
 export function workspaceDirectory(body: unknown): string {
   const directory = stringField(body, "directory");

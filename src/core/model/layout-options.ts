@@ -45,8 +45,6 @@ export type LayoutOptions =
  *
  * 解釈結果は**表示のためだけ**に使う。export は常に raw をそのまま書き戻すので、
  * round-trip は解釈の正しさに依存しない（ADR 0001）。
- *
- * @doc docs/specs/semantic-model.md#resolvelayoutoptions
  */
 export function resolveLayoutOptions(
   raw: number,

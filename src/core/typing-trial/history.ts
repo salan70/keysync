@@ -7,8 +7,6 @@ import type { TrialSummary } from "./grade.ts";
 /**
  * 採点した試行 1 回。`tappingTermMs` は打った時点で Karabiner に効いていると確かめた
  * 閾値で、確かめていなければ `undefined`。
- *
- * @doc docs/specs/typing-trial.md#summarizetrials
  */
 export interface TrialRecord {
   readonly tappingTermMs: number | undefined;
@@ -21,8 +19,6 @@ export interface TrialRecord {
  *
  * 文章課題は誤爆と取りこぼしが少ないほど良く、hold 課題は chord が出るほど良い。
  * 閾値を上げると前者が減り後者も減るため、両方を並べて見る。
- *
- * @doc docs/specs/typing-trial.md#summarizetrials
  */
 export interface TrialRow {
   readonly tappingTermMs: number | undefined;
@@ -73,8 +69,6 @@ function add(row: TrialRow, record: TrialRecord): TrialRow {
 
 /**
  * 試行を閾値ごとに合計する。閾値の昇順で、未確認の閾値は最後に置く。
- *
- * @doc docs/specs/typing-trial.md#summarizetrials
  */
 export function summarizeTrials(records: readonly TrialRecord[]): readonly TrialRow[] {
   const rows = new Map<number | undefined, TrialRow>();

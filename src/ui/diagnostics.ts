@@ -18,8 +18,6 @@ export interface DiagnosticGroup {
 
 /**
  * 同じ code の診断を 1 群へまとめる。群の順は最初に現れた順を保つ。
- *
- * @doc docs/specs/ui.md#validation-panel
  */
 export function groupDiagnostics(diagnostics: readonly Diagnostic[]): readonly DiagnosticGroup[] {
   const grouped = new Map<string, Diagnostic[]>();
@@ -35,8 +33,6 @@ export function groupDiagnostics(diagnostics: readonly Diagnostic[]): readonly D
  * 診断の対象を、盤面の layer と選択へ写す。
  *
  * Mac の layer 番号空間は Vial と別なので、飛び先も別の field で返す（ADR 0025）。
- *
- * @doc docs/specs/ui.md#validation-panel
  */
 export function diagnosticSelection(subject: DiagnosticSubject): {
   readonly layer?: number;

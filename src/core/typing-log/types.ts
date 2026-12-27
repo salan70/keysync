@@ -18,8 +18,6 @@ import type { MacKeyboardLayout } from "../mac-keymap/types.ts";
 
 /**
  * Karabiner の仮想キーボードが出した HID の値の変化。
- *
- * @doc docs/specs/typing-log.md#keylogevent
  */
 export interface HidLogEvent {
   readonly type: "hid";
@@ -34,8 +32,6 @@ export interface HidLogEvent {
 
 /**
  * CGEventTap が受けたキーイベント。
- *
- * @doc docs/specs/typing-log.md#keylogevent
  */
 export interface OsLogEvent {
   readonly type: "os";
@@ -54,8 +50,6 @@ export interface OsLogEvent {
 
 /**
  * Web UI の入力欄が受けたキーイベント。
- *
- * @doc docs/specs/typing-log.md#keylogevent
  */
 export interface BrowserLogEvent {
   readonly type: "browser";
@@ -74,7 +68,6 @@ export interface BrowserLogEvent {
   readonly composing: boolean;
 }
 
-/** @doc docs/specs/typing-log.md#keylogevent */
 export type KeyLogEvent = HidLogEvent | OsLogEvent | BrowserLogEvent;
 
 /**
@@ -82,8 +75,6 @@ export type KeyLogEvent = HidLogEvent | OsLogEvent | BrowserLogEvent;
  *
  * `tappingTermMs` は記録した時点で Karabiner に効いていた閾値で、確かめられなければ `null`。
  * `trial` は Web UI の打鍵テストが書くときだけ持つ。
- *
- * @doc docs/specs/typing-log.md#keylogmeta
  */
 export interface KeyLogMeta {
   readonly type: "meta";

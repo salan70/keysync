@@ -10,17 +10,14 @@ import { renderPdf, renderSvg } from "../render/keyboard.ts";
 import type { WorkspaceLabels } from "../workspace/labels.ts";
 import type { VilDocument } from "../core/vil/types.ts";
 
-/** @doc docs/specs/ui.md#browser-import-export */
 export function parseBrowserVil(text: string): VilDocument {
   return parseVil(text);
 }
 
-/** @doc docs/specs/ui.md#browser-import-export */
 export function serializeBrowserVil(document: VilDocument): string {
   return serializeVil(document);
 }
 
-/** @doc docs/specs/ui.md#browser-import-export */
 export function renderBrowserSvg(
   document: VilDocument,
   definition: KeyboardDefinition,
@@ -34,7 +31,6 @@ export function renderBrowserSvg(
   });
 }
 
-/** @doc docs/specs/ui.md#browser-import-export */
 export function renderBrowserPdf(
   document: VilDocument,
   definition: KeyboardDefinition,
@@ -53,8 +49,6 @@ export function renderBrowserPdf(
  *
  * error が 1 件でもあれば `config` は `undefined` にする。書き出す前に落とせないことが
  * 分かった時点で止める（ADR 0023・0049）。
- *
- * @doc docs/specs/ui.md#browser-import-export
  */
 export function generateBrowserKanata(text: string): {
   readonly config: string | undefined;
@@ -70,8 +64,6 @@ export function generateBrowserKanata(text: string): {
  * 盤面編集が載った後の書き出しはこちらが正。ディスクを再読すると保存キューに
  * 未 flush の編集がある瞬間に古い内容を書き出しうるため、in-memory の document
  * から生成する（ADR 0025）。
- *
- * @doc docs/specs/ui.md#browser-import-export
  */
 export function generateBrowserKanataFromDocument(document: MacKeymapDocument): {
   readonly config: string | undefined;

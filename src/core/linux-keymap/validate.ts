@@ -18,8 +18,6 @@ import type { LinuxKeymapDocument } from "./types.ts";
 
 /**
  * desired state を検証する。
- *
- * @doc docs/specs/linux-keymap.md#validatelinuxkeymap
  */
 export function validateLinuxKeymap(document: LinuxKeymapDocument): MacValidationResult {
   const unknown = unknownPositions(document, "linux-keymap");

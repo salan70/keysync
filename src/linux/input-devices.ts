@@ -22,8 +22,6 @@ export interface LinuxObservedKeyboard {
  *
  * handler に `kbd` を持つ block だけを残す。電源ボタンや trackpad は外れる。
  * 1 台のキーボードが複数の event node を持つので、同じ id と名前は 1 件にまとめる。
- *
- * @doc docs/specs/linux-keymap.md#readlinuxkeyboards
  */
 export function parseInputDevices(text: string): readonly LinuxObservedKeyboard[] {
   const keyboards: LinuxObservedKeyboard[] = [];
@@ -49,8 +47,6 @@ export function parseInputDevices(text: string): readonly LinuxObservedKeyboard[
 
 /**
  * キーボードの一覧を読む。ファイルが無ければ（Linux 以外）`undefined`。
- *
- * @doc docs/specs/linux-keymap.md#readlinuxkeyboards
  */
 export async function readLinuxKeyboards(
   path: string = INPUT_DEVICES_PATH,

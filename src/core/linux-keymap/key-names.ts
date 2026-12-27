@@ -130,8 +130,6 @@ const KEYD_MODIFIER_LAYERS: ReadonlyMap<string, string> = new Map([
 
 /**
  * 位置（Karabiner の `key_code` 名）に対応する keyd のキー名。
- *
- * @doc docs/specs/linux-keymap.md#keydkeyname
  */
 export function keydPositionName(keyCode: string): string | undefined {
   return KEYD_KEY_NAMES.get(keyCode);
@@ -139,8 +137,6 @@ export function keydPositionName(keyCode: string): string | undefined {
 
 /**
  * QMK 表記の keycode に対応する keyd のキー名。
- *
- * @doc docs/specs/linux-keymap.md#keydkeyname
  */
 export function keydKeyName(keycode: string): string | undefined {
   const karabiner = karabinerKeyCode(keycode);

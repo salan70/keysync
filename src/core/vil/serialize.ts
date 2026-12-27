@@ -42,8 +42,6 @@ export function toVilObject(document: VilDocument): Record<string, unknown> {
  * `.vil` テキストへ書き出す。
  *
  * `uid` は raw 層では文字列で持っているが、`.vil` 上は数値なので引用符を外して戻す。
- *
- * @doc docs/specs/vil-document.md#serializevil
  */
 export function serializeVil(document: VilDocument): string {
   return dumpPythonJson(toVilObject(document)).replace(/"uid": "(\d+)"/, '"uid": $1');

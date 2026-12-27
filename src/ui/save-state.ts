@@ -2,8 +2,6 @@ import { WorkspaceConflictError } from "../workspace/types.ts";
 
 /**
  * 1 ファイルの保存状態。
- *
- * @doc docs/specs/ui.md#side-panel-editing-controls
  */
 export type SaveState =
   | { readonly kind: "idle" }
@@ -24,8 +22,6 @@ export interface SaveCandidate {
  * 単一表示領域で複数ファイルの保存状態を優先順位に従って代表させる。
  *
  * 優先順は conflict > error > saving > saved > idle。同じ順位では先に渡したものを残す。
- *
- * @doc docs/specs/ui.md#side-panel-editing-controls
  */
 export function chooseSaveCandidate(candidates: readonly SaveCandidate[]): SaveCandidate {
   if (candidates.length === 0) throw new Error("保存対象がありません");
@@ -38,8 +34,6 @@ export function chooseSaveCandidate(candidates: readonly SaveCandidate[]): SaveC
  * 保存キューの失敗を保存状態へ畳む。
  *
  * 外部変更との競合は再試行で解けないため、通常の I/O 失敗と別の状態にする。
- *
- * @doc docs/specs/ui.md#side-panel-editing-controls
  */
 export function saveFailureState(error: unknown): SaveState {
   const message = error instanceof Error ? error.message : String(error);

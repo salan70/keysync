@@ -21,8 +21,6 @@ export class KeymapEditError extends Error {}
  * `.vil` を作ってしまう。
  *
  * keycode は正規化せず、渡された表記のまま置く（ADR 0001）。
- *
- * @doc docs/specs/semantic-model.md#setkeyassignment
  */
 export function setKeyAssignment(
   document: VilDocument,
@@ -59,7 +57,6 @@ export function setKeyAssignment(
  * `encoder_layout[layer][index][direction]`の形を保ったままrawを返す。存在しないencoder
  * へは書かず、keyの編集と同じくUI側の推測で配列を増やさない。
  */
-/** @doc docs/specs/semantic-model.md#setencoderassignment */
 export function setEncoderAssignment(
   document: VilDocument,
   position: EncoderPosition,

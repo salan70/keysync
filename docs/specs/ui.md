@@ -4,12 +4,7 @@ UI は Vite + React + TypeScript で、外部の router と store を持たな�
 目標状態の mutable な値は workspace 単位で持ち、編集は Core の純関数へ委譲する。
 画面の構成と部品の境界は ADR 0031（uiux-numa `cornix-workbench` の `board-desk`）に従う。
 
-<!-- @code src/ui/theme.ts#ThemePreference -->
-<!-- @code src/ui/theme.ts#parseThemePreference -->
-<!-- @code src/ui/theme.ts#loadThemePreference -->
-<!-- @code src/ui/theme.ts#saveThemePreference -->
-<!-- @code src/ui/theme.ts#resolveTheme -->
-<!-- @code src/ui/theme.ts#applyTheme -->
+<!-- @code src/ui/theme.ts -->
 
 ## Light / Dark theme
 
@@ -28,11 +23,7 @@ Light の黄の塗りは白の面に 1.61:1 しかないため、選択は塗り
 本文と主要な操作の文字は 4.5:1、focus と操作の境界は 3:1 以上のコントラストを保つ。
 寸法と書体の token、cascade layer の構成、Button の契約は [design-system.md](./design-system.md) を参照する。
 
-<!-- @code src/ui/icon-style.ts#IconStyle -->
-<!-- @code src/ui/icon-style.ts#parseIconStyle -->
-<!-- @code src/ui/icon-style.ts#loadIconStyle -->
-<!-- @code src/ui/icon-style.ts#saveIconStyle -->
-<!-- @code src/ui/icon-style.ts#applyIconStyle -->
+<!-- @code src/ui/icon-style.ts -->
 
 ## Icons
 
@@ -68,7 +59,7 @@ icon を置く場所と大きさは次のとおりである。
 - 全体マップの参照元の「←」と、読み上げから外した mini 盤面の ↺ ↻
 - 文中の差分の「→」、件数の「×」、動作定義の保存失敗の「×」
 
-<!-- @code src/ui/server-workspace.ts#openServerWorkspace -->
+<!-- @code src/ui/server-workspace.ts -->
 
 ## Workspace入口
 
@@ -83,8 +74,7 @@ workspace API を持たない古いサーバー（起動中に `dist/` だけを
 どちらも「もう一度開く」で開き直せる。
 keymap の保存は workspace adapter の競合検出を通す。
 
-<!-- @code src/workspace/bootstrap.ts#planWorkspaceInit -->
-<!-- @code src/workspace/bootstrap.ts#writeWorkspacePlan -->
+<!-- @code src/workspace/bootstrap.ts -->
 
 ## Workspace初期化
 
@@ -93,7 +83,7 @@ CLI の `import vil` と同じ組み立てを browser 側で行うもので、�
 workspace を開くこと自体は `keymap.yaml` を要求しない。
 definition を先に書き、途中で中断しても「binding が指す先が無い」状態を作らない。
 
-<!-- @code src/workspace/bootstrap.ts#planBindingMigration -->
+<!-- @code src/workspace/bootstrap.ts -->
 
 ## 旧bindingの移行
 
@@ -107,8 +97,7 @@ digest 不一致は keymap と definition の取り違えの検出手段でも�
 
 UI は読み込み失敗を例外の文字列のまま出さず、`keymap.yaml` が無い場合、旧 binding の場合、改名前の管理ディレクトリの場合、それ以外を区別して、それぞれの復旧操作を提示する。
 
-<!-- @code src/workspace/bootstrap.ts#planLayoutMigration -->
-<!-- @code src/workspace/bootstrap.ts#writeLayoutMigration -->
+<!-- @code src/workspace/bootstrap.ts -->
 
 ## 旧ディレクトリの移行
 
@@ -125,7 +114,7 @@ digest は変わらないので、`keymap.yaml` は path だけが変わる。
 `keysync/` と `cornix/` の両方を読むフォールバックは置かず、移行はユーザーの明示操作にする（ADR 0036）。
 CLI の `keysync migrate` も同じ関数を通る。
 
-<!-- @code src/ui/App.tsx#App -->
+<!-- @code src/ui/App.tsx -->
 
 ## 画面構成
 
@@ -138,14 +127,14 @@ workspace を開く前は header（brand、テーマ）と入口だけを出す�
 幅 1100px 以下では編集パネルを狭め、picker の行を低くし、header の余白を詰める。
 `App` は状態の hook を組み合わせ、部品へ値と操作を渡すだけにする。
 
-<!-- @code src/ui/state/use-workspace.ts#useWorkspace -->
-<!-- @code src/ui/state/use-cursor.ts#useCursor -->
-<!-- @code src/ui/state/use-device.ts#useDevice -->
-<!-- @code src/ui/state/use-apply-gate.ts#useApplyGate -->
-<!-- @code src/ui/state/use-apply.ts#useApply -->
-<!-- @code src/ui/state/use-theme.ts#useTheme -->
-<!-- @code src/ui/state/use-icon-style.ts#useIconStyle -->
-<!-- @code src/ui/state/use-status.ts#useStatus -->
+<!-- @code src/ui/state/use-workspace.ts -->
+<!-- @code src/ui/state/use-cursor.ts -->
+<!-- @code src/ui/state/use-device.ts -->
+<!-- @code src/ui/state/use-apply-gate.ts -->
+<!-- @code src/ui/state/use-apply.ts -->
+<!-- @code src/ui/state/use-theme.ts -->
+<!-- @code src/ui/state/use-icon-style.ts -->
+<!-- @code src/ui/state/use-status.ts -->
 
 ## 状態の持ち方
 
@@ -168,8 +157,8 @@ hook の間の受け渡しは `App` が引数と callback で行う。
 Mac の layer 番号空間は Vial と別なので、編集対象を切り替えても互いの layer と選択を上書きしない。
 layer を切り替えても選択中の位置は保ち、同じ位置を layer ごとに続けて割り当てられるようにする。
 
-<!-- @code src/ui/components/index.ts#Header -->
-<!-- @code src/ui/components/index.ts#StatusBar -->
+<!-- @code src/ui/components/Header.tsx -->
+<!-- @code src/ui/components/StatusBar.tsx -->
 
 ## Header and status
 
@@ -186,9 +175,9 @@ Apply を開始できないときはボタンを無効にし、理由（`keymap.
 Mac 表示中は Vial の差分件数と Apply を出さず、「kanata へ適用…」と、押せないときの理由を出す（Mac apply を参照）。
 Apply の gate と診断の severity を UI 表示上で混同しない。
 
-<!-- @code src/ui/components/index.ts#Rail -->
-<!-- @code src/ui/components/index.ts#PanelDialog -->
-<!-- @code src/ui/types.ts#PanelId -->
+<!-- @code src/ui/components/Rail.tsx -->
+<!-- @code src/ui/components/PanelDialog.tsx -->
+<!-- @code src/ui/types.ts -->
 
 ## Rail and panels
 
@@ -204,14 +193,10 @@ Esc、×、背景の押下でいつでも閉じられる。
 打鍵テストだけは最初から全画面で開く。課題、入力欄、結果、成績表を 1 画面に並べるためである。
 パネルは modal なので、開いたまま編集対象は切り替わらない。
 
-<!-- @code src/ui/components/index.ts#CornixLayerBar -->
-<!-- @code src/ui/components/index.ts#CornixBoard -->
-<!-- @code src/render/geometry.ts#KeyShape -->
-<!-- @code src/render/geometry.ts#keyBox -->
-<!-- @code src/render/geometry.ts#boardMetrics -->
-<!-- @code src/render/geometry.ts#fitUnit -->
-<!-- @code src/ui/use-board-scale.ts#useBoardScale -->
-<!-- @code src/ui/use-board-scale.ts#useStageScale -->
+<!-- @code src/ui/components/LayerBar.tsx -->
+<!-- @code src/ui/components/Board.tsx -->
+<!-- @code src/render/geometry.ts -->
+<!-- @code src/ui/use-board-scale.ts -->
 
 ## Keymap editor
 
@@ -238,11 +223,9 @@ encoder は物理キーと混ぜず、実機が申告した本数から専用の
 layer の切替は layer 番号と名前の chip で、番号の順に強調色 3 色を巡らせる。
 参照元の無い layer は畳み、選択中の layer は常に出す。
 
-<!-- @code src/ui/components/index.ts#Inspector -->
-<!-- @code src/ui/keycode-compose.ts#removeHold -->
-<!-- @code src/ui/save-state.ts#SaveState -->
-<!-- @code src/ui/save-state.ts#chooseSaveCandidate -->
-<!-- @code src/ui/save-state.ts#saveFailureState -->
+<!-- @code src/ui/components/Inspector.tsx -->
+<!-- @code src/ui/keycode-compose.ts -->
+<!-- @code src/ui/save-state.ts -->
 
 ## Side panel editing controls
 
@@ -264,8 +247,8 @@ Mac では「割り当てを外す」を置き、layer 0 では「（素通し�
 通常の I/O 失敗は再試行でき、外部変更との競合は再試行を出さず、未保存の編集が失われた警告と再読込の導線を出す。
 ここで示す保存はローカルの workspace への保存で、実機への反映は Apply、Mac への適用は「kanata へ適用」だと併記する。
 
-<!-- @code src/ui/components/index.ts#Picker -->
-<!-- @code src/ui/keycode-compose.ts#applyPick -->
+<!-- @code src/ui/components/Picker.tsx -->
+<!-- @code src/ui/keycode-compose.ts -->
 
 ## Keycode picker
 
@@ -306,11 +289,11 @@ picker は選択中の編集対象が何か（key / encoder / Mac の盤面位�
 Mac は `macKeycodeSupport` を渡し、kanata へ落とせない cell を無効にする。
 判定表は UI へ複製しない。
 
-<!-- @code src/ui/components/index.ts#MacLayerBar -->
-<!-- @code src/ui/components/index.ts#MacBoard -->
-<!-- @code src/ui/mac-workspace.ts#probeMacKeymap -->
-<!-- @code src/ui/mac-board.ts#macBoardEntries -->
-<!-- @code src/ui/mac-keycap-labels.ts#macKeycapLabel -->
+<!-- @code src/ui/components/LayerBar.tsx -->
+<!-- @code src/ui/components/Board.tsx -->
+<!-- @code src/ui/mac-workspace.ts -->
+<!-- @code src/ui/mac-board.ts -->
+<!-- @code src/ui/mac-keycap-labels.ts -->
 
 ## Mac board
 
@@ -339,10 +322,10 @@ keycode 表示は Vial と同じ label 関数を使うが、layer 名は剥が�
 診断は `validateMacKeymap` の結果を Vial 側と分けて持ち、盤面の印、検証パネル、status bar の件数はすべて Mac の診断で描く。
 kanata への適用はローカルサーバーが行い、Web UI は差分を見せて承認を送るだけである（ADR 0034・0049）。
 
-<!-- @code src/ui/components/index.ts#MacApplyDialog -->
-<!-- @code src/ui/state/use-mac-apply.ts#useMacApply -->
-<!-- @code src/ui/mac-apply-gate.ts#macApplyBlockedReason -->
-<!-- @code src/ui/mac-server.ts#fetchMacStatus -->
+<!-- @code src/ui/components/MacApplyDialog.tsx -->
+<!-- @code src/ui/state/use-mac-apply.ts -->
+<!-- @code src/ui/mac-apply-gate.ts -->
+<!-- @code src/ui/mac-server.ts -->
 
 ## Mac apply
 
@@ -389,8 +372,8 @@ digest が一致しないときは、画面の内容とサーバーが読んだ�
 
 計画中と適用中は modal を閉じられない。
 
-<!-- @code src/ui/keycode-labels.ts#keycodeDisplay -->
-<!-- @code src/core/keycode/shifted.ts#shiftedOf -->
+<!-- @code src/ui/keycode-labels.ts -->
+<!-- @code src/core/keycode/shifted.ts -->
 
 ## Keycode labels
 
@@ -401,9 +384,8 @@ mod-tap / layer-tap の Hold 値は下段に示し、`hold` という文字自�
 shift keycode の base / shifted 対応は core の単一定義元から picker と盤面 keycap の両方へ提供し、ラベル表を複製しない。
 workspace の表示名はこの既定表示より優先するが、編集パネル、Apply、SVG / PDF では表示名と raw 式を併記する。
 
-<!-- @code src/ui/components/index.ts#ValidationPanel -->
-<!-- @code src/ui/diagnostics.ts#groupDiagnostics -->
-<!-- @code src/ui/diagnostics.ts#diagnosticSelection -->
+<!-- @code src/ui/components/panels/ValidationPanel.tsx -->
+<!-- @code src/ui/diagnostics.ts -->
 
 ## Validation panel
 
@@ -414,10 +396,8 @@ severity（すべて、エラー、警告、情報）で絞り込め、status ba
 severity は診断の性質だけで決まり、Apply を止める判断は Apply 側の gate に委ねる。
 同じパネルの下に参照の整合（Behaviors and references）を置く。
 
-<!-- @code src/ui/components/index.ts#ApplyDialog -->
-<!-- @code src/ui/apply-gate.ts#toWriteTarget -->
-<!-- @code src/ui/apply-gate.ts#buildApplyGate -->
-<!-- @code src/ui/apply-gate.ts#applyBlockedReason -->
+<!-- @code src/ui/components/ApplyDialog.tsx -->
+<!-- @code src/ui/apply-gate.ts -->
 
 ## Apply modal steps
 
@@ -439,8 +419,8 @@ backup の段階では、この接続で読み込んだ実機の状態を `keysy
 すべての operation の verify を終えたら実機を full read し直し、current と desired が一致した状態へ収束させる。
 反映済みの差分を残したままにすると、同じ Apply をもう一度開始できてしまうためである。
 
-<!-- @code src/ui/apply-dialog-view.ts#buildApplyDialogView -->
-<!-- @code src/ui/ApplyDialogContainer.tsx#ApplyDialogContainer -->
+<!-- @code src/ui/apply-dialog-view.ts -->
+<!-- @code src/ui/ApplyDialogContainer.tsx -->
 
 ## Apply modal layers
 
@@ -452,8 +432,7 @@ Apply の modal は、接続、表示値計算、純粋描画の 3 層に分け�
 view は `src/ui/state/use-*` と device / server のモジュール、接続層（`src/ui/*Container.tsx` と `src/ui/App.tsx`）を import しない。\
 この規約は構造検査が強制する。
 
-<!-- @code src/ui/components/index.ts#CornixDevicePanel -->
-<!-- @code src/ui/components/index.ts#MacDevicePanel -->
+<!-- @code src/ui/components/panels/DevicePanel.tsx -->
 
 ## Device panel
 
@@ -471,8 +450,8 @@ mod-tap の閾値は Enter か focus を外したときに保存し、50〜1000 
 同じ節に Flow Tap の閾値の欄を並べ、同じ規則で保存する。範囲は 0〜1000 で、0 は無効（ADR 0047）。
 保存は `mac-keyboard.<layout>.yaml` までで、kanata への反映には適用が要る。
 
-<!-- @code src/ui/components/index.ts#TypingPanel -->
-<!-- @code src/ui/state/use-mac-apply.ts#MacEffectiveTappingTerm -->
+<!-- @code src/ui/components/panels/TypingPanel.tsx -->
+<!-- @code src/ui/state/use-mac-apply.ts -->
 
 ## Typing panel
 
@@ -510,9 +489,9 @@ mod-tap の閾値は Enter か focus を外したときに保存し、50〜1000 
 採点の直後に届く離し（Enter など）は、次の試行の頭に入れない。
 ログの形式は `typing-log.md` にある。
 
-<!-- @code src/ui/components/index.ts#OverviewPanel -->
-<!-- @code src/ui/overview-model.ts#buildOverviewModel -->
-<!-- @code src/ui/overview-layout.ts#overviewColumns -->
+<!-- @code src/ui/components/panels/OverviewPanel.tsx -->
+<!-- @code src/ui/overview-model.ts -->
+<!-- @code src/ui/overview-layout.ts -->
 
 ## Overview layer grid
 
@@ -531,14 +510,9 @@ layer 名は Enter または blur で trim して `keysync/labels.yaml` へ保�
 SVG / PDF の書出は、盤面で選択中の layer を `keysync/generated/keymap-layer-N.*` へ書き出す。
 キー、encoder、Tap Dance の編集は盤面と動作定義へ残し、全体マップでは layer 名だけを編集可能にする。
 
-<!-- @code src/ui/components/index.ts#FilesPanel -->
-<!-- @code src/ui/browser-files.ts#pickVilText -->
-<!-- @code src/ui/browser-export.ts#parseBrowserVil -->
-<!-- @code src/ui/browser-export.ts#serializeBrowserVil -->
-<!-- @code src/ui/browser-export.ts#renderBrowserSvg -->
-<!-- @code src/ui/browser-export.ts#renderBrowserPdf -->
-<!-- @code src/ui/browser-export.ts#generateBrowserKanata -->
-<!-- @code src/ui/browser-export.ts#generateBrowserKanataFromDocument -->
+<!-- @code src/ui/components/panels/FilesPanel.tsx -->
+<!-- @code src/ui/browser-files.ts -->
+<!-- @code src/ui/browser-export.ts -->
 
 ## Browser import / export
 
@@ -558,8 +532,8 @@ kanata の設定の書出は、Mac 表示中の実機パネルが担う。
 error が 1 件でもあれば書き出さない。
 kanata が読む設定ファイルへ書くのは CLI の `keysync mac apply` とローカルサーバーの適用 API だけで、Web UI 自身は書かない（ADR 0034・0049）。
 
-<!-- @code src/ui/state/use-keymap-variants.ts#useKeymapVariants -->
-<!-- @code src/ui/keymap-variant-view.ts#variantBlockedReason -->
+<!-- @code src/ui/state/use-keymap-variants.ts -->
+<!-- @code src/ui/keymap-variant-view.ts -->
 
 ## キーマップの保持
 
@@ -573,12 +547,9 @@ kanata が読む設定ファイルへ書くのは CLI の `keysync mac apply` �
 - 適用対象を読めていなければ保持を無効にする。切り替えは適用対象が無くても使える
 - 切り替えは適用対象のファイルを書き戻し、`adoptStore` でディスクから読み直す。実機や kanata への適用は行わない
 
-<!-- @code src/ui/components/index.ts#BehaviorsPanel -->
-<!-- @code src/ui/components/index.ts#CornixReferences -->
-<!-- @code src/ui/components/index.ts#MacReferences -->
-<!-- @code src/ui/behavior-edit.ts#editTapDanceField -->
-<!-- @code src/ui/behavior-edit.ts#editComboField -->
-<!-- @code src/ui/behavior-edit.ts#editSettingValue -->
+<!-- @code src/ui/components/panels/BehaviorsPanel.tsx -->
+<!-- @code src/ui/components/panels/ValidationPanel.tsx -->
+<!-- @code src/ui/behavior-edit.ts -->
 
 ## Behaviors and references
 
@@ -595,10 +566,8 @@ Mac の参照はファイル、物理配列、適用先、kanata の対象（`ma
 検出した内蔵配列は Browser では出さず、CLI が apply / diff のときに検出すると書く。
 表示名の変更は validation、diff 判定、Apply fingerprint へ影響しない。
 
-<!-- @code src/ui/components/index.ts#WorkspaceGate -->
-<!-- @code src/ui/components/index.ts#CornixRecovery -->
-<!-- @code src/ui/components/index.ts#MacRecovery -->
-<!-- @code src/ui/workspace-probe.ts#probeStore -->
+<!-- @code src/ui/components/Workspace.tsx -->
+<!-- @code src/ui/workspace-probe.ts -->
 
 ## Workspace recovery
 

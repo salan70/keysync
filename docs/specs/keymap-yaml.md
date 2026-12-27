@@ -73,7 +73,7 @@ raw:
 `# layer 0`のようなcommentは**読み手のための注記であって状態ではありません**。
 parseは全てのcomment行を捨てます。注記に意味を持たせると`keymap.yaml`が第2の状態になります。
 
-<!-- @code src/core/keymap-yaml/serialize.ts#serializeKeymapYaml -->
+<!-- @code src/core/keymap-yaml/serialize.ts -->
 
 ## serializeKeymapYaml
 
@@ -82,7 +82,7 @@ raw ドキュメントと`DefinitionBinding`を`keymap.yaml`テキストへ書�
 `VilDocument`の全fieldを出力します。1キーの変更が1行のdiffになることが採用理由なので、
 その性質はtestで契約として押さえています。
 
-<!-- @code src/core/keymap-yaml/parse.ts#parseKeymapYaml -->
+<!-- @code src/core/keymap-yaml/parse.ts -->
 
 ## parseKeymapYaml
 

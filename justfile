@@ -15,7 +15,7 @@ setup:
 versions:
     @node --version
     @pnpm --version
-    @echo "docbridge: $(tr -d '[:space:]' < .docbridge-version)"
+    @kokoronome --version
 
 # すべての検証を実行する（pre-commit 全体）
 lint:
@@ -89,21 +89,17 @@ spike-visual-regression *ARGS:
 test-tools:
     python3 -m unittest discover -s tools -p 'test_*.py'
 
-# 任意の docbridge サブコマンドを実行する（例: just docbridge graph）
-docbridge *ARGS:
-    ./tools/docbridge.sh {{ARGS}}
-
 # コードと docs/specs/ のリンク切れを検証する
-docbridge-check:
-    ./tools/docbridge.sh check
+kokoronome-validate:
+    kokoronome validate
 
-# 未ドキュメントのsymbol・未リンクのsectionを監査する
-docbridge-audit:
-    ./tools/docbridge.sh check --audit
+# リンクのないコードと仕様の節を一覧にする
+kokoronome-unlinked:
+    kokoronome unlinked
 
-# push 対象の変更セットに対して related-gate を実行する
-docbridge-related:
-    ./tools/docbridge-related.sh
+# origin/main からの変更に結び付いているのに、直していない仕様の節を一覧にする（報告だけで失敗しない）
+kokoronome-review:
+    kokoronome review --base origin/main
 
 # Markdown 同士の相対リンクと #anchor の実在を検査する
 check-doc-links:

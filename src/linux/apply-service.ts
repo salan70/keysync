@@ -56,8 +56,6 @@ export interface LinuxApplied {
  * 現在の設定を読んで計画を組み、error が無ければ生成物を書いて `keyd check` を通す。
  *
  * `/etc/keyd/` へは書かない。check は書き込み前のゲートで、呼び出し側が結果を見る。
- *
- * @doc docs/specs/linux-keymap.md#linux-適用の境界
  */
 export async function planLinuxApplyAt(target: LinuxApplyTarget): Promise<LinuxApplyPlanning> {
   const current = await readOptional(target.config);
@@ -73,8 +71,6 @@ export async function planLinuxApplyAt(target: LinuxApplyTarget): Promise<LinuxA
  *
  * fingerprint の照合と check の判定は呼び出し側が先に済ませる。install が失敗したら
  * reload しない。reload が失敗してもファイルは置き換わっているので、verify は行う。
- *
- * @doc docs/specs/linux-keymap.md#linux-適用の境界
  */
 export async function applyLinuxPlan(
   target: LinuxApplyTarget,

@@ -32,7 +32,6 @@ export function baseOf(shifted: string): string | undefined {
   return SHIFTED_TO_BASE[shifted];
 }
 
-/** @doc docs/specs/ui.md#keycode-labels */
 export function shiftedOf(base: string): string | undefined {
   return BASE_TO_SHIFTED[base];
 }

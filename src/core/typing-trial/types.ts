@@ -8,8 +8,6 @@
 
 /**
  * 修飾キーの組。左右は区別しない。ブラウザの `KeyboardEvent` が左右を持たないため。
- *
- * @doc docs/specs/typing-trial.md#typing-trial-types
  */
 export interface ModifierSet {
   readonly meta: boolean;
@@ -20,8 +18,6 @@ export interface ModifierSet {
 
 /**
  * 打鍵 1 回。`keydown` から写した値。
- *
- * @doc docs/specs/typing-trial.md#typing-trial-types
  */
 export interface TypedEvent extends ModifierSet {
   /** `KeyboardEvent.key`。 */
@@ -35,8 +31,6 @@ export interface TypedEvent extends ModifierSet {
 /**
  * 期待または出力の 1 単位。修飾キーの無い文字（Shift による大文字を含む）か、
  * meta / ctrl / alt のどれかを伴う chord。
- *
- * @doc docs/specs/typing-trial.md#typing-trial-types
  */
 export type TrialToken =
   | { readonly kind: "char"; readonly char: string }
@@ -52,8 +46,6 @@ export type TrialToken =
  *
  * `hold` の表示名（キャップの刻印）は配列に依存する UI の語彙なので、ここでは位置
  * （Karabiner の `key_code` 名）だけを持つ。
- *
- * @doc docs/specs/typing-trial.md#typing-trial-types
  */
 export type TypingTask =
   | {

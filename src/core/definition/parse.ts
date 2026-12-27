@@ -69,8 +69,6 @@ export function parseDefinition(text: string): KeyboardDefinition {
  *
  * KLE の `x` / `y` は回転前の左上座標。回転キーの実際の位置を出すには
  * `(rotationX, rotationY)` を中心に `rotationAngle` 度回す必要がある（`keyCenter` を使う）。
- *
- * @doc docs/specs/semantic-model.md#tophysicallayout
  */
 export function toPhysicalLayout(definition: KeyboardDefinition): PhysicalLayout {
   const keys: PhysicalKey[] = [];

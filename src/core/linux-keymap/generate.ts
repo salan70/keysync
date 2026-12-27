@@ -45,8 +45,6 @@ export function keydDeviceId(device: LinuxDeviceIdentifier): string {
  * section は `[ids]`・`[main]`・`[layer<n>]`（n 昇順）の順に並べる。`MO` / `LT` / `TG` が
  * 指す layer は、割り当てが無くても空の section を出す。keyd は存在しない layer を指す
  * 設定を読み込まないが、Karabiner では変数が立つだけで何も起きないので、それと揃える。
- *
- * @doc docs/specs/linux-keymap.md#generatekeydconfig
  */
 export function generateKeydConfig(
   document: LinuxKeymapDocument,
@@ -123,8 +121,6 @@ export type LinuxKeycodeSupport =
 /**
  * keycode を keyd へ落とせるか。`macKeycodeSupport` と同じく、判定を書き写さず
  * 実際の lowering を 1 キーで走らせて決める。
- *
- * @doc docs/specs/linux-keymap.md#linuxkeycodesupport
  */
 export function linuxKeycodeSupport(keycode: string): LinuxKeycodeSupport {
   const diagnostics: Diagnostic[] = [];

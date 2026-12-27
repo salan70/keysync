@@ -5,8 +5,6 @@ import type { RoundTripProgress } from "../../device/protocol.ts";
  * status bar の通知と、実機との往復の進捗。
  *
  * 通知は操作の結果を 1 行で伝える。進捗があるあいだは通知より進捗を出す。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useStatus(initial: string): {
   readonly message: string;

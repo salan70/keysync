@@ -7,9 +7,7 @@
  * 効かなくなるが、command自体が存在しなければ呼びようがない。
  */
 
-/** 差分writeに使う単一entry command。ADR 0005 が許可した5種類だけ。  *
- * @doc docs/specs/apply-flow.md#write-commands
- */
+/** 差分writeに使う単一entry command。ADR 0005 が許可した5種類だけ。 */
 export const WRITE_COMMANDS = {
   /** keymap 1マス。VIA `0x05` DynamicKeymapSetKeycode */
   key: { id: 0x05, sub: undefined },

@@ -23,8 +23,6 @@ export const LAYOUT_LABEL: Readonly<Record<MacKeyboardLayout, string>> = {
  *
  * 判定の順は「サーバー → 配列 → ファイル → 保存 → 検証」。前のものが解決しないと
  * 後ろを直しても押せないので、先に解決すべきものを出す。
- *
- * @doc docs/specs/ui.md#mac-apply
  */
 export function macApplyBlockedReason(input: {
   readonly machine: MacMachine;

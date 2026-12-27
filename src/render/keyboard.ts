@@ -35,7 +35,6 @@ export function renderedKeys(
   });
 }
 
-/** @doc docs/specs/workspace-cli.md#rendering */
 export function renderSvg(
   document: VilDocument,
   definition: KeyboardDefinition,
@@ -59,7 +58,6 @@ export function renderSvg(
 }
 
 /** PDF は外部依存を増やさず、SVGと同じKLE座標から1ページを作る。 */
-/** @doc docs/specs/workspace-cli.md#rendering */
 export function renderPdf(
   document: VilDocument,
   definition: KeyboardDefinition,

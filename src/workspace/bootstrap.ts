@@ -37,8 +37,6 @@ export interface WorkspacePlan {
 
 /**
  * 実機 read の結果から workspace を新規に組み立てる。
- *
- * @doc docs/specs/ui.md#workspace初期化
  */
 export async function planWorkspaceInit(
   document: VilDocument,
@@ -75,8 +73,6 @@ export interface BindingMigration extends WorkspacePlan {
  * 別の definition を掴む余地が無く、実機も `.vil` も要らずに移行できる。
  * 一致しない場合は `undefined` を返して移行しない。digest 不一致を
  * 「keymap と definition の組の食い違い」の検出手段として残すため（ADR 0007）。
- *
- * @doc docs/specs/ui.md#旧bindingの移行
  */
 export async function planBindingMigration(
   store: Pick<WorkspaceFileStore, "readBytes">,
@@ -137,8 +133,6 @@ export interface LayoutMigration extends WorkspacePlan {
  * 写すのは definition と、`labels.yaml`、`acknowledgements.json`。新側に既にあるものは
  * 上書きしない。`backups/` と `generated/` は生成物なので写さず、旧 `cornix/` も消さない
  * （ADR 0036）。
- *
- * @doc docs/specs/ui.md#旧ディレクトリの移行
  */
 export async function planLayoutMigration(
   store: Pick<WorkspaceFileStore, "readBytes" | "readText">,
@@ -192,8 +186,6 @@ export async function planLayoutMigration(
  *
  * **`keymap.yaml` を最後に書く。** 間で中断しても `keymap.yaml` は旧 path を指したままで、
  * 旧 `cornix/` も残っているので、同じ移行をやり直せる。
- *
- * @doc docs/specs/ui.md#旧ディレクトリの移行
  */
 export async function writeLayoutMigration(
   store: Pick<WorkspaceFileStore, "writeText">,
@@ -209,8 +201,6 @@ export async function writeLayoutMigration(
  *
  * **definition を先に書く。** 間で中断しても `keymap.yaml` が存在しない状態
  * （＝新規作成をやり直せる状態）に留まり、「binding が指す先が無い」状態を作らない。
- *
- * @doc docs/specs/ui.md#workspace初期化
  */
 export async function writeWorkspacePlan(
   store: Pick<WorkspaceFileStore, "writeText">,

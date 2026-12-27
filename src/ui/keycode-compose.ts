@@ -101,7 +101,6 @@ export function composeKeycode(
 }
 
 /** picker のキーを、キー全体・Tap・Hold のいずれかへ適用する。 */
-/** @doc docs/specs/ui.md#keycode-picker */
 export function applyPick(current: string, target: PickTarget, picked: string): string {
   if (target === "whole") return picked;
 
@@ -129,7 +128,6 @@ export function applyPick(current: string, target: PickTarget, picked: string): 
 }
 
 /** Hold を外した keycode。mod-tap と layer-tap は Tap だけに戻す。Hold が無ければ `undefined`。 */
-/** @doc docs/specs/ui.md#side-panel-editing-controls */
 export function removeHold(keycode: string): string | undefined {
   const lexeme = classifyKeycode(keycode);
   if (lexeme.kind === "modTap") return lexeme.inner;

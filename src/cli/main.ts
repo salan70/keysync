@@ -117,8 +117,6 @@ interface LoadedWorkspace {
  *
  * `deps` はテストのための注入口である。kanata と launchd は CI の macOS runner で
  * 動かせず、実物を叩くテストは書けない（ADR 0049）。
- *
- * @doc docs/specs/workspace-cli.md#cli
  */
 export async function main(argv = process.argv.slice(2), deps: CliDeps = {}): Promise<number> {
   if (argv[0] === "--") argv = argv.slice(1);

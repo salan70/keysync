@@ -1,6 +1,6 @@
 // Markdown 同士の相対リンクと #anchor の実在を検査する。
 //
-// DocBridge（コード↔docs/specs/ のリンク）とは別の責務で、文書↔文書のリンク切れだけを見る。
+// Kokoronome（コード↔docs/specs/ のリンク）とは別の責務で、文書↔文書のリンク切れだけを見る。
 // 外部 URL は検査しない。fenced code block とインラインコード内のリンクは無視する。
 // アンカーは GitHub の見出し slug（github-slugger 相当）で照合する。
 //

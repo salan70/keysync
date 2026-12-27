@@ -13,7 +13,6 @@
 
 import { MAC_KEYMAP_SCHEMA, type MacDeviceIdentifier, type MacKeymapDocument } from "./types.ts";
 
-/** @doc docs/specs/mac-keymap.md#serializemackeymapyaml */
 export function serializeMacKeymapYaml(document: MacKeymapDocument): string {
   // layout・devices・tapping_term_ms・flow_tap_term_ms は省略時の既定があっても常に書く。
   // 正規形は明示（ADR 0024・0026・0044・0047）。

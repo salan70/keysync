@@ -8,7 +8,7 @@
 import type { MacKeyboardLayout } from "../core/mac-keymap/types.ts";
 import type { Diagnostic } from "../core/validation/types.ts";
 
-/** API の path。 @doc docs/specs/local-server.md#createmacapi */
+/** API の path。 */
 export const MAC_API = {
   status: "/api/mac/status",
   plan: "/api/mac/plan",
@@ -108,8 +108,6 @@ export interface MacApplyRequest extends MacPlanRequest {
 /**
  * workspace のファイル API の path。Web UI は directory を選ばず、サーバーの workspace を
  * これで読み書きする（ADR 0038）。
- *
- * @doc docs/specs/local-server.md#createworkspaceapi
  */
 export const WORKSPACE_API = {
   status: "/api/workspace/status",

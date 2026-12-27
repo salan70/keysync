@@ -10,7 +10,6 @@ import { canonicalDefinitionText } from "../core/definition/identity.ts";
 import type { MacKeyboardLayout } from "../core/mac-keymap/types.ts";
 import type { WorkspaceFileStore } from "./types.ts";
 
-/** @doc docs/specs/workspace-cli.md#配置 */
 export const WORKSPACE_LAYOUT = {
   keymap: "keymap.yaml",
   /**
@@ -34,8 +33,6 @@ export const WORKSPACE_LAYOUT = {
  *
  * 読むのは `planLayoutMigration` だけで、通常の読み込みは旧ディレクトリへ倒さない（ADR 0036）。
  * `backups/` と `generated/` は生成物なので移さない。
- *
- * @doc docs/specs/workspace-cli.md#配置
  */
 export const LEGACY_WORKSPACE_LAYOUT = {
   definitions: "cornix/definitions",
@@ -49,8 +46,6 @@ export const LEGACY_WORKSPACE_LAYOUT = {
  * 設定の単位は物理配列で（ADR 0026）、配列の違う Mac を 1 つの workspace で扱うため
  * ファイルを分ける（ADR 0027）。どの配列のものかがファイル名で分かるので、
  * 中の `layout` 宣言と食い違っていたら読み込み側が落とす。
- *
- * @doc docs/specs/workspace-cli.md#配置
  */
 export function macKeymapPath(layout: MacKeyboardLayout): string {
   return `mac-keyboard.${layout}.yaml`;
@@ -58,8 +53,6 @@ export function macKeymapPath(layout: MacKeyboardLayout): string {
 
 /**
  * 物理配列ごとの Linux 設定ファイル。Mac の設定とは独立に編集する（ADR 0042）。
- *
- * @doc docs/specs/workspace-cli.md#配置
  */
 export function linuxKeymapPath(layout: MacKeyboardLayout): string {
   return `linux-keyboard.${layout}.yaml`;
@@ -74,14 +67,11 @@ export function definitionPath(digest: string): string {
 
 /**
  * definition の digest。CLI import・実機 read・binding 検証はすべてこれを通す。
- *
- * @doc docs/specs/workspace-cli.md#definitiondigest
  */
 export async function definitionDigest(text: string, provider: Sha256Provider): Promise<string> {
   return sha256Hex(new TextEncoder().encode(canonicalDefinitionText(text)), provider);
 }
 
-/** @doc docs/specs/workspace-cli.md#readdefinitionbinding */
 export async function readDefinitionBinding(
   store: Pick<WorkspaceFileStore, "readBytes">,
   path: string,

@@ -27,8 +27,6 @@ export interface ApplyOptions {
  * 書き込みを始める前はキャンセルでき、始めた後は「中断」だけを受け付ける。
  * 中断した状態は持ち越さず、full read からやり直させる（ADR 0005 / 0008）。
  * 書き込む plan は確認時の fingerprint と一致するときだけ作り直して使う。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useApply({ say, setProgress }: ApplyOptions) {
   const [open, setOpen] = useState(false);

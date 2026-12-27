@@ -44,8 +44,6 @@ const LAYOUT_BY_CODE: ReadonlyMap<string, MacKeyboardLayout> = new Map([
  * macOS 以外、`osascript` が無い、Carbon が想定外の値を返す、`ISO` だった、の
  * いずれでも `undefined` を返す。**検出は任意の追加情報**で、取れないことを理由に
  * 処理を止めない。呼び出し側は `--layout` の明示指定へ落とす。
- *
- * @doc docs/specs/mac-keymap.md#detectbuiltinlayout
  */
 export async function detectBuiltInLayout(): Promise<MacKeyboardLayout | undefined> {
   if (process.platform !== "darwin") return undefined;

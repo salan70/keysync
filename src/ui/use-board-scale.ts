@@ -36,8 +36,6 @@ export const OVERVIEW_BOARD_SCALE: BoardScalePreset = {
  * `heightBudget`を渡すとその高さにも収める。containerの高さを実測しないのは、
  * container自身が盤面の高さで決まる場合に倍率が自分の出力へ依存してしまうため。
  * 計測はpaint前に行い、初回だけ違う倍率で描かれるのを避ける。
- *
- * @doc docs/specs/ui.md#keymap-editor
  */
 export function useBoardScale(
   metrics: BoardMetrics,
@@ -84,8 +82,6 @@ export function useBoardScale(
  * `ref`は大きさが外から決まる要素（grid の行と列で決まる台）へ付ける。盤面自身の大きさで高さが決まる要素を
  * 測ると、倍率が自分の出力へ依存するためである。`reserveRef`の要素（encoder の帯）の高さと、台の padding と
  * 行間は盤面に使えない高さとして引く。帯の高さは倍率に依らない。
- *
- * @doc docs/specs/ui.md#keymap-editor
  */
 export function useStageScale(
   metrics: BoardMetrics,

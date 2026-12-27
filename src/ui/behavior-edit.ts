@@ -10,8 +10,6 @@ const U16_MAX = 0xffff;
 
 /**
  * Tap Dance の 1 field を書き換える。field 0〜3 は keycode、4 は timeout（0〜65535 の整数）。
- *
- * @doc docs/specs/ui.md#behaviors-and-references
  */
 export function editTapDanceField(
   document: VilDocument,
@@ -39,8 +37,6 @@ export function editTapDanceField(
 
 /**
  * Combo の 1 field（入力 4 つと出力 1 つ）を書き換える。
- *
- * @doc docs/specs/ui.md#behaviors-and-references
  */
 export function editComboField(
   document: VilDocument,
@@ -63,8 +59,6 @@ export function editComboField(
 
 /**
  * qsid の設定値を書き換える。値は 0〜65535 の整数に限る。
- *
- * @doc docs/specs/ui.md#behaviors-and-references
  */
 export function editSettingValue(document: VilDocument, qsid: number, value: string): BehaviorEdit {
   const parsed = parseU16(value);

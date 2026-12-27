@@ -20,8 +20,6 @@ import type { MacKeyboardLayout } from "./types.ts";
  * 盤面上のキー 1 個。`keyCode` は Karabiner の `key_code` 名（`fn` 含む）が位置識別子。
  * 単位は KLE と同じ `u`。rotation は MacBook 盤面に回転キーが無いため常に 0 で、
  * `src/render/geometry.ts` の `KeyShape` を構造的部分型として満たす。
- *
- * @doc docs/specs/mac-keymap.md#physical-layout
  */
 export interface MacPhysicalKey {
   readonly keyCode: string;
@@ -157,8 +155,6 @@ const LAYOUTS: ReadonlyMap<MacKeyboardLayout, readonly MacPhysicalKey[]> = new M
 
 /**
  * `layout` 宣言（ADR 0024）に対応する物理盤面。
- *
- * @doc docs/specs/mac-keymap.md#physical-layout
  */
 export function macPhysicalLayout(layout: MacKeyboardLayout): readonly MacPhysicalKey[] {
   const keys = LAYOUTS.get(layout);

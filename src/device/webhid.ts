@@ -146,7 +146,6 @@ export class WebHidConnection {
   }
 }
 
-/** @doc docs/specs/device-adapter.md#browser-adapter */
 export class WebHidAdapter {
   private readonly navigator: HidNavigator;
   constructor(hidNavigator: HidNavigator = browserHid()) {

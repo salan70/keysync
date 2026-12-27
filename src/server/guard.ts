@@ -22,8 +22,6 @@ export interface GuardedRequest {
  * 拒否する理由を返す。受けてよければ `undefined`。
  *
  * `origin` は `http://127.0.0.1:5178` の形。`Host` はその authority と比べる。
- *
- * @doc docs/specs/local-server.md#rejectapirequest
  */
 export function rejectApiRequest(request: GuardedRequest, origin: string): string | undefined {
   if (request.method !== "POST") return "POST だけを受ける";

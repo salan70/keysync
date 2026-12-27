@@ -94,8 +94,6 @@ export function subjectKey(subject: DiagnosticSubject): string {
  *
  * `id` はここでしか作らない。call site ごとに id の作り方が分かれると、acknowledge が
  * 効いたり効かなかったりする経路ができる。
- *
- * @doc docs/specs/validation.md#creatediagnostic
  */
 export function createDiagnostic(
   code: string,

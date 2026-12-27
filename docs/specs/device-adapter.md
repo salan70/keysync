@@ -5,14 +5,14 @@ WebHID固有の型はadapterに閉じ、Coreとprotocolのテストは`HidDevice
 各request/response往復には既定3000ms timeoutを適用し、disconnect後に古いdevice handleを
 再利用しない。
 
-<!-- @code src/device/protocol.ts#VialSession -->
+<!-- @code src/device/protocol.ts -->
 
 ## Report session
 
 送信前にinputreportの待ち受けを用意し、`sendReport`またはinputreportのどちらかがtimeoutに
 なれば失敗する。ackはwrite成功の証明にせず、write後の同じentryの再read値だけをverifyへ渡す。
 
-<!-- @code src/device/protocol.ts#readVialDevice -->
+<!-- @code src/device/protocol.ts -->
 
 ## Full read
 
@@ -26,8 +26,7 @@ Cornix LP V1.12のkey override / alt repeat keyは0件である。非ゼロ件�
 `gatesKeys`（選択肢で出し分けられるキーの有無）を条件にすると、labelsだけを持つ
 Cornix LPで実機値をreadせず`-1`になり、baselineの`0`と偽の差分になる。
 
-<!-- @code src/device/protocol.ts#encodeWriteCommand -->
-<!-- @code src/device/protocol.ts#writeAndVerify -->
+<!-- @code src/device/protocol.ts -->
 
 ## Single-entry write
 
@@ -35,7 +34,7 @@ Cornix LPで実機値をreadせず`-1`になり、baselineの`0`と偽の差分�
 buffer、reset、bootloaderのcommandは組み立てない。`write → 同一entry read → wire値比較`を
 1件単位で繰り返し、不一致・timeout・disconnectで直ちに中断する。
 
-<!-- @code src/device/webhid.ts#WebHidAdapter -->
+<!-- @code src/device/webhid.ts -->
 
 ## Browser adapter
 

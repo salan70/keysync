@@ -1,8 +1,6 @@
 /**
  * ロゴの part の id と、埋め込み後の class の対応。
  * 色は `.logo` の CSS がこの class ごとに塗る。
- *
- * @doc docs/specs/design-system.md#logo
  */
 export const LOGO_PART_CLASSES = {
   "part-mark-keys": "logo-ink",
@@ -16,8 +14,6 @@ export const LOGO_PART_CLASSES = {
  * `<title>` と `role="img"` を外し、`part-mark-*` の id を `LOGO_PART_CLASSES` の class へ置き換える。
  * header と入口の 2 か所に置いても id が重複しないよう、id は残さない。
  * 対応の無い id があれば、出典の SVG が変わったので例外にする。
- *
- * @doc docs/specs/design-system.md#logo
  */
 export function prepareLogoSvg(svg: string): string {
   return svg

@@ -278,8 +278,6 @@ export interface WireDecodeCapacities {
  *
  * `encodeVialKeycode` の逆写像であり、表記へ戻せない値は `KC_NO` へ落とさず
  * `0x....` の数値表記にする。数値表記も encoder が受け付けるため wire 値は失われない。
- *
- * @doc docs/specs/semantic-model.md#decodevialkeycode
  */
 export function decodeVialKeycode(
   value: number,

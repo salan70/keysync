@@ -6,10 +6,7 @@ pathに保存する。`keysync/acknowledgements.json`はApply warningの確認ID
 `keysync/backups/`と`keysync/generated/`は生成物で、`keysync/typing-logs/`は打鍵ログ（ADR 0046）である。keymapの競合検出は
 mtimeだけでなく読み出したcontent hashを優先する。
 
-<!-- @code src/workspace/layout.ts#WORKSPACE_LAYOUT -->
-<!-- @code src/workspace/layout.ts#macKeymapPath -->
-<!-- @code src/workspace/layout.ts#linuxKeymapPath -->
-<!-- @code src/workspace/layout.ts#LEGACY_WORKSPACE_LAYOUT -->
+<!-- @code src/workspace/layout.ts -->
 
 ## 配置
 
@@ -51,7 +48,7 @@ Macの設定とは独立に編集する（ADR 0042）。仕様は`linux-keymap.m
 適用対象（`keymap.yaml`、`mac-keyboard.<layout>.yaml`）と同じ形式のテキストをそのまま写したものである（ADR 0053）。
 CLI・サーバー・kanataの経路は適用対象だけを読み、保持は「キーマップの保持」の操作でしか触らない。
 
-<!-- @code src/workspace/default-root.ts#defaultWorkspaceRoot -->
+<!-- @code src/workspace/default-root.ts -->
 
 ## defaultWorkspaceRoot
 
@@ -65,7 +62,7 @@ Git管理されない場所へ設定が黙って書かれます。keysyncリポ�
 既定が暗黙に効くので、`mac`の各サブコマンドは出力へ、ローカルサーバーは起動時のターミナルへ
 解決済みの`workspace`を必ず出します。
 
-<!-- @code src/workspace/mac-keymap-file.ts#readMacKeymapFor -->
+<!-- @code src/workspace/mac-keymap-file.ts -->
 
 ## readMacKeymapFor
 
@@ -73,19 +70,13 @@ Git管理されない場所へ設定が黙って書かれます。keysyncリポ�
 解決します。`src/core/mac-keymap/`はfilesystemに触らないため、名前の解決はworkspace層が
 持ちます。
 
-<!-- @code src/workspace/linux-keymap-file.ts#readLinuxKeymapFor -->
+<!-- @code src/workspace/linux-keymap-file.ts -->
 
 ## readLinuxKeymapFor
 
 指定した配列のLinux設定を読みます。ファイル名と中の`layout`宣言が食い違っていたら落とします。
 
-<!-- @code src/workspace/keymap-variants.ts#keymapVariantPath -->
-<!-- @code src/workspace/keymap-variants.ts#keymapVariantName -->
-<!-- @code src/workspace/keymap-variants.ts#listKeymapVariants -->
-<!-- @code src/workspace/keymap-variants.ts#matchKeymapVariant -->
-<!-- @code src/workspace/keymap-variants.ts#saveKeymapVariant -->
-<!-- @code src/workspace/keymap-variants.ts#switchKeymapVariant -->
-<!-- @code src/workspace/keymap-variants.ts#deleteKeymapVariant -->
+<!-- @code src/workspace/keymap-variants.ts -->
 
 ## キーマップの保持
 
@@ -124,16 +115,14 @@ keycodes:
   "LCG(KC_Q)": "アプリ終了"
 ```
 
-<!-- @code src/workspace/labels.ts#parseLabelsYaml -->
-<!-- @code src/workspace/labels.ts#serializeLabelsYaml -->
-<!-- @code src/workspace/labels.ts#keycodeLabel -->
+<!-- @code src/workspace/labels.ts -->
 
 ## 表示名の仕様
 
 表示名はUIの編集パネル（Inspector）から編集し、空欄でそのraw式のentryを削除する。名前が無い場合はkeycodeの既定表示へ
 fallbackする。SVG/PDFでは名前とraw式を併記する。
 
-<!-- @code src/workspace/layout.ts#definitionDigest -->
+<!-- @code src/workspace/layout.ts -->
 
 ## definitionDigest
 
@@ -144,7 +133,7 @@ definitionのcontent-addressingに使う唯一のdigestである。JSONとして
 raw bytesを対象にすると、firmwareが配るpayloadとGit管理下のdefinitionが同じ内容でも
 整形の違いだけで別digestになり、実機接続時にdefinition mismatchでApplyが止まる。
 
-<!-- @code src/workspace/layout.ts#readDefinitionBinding -->
+<!-- @code src/workspace/layout.ts -->
 
 ## readDefinitionBinding
 
@@ -152,14 +141,14 @@ raw bytesを対象にすると、firmwareが配るpayloadとGit管理下のdefin
 実ファイルのdigestがbinding digestと一致することをBrowser / CLIの両方で検証する。
 不一致や欠落はdefinitionを解釈せずエラーにする。
 
-<!-- @code src/workspace/types.ts#writeTextIfUnchanged -->
+<!-- @code src/workspace/types.ts -->
 
 ## 外部変更競合
 
 保存直前に現在のstatを取得し、読み込み時のtokenとcontent hashまたはmtimeが異なれば上書き
 しない。file watchingは行わず、ユーザーの明示的な再読み込みで外部変更を取り込む。
 
-<!-- @code src/workspace/save-queue.ts#createSaveQueue -->
+<!-- @code src/workspace/save-queue.ts -->
 
 ## 保存の直列化
 
@@ -174,7 +163,7 @@ writeはこのqueueが1本の列で行う。競合検査に使うtokenは、成�
 `onSaved`はqueueが空になり、当該runで失敗が発生していない場合だけ通知する。
 競合を検出した時点で待ち中の予約も捨て、取り込みは明示的な再読み込みに任せる。
 
-<!-- @code src/cli/main.ts#main -->
+<!-- @code src/cli/main.ts -->
 
 ## CLI
 
@@ -234,7 +223,7 @@ kanataの設定ファイルは、記録した時点で効いていた閾値を�
 
 exit codeは他のコマンドと揃える。errorが1件でもあれば1、それ以外は0。
 
-<!-- @code src/workspace/mac-keymap-file.ts#macKeymapDigest -->
+<!-- @code src/workspace/mac-keymap-file.ts -->
 
 ## macKeymapDigest
 
@@ -243,8 +232,7 @@ SHA-256を取ります。Web UIが編集中の内容と、ローカルサーバ�
 突き合わせるために使います（ADR 0034）。ファイルのテキストではなく正規形を比べるので、
 手で書いたコメントや並び順の違いは同じ設定として扱います。
 
-<!-- @code src/render/keyboard.ts#renderSvg -->
-<!-- @code src/render/keyboard.ts#renderPdf -->
+<!-- @code src/render/keyboard.ts -->
 
 ## Rendering
 

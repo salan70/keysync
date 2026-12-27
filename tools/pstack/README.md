@@ -20,7 +20,7 @@
 | 管理元                                   | Skill                                                                |
 | ---------------------------------------- | -------------------------------------------------------------------- |
 | dotfiles の `infra/ai/sync-ai-assets.sh` | `git-operations`、`collaborating-on-github`、`verifying-environment` |
-| DocBridge の `docbridge upgrade`         | `docbridge`                                                          |
+| Kokoronome の `kokoronome init --force`  | `kokoronome`                                                         |
 | このリポジトリ                           | `grilling`                                                           |
 | pstack（このディレクトリ）               | manifest の `install` にあるもの                                     |
 

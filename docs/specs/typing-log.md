@@ -6,10 +6,7 @@ mod-tap の閾値を調整する材料として、打鍵を記録して workspac
 記録できるのは kanata が処理した**後**の入力だけです。
 kanata が内蔵キーボードを seize しているため、物理的な押下は読めません（ADR 0049）。
 
-<!-- @code src/core/typing-log/types.ts#HidLogEvent -->
-<!-- @code src/core/typing-log/types.ts#OsLogEvent -->
-<!-- @code src/core/typing-log/types.ts#BrowserLogEvent -->
-<!-- @code src/core/typing-log/types.ts#KeyLogEvent -->
+<!-- @code src/core/typing-log/types.ts -->
 
 ## KeyLogEvent
 
@@ -27,7 +24,7 @@ kanata が内蔵キーボードを seize しているため、物理的な押下
 `os` の `flags` は `CGEventFlags` の生の値で、左右の修飾キーを区別するビットを含みます。
 `browser` の `location` は `KeyboardEvent.location` で、修飾キーの左右（1 が左、2 が右）を表します。
 
-<!-- @code src/core/typing-log/types.ts#KeyLogMeta -->
+<!-- @code src/core/typing-log/types.ts -->
 
 ## KeyLogMeta
 
@@ -40,9 +37,7 @@ Web UI は `trial`（課題の id、本文、採点の集計）を書きます�
 CLI の課題つき記録は `trials`（課題ごとの id、本文、ターミナルが受け取った行、採点の集計）を書きます。
 ターミナルの行は IME を通った後の文字列なので、採点には使いません。
 
-<!-- @code src/core/typing-log/format.ts#keyLogPath -->
-<!-- @code src/core/typing-log/format.ts#serializeKeyLog -->
-<!-- @code src/core/typing-log/format.ts#parseKeyLog -->
+<!-- @code src/core/typing-log/format.ts -->
 
 ## serializeKeyLog
 
@@ -53,8 +48,7 @@ CLI の課題つき記録は `trials`（課題ごとの id、本文、ターミ�
 `parseKeyLog` は 1 行目が meta であること、各行が JSON であること、`type` が既知であることだけを確かめます。
 書くのは KeySync 自身なので、field の値は検査しません。
 
-<!-- @code src/core/typing-log/hid-usage.ts#hidUsageName -->
-<!-- @code src/core/typing-log/hid-usage.ts#isModifierUsage -->
+<!-- @code src/core/typing-log/hid-usage.ts -->
 
 ## hidUsageName
 
@@ -62,12 +56,7 @@ Keyboard/Keypad page（0x07）の usage を Karabiner の `key_code` 名へ写�
 `lang1` / `lang2` は KeySync の語彙に合わせて `japanese_kana` / `japanese_eisuu` と書きます。
 表に無い usage は `usage_0x..` にします。
 
-<!-- @code src/core/typing-log/analyze.ts#SYNTHETIC_TAP_MAX_MS -->
-<!-- @code src/core/typing-log/analyze.ts#ROLL_WINDOW_MS -->
-<!-- @code src/core/typing-log/analyze.ts#ModTapTapStats -->
-<!-- @code src/core/typing-log/analyze.ts#HoldRecord -->
-<!-- @code src/core/typing-log/analyze.ts#ModTapAnalysis -->
-<!-- @code src/core/typing-log/analyze.ts#analyzeModTapOutput -->
+<!-- @code src/core/typing-log/analyze.ts -->
 
 ## analyzeModTapOutput
 
@@ -95,8 +84,7 @@ tap 側のキーの出力は、長さで分けます。
 2 つの閾値（20ms と 5ms）は Inference です。
 R-009 の実測では、tap の出力は 3.9〜5.7ms、次の押下までは最短 68.5ms でした。
 
-<!-- @code src/core/typing-log/trial.ts#typedEventsFromHid -->
-<!-- @code src/core/typing-log/trial.ts#splitAtReturn -->
+<!-- @code src/core/typing-log/trial.ts -->
 
 ## 課題つき記録の採点
 
@@ -116,9 +104,7 @@ HID は IME より前の層なので、IME の状態に左右されずに採点�
 区間に文字が 1 つも無い課題は飛ばしたものとして扱います。
 Return の区切りの数と進めた課題の数が合わなければ、先頭から順に対応させて警告を出します。
 
-<!-- @code src/mac/key-recorder.ts#KeyRecording -->
-<!-- @code src/mac/key-recorder.ts#KeyRecorder -->
-<!-- @code src/mac/key-recorder.ts#createKeyRecorder -->
+<!-- @code src/mac/key-recorder.ts -->
 
 ## KeyRecorder
 

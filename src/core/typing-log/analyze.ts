@@ -19,16 +19,12 @@ import type { HidLogEvent, KeyLogEvent } from "./types.ts";
 
 /**
  * 合成された tap とみなす出力の押下時間の上限。R-009 の実測は 3.9〜5.7ms。
- *
- * @doc docs/specs/typing-log.md#analyzemodtapoutput
  */
 export const SYNTHETIC_TAP_MAX_MS = 20;
 
 /**
  * tap の離しからこの時間内に次の押下が続けば、ロール（`to_if_canceled`）とみなす。
  * 人が離してから次を押すまでに要する時間より十分短い値にする（Inference）。
- *
- * @doc docs/specs/typing-log.md#analyzemodtapoutput
  */
 export const ROLL_WINDOW_MS = 5;
 
@@ -39,8 +35,6 @@ const NS_PER_MS = 1_000_000;
 
 /**
  * mod-tap 1 つの tap の内訳。
- *
- * @doc docs/specs/typing-log.md#analyzemodtapoutput
  */
 export interface ModTapTapStats {
   /** mod-tap の位置（Karabiner の `key_code` 名）。 */
@@ -57,8 +51,6 @@ export interface ModTapTapStats {
 
 /**
  * hold と判定された 1 回。
- *
- * @doc docs/specs/typing-log.md#analyzemodtapoutput
  */
 export interface HoldRecord {
   /** 記録開始からの ns。 */
@@ -74,8 +66,6 @@ export interface HoldRecord {
 
 /**
  * 解析の結果。
- *
- * @doc docs/specs/typing-log.md#analyzemodtapoutput
  */
 export interface ModTapAnalysis {
   readonly hidEvents: number;
@@ -123,8 +113,6 @@ function releaseOf(events: readonly HidLogEvent[], from: number): HidLogEvent | 
 
 /**
  * HID の出力から mod-tap の判定を推定する。
- *
- * @doc docs/specs/typing-log.md#analyzemodtapoutput
  */
 export function analyzeModTapOutput(
   events: readonly KeyLogEvent[],

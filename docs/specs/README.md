@@ -1,7 +1,8 @@
 # 実装仕様
 
-コードと1:1で対応する実装仕様を置きます。DocBridgeでコードと双方向にリンクし、
-実装と仕様の乖離をCIで検出します。
+コードと1:1で対応する実装仕様を置きます。\
+Kokoronomeで節からコードのファイルへリンクし、リンク切れをCIで検出します。\
+内容がコードと合っているかは、変更のたびに人かAIが読んで確かめます。
 
 ## Notion・ADRとの使い分け
 
@@ -16,19 +17,12 @@
 
 ## リンクの張り方
 
-コード側に`@doc`、Markdown側に`@code`のアンカーを張ります。
-
-```ts
-/**
- * @doc docs/specs/keymap-validation.md#layer-reachability
- */
-export function validateLayerReachability() {
-  // ...
-}
-```
+見出しの直前に`@code`でファイルを書きます。\
+リンクはファイル単位で、シンボルは指定できません。\
+コードの側には何も書きません。
 
 ```md
-<!-- @code src/core/validation/layer.ts#validateLayerReachability -->
+<!-- @code src/core/validation/layer.ts -->
 
 ## Layer Reachability
 
@@ -38,9 +32,10 @@ Baseレイヤーから到達できないレイヤーを検出する。
 ## 運用
 
 ```bash
-just docbridge-check   # リンク切れ検証（CIでも実行）
-just docbridge-audit   # 未ドキュメントのsymbol・未リンクのsectionを監査
+just kokoronome-validate  # リンク切れの検証（CIでも実行）
+just kokoronome-unlinked  # リンクのないコードと節の一覧
+just kokoronome-review    # origin/mainから変えたコードに結び付く、直していない節の一覧（pre-pushでも報告）
 ```
 
-リンクの追加・維持は`docbridge`スキルを使います。導入・リンク候補の洗い出し・アノテーション・
-レビュー・related-gateの処理まで、スキル内のタスクルーターが振り分けます。
+対象のファイルは`kokoronome.config.json`で決めます。\
+書き方の詳細は`kokoronome docs show linking`で読めます。

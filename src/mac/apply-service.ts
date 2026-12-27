@@ -69,8 +69,6 @@ export interface MacApplied {
  * 現在の設定を読んで計画を組み、error が無ければ生成物を書いて `kanata --check` を通す。
  *
  * 設定ファイルへは書かない。check は書き込み前のゲートで、呼び出し側が結果を見る。
- *
- * @doc docs/specs/mac-keymap.md#適用の境界
  */
 export async function planMacApplyAt(target: MacApplyTarget): Promise<MacApplyPlanning> {
   const current = await readOptional(target.config);
@@ -90,8 +88,6 @@ export async function planMacApplyAt(target: MacApplyTarget): Promise<MacApplyPl
  * fingerprint の照合と check の判定は呼び出し側が先に済ませる。verify が通らなければ
  * reload しない。kanata が常駐していなければ reload は `not-running` になり、ファイルは
  * 次に kanata が起動したときに読まれる。
- *
- * @doc docs/specs/mac-keymap.md#適用の境界
  */
 export async function applyMacPlan(
   target: MacApplyTarget,
@@ -112,8 +108,6 @@ export async function applyMacPlan(
  * kanata の設定を workspace へ書き出して check する。
  *
  * kanata が入っていない環境では check が `undefined` になり、判定は呼び出し側に委ねる。
- *
- * @doc docs/specs/mac-keymap.md#適用の境界
  */
 export async function writeAndCheck(
   root: string,

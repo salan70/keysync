@@ -60,8 +60,6 @@ export class ApplyBlockedError extends Error {}
  *
  * acknowledge は診断の `id` 単位で、id には根拠の値の指紋が入っている（`types.ts`）。
  * したがって**同じ位置でも中身が変われば acknowledge は自動的に外れる**。
- *
- * @doc docs/specs/validation.md#evaluateapplygate
  */
 export function evaluateApplyGate(
   evidence: ValidationEvidence,
@@ -94,8 +92,6 @@ export function evaluateApplyGate(
  *
  * **Apply の入口はこれ 1 か所にする**。`createValidatedApplyInput` が必ず通す。上位の
  * フラグで分岐させる方式を採らないのは ADR 0008 と同じ理由で、分岐は消し忘れると効かなくなる。
- *
- * @doc docs/specs/validation.md#assertapplyallowed
  */
 export function assertApplyAllowed(gate: ApplyGateWithEvidence): ApplyAllowedValidation;
 export function assertApplyAllowed(gate: ApplyGate): ApplyAllowedGate;

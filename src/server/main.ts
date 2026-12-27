@@ -33,8 +33,6 @@ const DIST = resolve(import.meta.dirname, "..", "..", "dist");
  *
  * `/api/` 配下は `rejectApiRequest` を通ったものだけを `api` へ渡す。それ以外は
  * `dist/` の静的配信で、`GET` と `HEAD` だけを受ける。
- *
- * @doc docs/specs/local-server.md#createuiserver
  */
 export function createUiServer(
   options: { readonly dist?: string; readonly api?: ApiHandler; readonly origin?: string } = {},

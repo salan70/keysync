@@ -19,8 +19,6 @@ export const WORKSPACE_ENV = "KEYSYNC_WORKSPACE";
  *
  * 既定が暗黙に効くので、`mac` の各サブコマンドは出力へ、ローカルサーバーは起動時のターミナルへ
  * 解決済みの `workspace` を必ず出す。
- *
- * @doc docs/specs/workspace-cli.md#defaultworkspaceroot
  */
 export function defaultWorkspaceRoot(
   env: Readonly<Record<string, string | undefined>> = process.env,

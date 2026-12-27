@@ -21,7 +21,6 @@ export interface DisplayOptions {
 const COMPACT_LABEL_LENGTH = 7;
 const PURE_SHIFT_MODIFIERS = new Set(["LSFT", "RSFT"]);
 
-/** @doc docs/specs/ui.md#keycode-labels */
 export function keycodeDisplay(
   keycode: string,
   labels: WorkspaceLabels,

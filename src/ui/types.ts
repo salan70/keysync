@@ -14,8 +14,6 @@ export function targetKeyOf(target: EditTarget): TargetKey {
 
 /**
  * 左端の入口から画面中央のパネルで開く作業。割り当て（盤面・picker・編集パネル）はパネルではなく常設する。
- *
- * @doc docs/specs/ui.md#rail-and-panels
  */
 export type PanelId = "overview" | "behaviors" | "validation" | "device" | "typing" | "files";
 

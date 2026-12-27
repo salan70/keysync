@@ -16,8 +16,6 @@ export const LINUX_KEYMAP_SCHEMA = "keysync/linux-keymap@1";
  *
  * Linux には Karabiner の `is_built_in_keyboard` に当たる判定が無いので、内蔵キーボードも
  * id で指す（ADR 0042）。
- *
- * @doc docs/specs/linux-keymap.md#linuxkeymapdocument
  */
 export interface LinuxDeviceIdentifier {
   readonly vendorId: number;
@@ -26,8 +24,6 @@ export interface LinuxDeviceIdentifier {
 
 /**
  * `linux-keyboard.<layout>.yaml` の内容。
- *
- * @doc docs/specs/linux-keymap.md#linuxkeymapdocument
  */
 export interface LinuxKeymapDocument {
   /** 対象の物理配列。盤面と `position-not-on-layout` の判定に使う。 */

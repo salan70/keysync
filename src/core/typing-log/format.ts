@@ -15,15 +15,12 @@ export class KeyLogParseError extends Error {}
 
 /**
  * ログのファイル名。時刻（ローカル時刻ではなく UTC）と記録した側を入れ、並べると時刻順になる。
- *
- * @doc docs/specs/typing-log.md#serializekeylog
  */
 export function keyLogPath(startedAt: Date, recorder: KeyLogMeta["recorder"]): string {
   const stamp = startedAt.toISOString().replace(/[:.]/g, "-");
   return `${TYPING_LOG_DIR}/${stamp}-${recorder}.jsonl`;
 }
 
-/** @doc docs/specs/typing-log.md#serializekeylog */
 export function serializeKeyLog(meta: KeyLogMeta, events: readonly KeyLogEvent[]): string {
   return `${[meta, ...events].map((line) => JSON.stringify(line)).join("\n")}\n`;
 }
@@ -33,8 +30,6 @@ const EVENT_TYPES = new Set(["hid", "os", "browser"]);
 /**
  * ログを読む。形の検査は `type` の判別までで、各 field の値は信じる。
  * 書くのは KeySync 自身だけなので、壊れた行だけを大きな声で拒めば足りる。
- *
- * @doc docs/specs/typing-log.md#serializekeylog
  */
 export function parseKeyLog(text: string): {
   readonly meta: KeyLogMeta;

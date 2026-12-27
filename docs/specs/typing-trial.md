@@ -7,10 +7,7 @@ Mac の mod-tap の閾値（`tapping_term_ms`）を、実際に打った結果�
 したがって誤爆（`⌥A` など）、文字の脱落、入れ替わりをそのまま観測できます。
 押下時間は観測できないため扱いません。
 
-<!-- @code src/core/typing-trial/types.ts#ModifierSet -->
-<!-- @code src/core/typing-trial/types.ts#TypedEvent -->
-<!-- @code src/core/typing-trial/types.ts#TrialToken -->
-<!-- @code src/core/typing-trial/types.ts#TypingTask -->
+<!-- @code src/core/typing-trial/types.ts -->
 
 ## Typing trial types
 
@@ -27,9 +24,7 @@ Option で文字が化けても（`å`）、配列が変わっても、同じ ch
 `hold` は位置（Karabiner の `key_code` 名）だけを持ちます。
 キャップの刻印は配列に依存する UI の語彙なので、表示名は UI 層が作ります。
 
-<!-- @code src/core/typing-trial/tasks.ts#ROLL_TASKS -->
-<!-- @code src/core/typing-trial/tasks.ts#customTask -->
-<!-- @code src/core/typing-trial/tasks.ts#modTapPositionsIn -->
+<!-- @code src/core/typing-trial/tasks.ts -->
 
 ## Roll tasks
 
@@ -63,8 +58,7 @@ UI は、課題がその keymap で何を試しているかの表示に使いま
 
 自由入力の課題は、入力した文の 1 文字ずつを期待にします。
 
-<!-- @code src/core/typing-trial/tasks.ts#holdTasksFor -->
-<!-- @code src/core/typing-trial/tasks.ts#HOLD_REPEAT -->
+<!-- @code src/core/typing-trial/tasks.ts -->
 
 ## holdTasksFor
 
@@ -82,12 +76,7 @@ layer 0 の mod-tap ごとに hold 課題を 1 つ作ります。
 修飾が Shift だけの mod-tap は、chord ではなく大文字の文字を期待します。
 ブラウザが受け取る形に合わせるためです。
 
-<!-- @code src/core/typing-trial/grade.ts#TrialEntry -->
-<!-- @code src/core/typing-trial/grade.ts#TrialSummary -->
-<!-- @code src/core/typing-trial/grade.ts#TrialGrade -->
-<!-- @code src/core/typing-trial/grade.ts#tokenizeTypedEvents -->
-<!-- @code src/core/typing-trial/grade.ts#sameToken -->
-<!-- @code src/core/typing-trial/grade.ts#gradeTypingTrial -->
+<!-- @code src/core/typing-trial/grade.ts -->
 
 ## gradeTypingTrial
 
@@ -128,9 +117,7 @@ token 列への変換規則です。
 
 IME の変換中の押下が 1 つでも混ざったら採点せず、`ime` を返します。
 
-<!-- @code src/core/typing-trial/history.ts#TrialRecord -->
-<!-- @code src/core/typing-trial/history.ts#TrialRow -->
-<!-- @code src/core/typing-trial/history.ts#summarizeTrials -->
+<!-- @code src/core/typing-trial/history.ts -->
 
 ## summarizeTrials
 

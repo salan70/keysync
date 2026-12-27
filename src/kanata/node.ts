@@ -46,8 +46,6 @@ export type KanataReload =
 
 /**
  * kanata の境界。
- *
- * @doc docs/specs/mac-keymap.md#kanatahost
  */
 export interface KanataHost {
   /** `kanata --cfg <path> --check`。kanata が入っていなければ `undefined`。 */
@@ -75,8 +73,6 @@ export interface KanataKeyboard {
  * 表の行（`0x<hash> <vendor_id> <product_id> <product_key>`、id は 10 進）だけを読む。
  * Karabiner の VirtualHIDKeyboard は kanata の出力先なので外す。一覧は root なしで読める
  * （2026-09-30 に確認）。
- *
- * @doc docs/specs/mac-keymap.md#kanatahost
  */
 export function parseKanataList(text: string): readonly KanataKeyboard[] {
   const keyboards: KanataKeyboard[] = [];
@@ -91,8 +87,6 @@ export function parseKanataList(text: string): readonly KanataKeyboard[] {
 
 /**
  * 実物の kanata を呼ぶ `KanataHost`。
- *
- * @doc docs/specs/mac-keymap.md#kanatahost
  */
 export function createKanataHost(
   port: number = KANATA_PORT,

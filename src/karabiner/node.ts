@@ -17,8 +17,6 @@ export function defaultKarabinerConfigPath(): string {
 
 /**
  * `karabiner.json` を JSON として読む。ファイルが無ければ `undefined`（Karabiner 不在）。
- *
- * @doc docs/specs/mac-keymap.md#readkarabinerconfig
  */
 export async function readKarabinerConfig(path: string): Promise<unknown> {
   let text: string;

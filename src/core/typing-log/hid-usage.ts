@@ -76,8 +76,6 @@ const USAGE_NAMES = new Map<number, string>(
 
 /**
  * usage の `key_code` 名。
- *
- * @doc docs/specs/typing-log.md#hidusagename
  */
 export function hidUsageName(usage: number): string {
   return USAGE_NAMES.get(usage) ?? `usage_0x${usage.toString(16).padStart(2, "0")}`;
@@ -85,8 +83,6 @@ export function hidUsageName(usage: number): string {
 
 /**
  * 修飾キーの usage か（0xE0〜0xE7）。
- *
- * @doc docs/specs/typing-log.md#hidusagename
  */
 export function isModifierUsage(usage: number): boolean {
   return usage >= 0xe0 && usage <= 0xe7;

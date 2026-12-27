@@ -27,8 +27,9 @@ just format            # oxfmt
 just test              # pnpm test
 just verify            # 型検査とテストの全量（pre-push と同じ）
 just test-tools        # tools/ の Python（pstack と AI の hook）の test
-just docbridge-check   # コードとdocs/specs/のリンク検証
-just docbridge-audit   # 未ドキュメント / 未リンクの監査
+just kokoronome-validate  # コードとdocs/specs/のリンク検証
+just kokoronome-unlinked  # リンクのないコードと仕様の節の一覧
+just kokoronome-review    # 変えたコードに結び付く、直していない仕様の節の一覧
 ```
 
 ツールチェーンは必ずピン留め環境経由で呼び出します（direnv 済みシェル、または `nix develop -c <cmd>`）。
@@ -64,10 +65,10 @@ direnv が効かない環境（クラウドなど）では、最初に `nix deve
 
 次のSkillはこのプロジェクト固有で、正本の同期対象外です。
 
-| Skill       | 用途                                    |
-| ----------- | --------------------------------------- |
-| `docbridge` | コードと`docs/specs/`の双方向リンク維持 |
-| `grilling`  | 計画・設計のストレステスト              |
+| Skill        | 用途                                  |
+| ------------ | ------------------------------------- |
+| `kokoronome` | `docs/specs/`からコードへのリンク維持 |
+| `grilling`   | 計画・設計のストレステスト            |
 
 入口の `poteto-mode`、`principle-*` の 24 本、`how` や `tdd` などの作業の Skill は、pstack から固定版で取り込みます（`tools/pstack/README.md`）。\
 本文は直接直さず、上書きは `tools/pstack/overlays/` に書きます。\
@@ -159,27 +160,29 @@ direnv の GC root が無い環境で GC すると hook が動かなくなるた
 
 ## ドキュメントの責務
 
-| 置き場所          | 責務                                                               |
-| ----------------- | ------------------------------------------------------------------ |
-| Notion            | 現在の仕様・方針・調査進捗                                         |
-| GitHub Issue      | 実行する調査・実装作業                                             |
-| `docs/decisions/` | 確定した重要判断とその理由（ADR）                                  |
-| `docs/specs/`     | コードと1:1で対応する実装仕様。DocBridgeでコードと双方向リンクする |
-| Tests / fixtures  | 実際に成立することの検証                                           |
+| 置き場所          | 責務                                                                          |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Notion            | 現在の仕様・方針・調査進捗                                                    |
+| GitHub Issue      | 実行する調査・実装作業                                                        |
+| `docs/decisions/` | 確定した重要判断とその理由（ADR）                                             |
+| `docs/specs/`     | コードと1:1で対応する実装仕様。Kokoronomeで節からコードのファイルへリンクする |
+| Tests / fixtures  | 実際に成立することの検証                                                      |
 
 同じ情報を複数箇所へ詳細に複製しないでください。
 
-`docs/specs/` のセクションとコードの対応は DocBridge が機械検証します。コードに `@doc`、
-Markdown に `@code` のアンカーを張り、`docbridge` スキルで維持します。
+`docs/specs/` の節とコードのファイルの対応は Kokoronome が機械検証します。\
+Markdown の見出しの前に `@code` を書き、`kokoronome` スキルで維持します。\
+コードの側には何も書きません。
 
 検証は自動で走ります。\
 Markdown 同士の相対リンクと `#anchor` の実在は `tools/check-doc-links.ts`（`just check-doc-links`）が検査し、pre-commit と CI でブロックします。\
-対象は Git が追跡する Markdown だけで、DocBridge とは別の責務です。\
-`docbridge check`（リンク切れ）は pre-commit と CI でブロックします。\
-`related-gate`（リンク先の未更新）は pre-push で報告のみ行います。\
+対象は Git が追跡する Markdown だけで、Kokoronome とは別の責務です。\
+`kokoronome validate`（リンク切れ）は pre-commit と CI でブロックします。\
+`kokoronome review`（変えたコードに結び付く、直していない節）は pre-push で報告のみ行います。\
+出た節は読み、内容が古ければ直します。\
 pre-push は `just verify`（型検査とテストの全量）も実行し、失敗した push を止めます。\
 CI の `check` workflow は、`pre-commit run --all-files`、`just verify`、`just build` を同じ devShell で実行します。\
-DocBridge のバージョンは `.docbridge-version` が単一の定義元で、flake・CI・フックがすべてこれを参照します。
+Kokoronome のバージョンは `nix/kokoronome.nix` が単一の定義元で、devShell が実行ファイルを入れます。
 
 ## 対話原則
 

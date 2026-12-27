@@ -66,8 +66,6 @@ export function isMacFlowTapTerm(value: number): boolean {
  *
  * kanata は macOS のデバイスを製品名の完全一致でしか指せないので、外付けは `kanata --list` が
  * 出す製品名で持つ（ADR 0052）。kanata への写像は `kanata/generate.ts` の `deviceNames` だけが持つ。
- *
- * @doc docs/specs/mac-keymap.md#mackeymapdocument
  */
 export type MacDeviceIdentifier = { readonly builtIn: true } | { readonly name: string };
 
@@ -99,8 +97,6 @@ export type MacLayerAssignments = ReadonlyMap<string, string>;
 
 /**
  * `mac-keyboard.yaml` の内容。
- *
- * @doc docs/specs/mac-keymap.md#mackeymapdocument
  */
 export interface MacKeymapDocument {
   /** 対象の物理配列。YAML で省略された場合は parse が `DEFAULT_MAC_LAYOUT` を埋める。 */

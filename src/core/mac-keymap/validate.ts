@@ -39,8 +39,6 @@ export interface MacValidationResult {
 
 /**
  * desired state を検証する。表現可能性・位置・到達性をまとめて見る。
- *
- * @doc docs/specs/mac-keymap.md#validatemackeymap
  */
 export function validateMacKeymap(document: MacKeymapDocument): MacValidationResult {
   const diagnostics: Diagnostic[] = [

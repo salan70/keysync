@@ -3,7 +3,7 @@
 `.vil`（Vialのkeymap export）を逐語で保持し、書き戻す層の仕様です。
 保証範囲の判断はADR 0001にあります。ここには実装と突き合わせられる契約だけを書きます。
 
-<!-- @code src/core/vil/types.ts#VilDocument -->
+<!-- @code src/core/vil/types.ts -->
 
 ## VilDocument
 
@@ -21,7 +21,7 @@
 を意味し、「キーはあるが割り当てが空」の`KC_NO`とは別物です。混同すると
 keyboard definitionと矛盾する`.vil`を作ります。判定には`isAbsent`を使います。
 
-<!-- @code src/core/vil/parse.ts#parseVil -->
+<!-- @code src/core/vil/parse.ts -->
 
 ## parseVil
 
@@ -36,7 +36,7 @@ keyboard definitionと矛盾する`.vil`を作ります。判定には`isAbsent`
 
 期待した形でない入力には`VilParseError`を投げます。黙って既定値へ落としません。
 
-<!-- @code src/core/vil/serialize.ts#serializeVil -->
+<!-- @code src/core/vil/serialize.ts -->
 
 ## serializeVil
 

@@ -6,8 +6,6 @@ import { targetKeyOf, type EditTarget, type Selection, type TargetKey } from "..
  * 編集の現在地。編集対象と、対象ごとの layer・選択・picker の適用先を持つ。
  *
  * Mac の layer 番号空間は Vial と別なので、対象を切り替えても互いの現在地を上書きしない（ADR 0025）。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useCursor(): {
   readonly target: EditTarget;

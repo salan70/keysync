@@ -58,7 +58,6 @@ export class DeviceIoError extends Error {
   }
 }
 
-/** @doc docs/specs/device-adapter.md#report-session */
 export class VialSession {
   private readonly device: HidDeviceLike;
   private readonly options: VialSessionOptions;
@@ -144,7 +143,6 @@ export interface DeviceReadResult {
 export type DefinitionDecoder = (compressed: Uint8Array) => Promise<string>;
 
 /** full read。definitionからmatrix/encoder容量を導出し、hard-codeしない。 */
-/** @doc docs/specs/device-adapter.md#full-read */
 export async function readVialDevice(
   session: VialSession,
   decodeDefinition: DefinitionDecoder,
@@ -284,7 +282,6 @@ export async function readVialDevice(
   };
 }
 
-/** @doc docs/specs/device-adapter.md#single-entry-write */
 export async function writeAndVerify(
   session: VialSession,
   target: WriteTarget,
@@ -295,7 +292,6 @@ export async function writeAndVerify(
   return readTarget(session, target);
 }
 
-/** @doc docs/specs/device-adapter.md#single-entry-write */
 export function encodeWriteCommand(
   target: WriteTarget,
   values: readonly number[],

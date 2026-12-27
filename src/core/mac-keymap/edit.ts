@@ -43,8 +43,6 @@ function requireValidLayer(layer: number): void {
  *
  * 空文字は serialize / parse の前提を壊すため拒む。それ以外の表記の妥当性は
  * `validateMacKeymap` の責務。
- *
- * @doc docs/specs/mac-keymap.md#mac-edit
  */
 export function setMacAssignment(
   document: MacKeymapDocument,
@@ -68,8 +66,6 @@ export function setMacAssignment(
  * この関数でしか表せない（ADR 0022 の疎な map）。空になった layer は残す。
  * 「割り当てを外したら layer が消える」という驚きを避けるためで、layer の削除は
  * 独立した操作にする。
- *
- * @doc docs/specs/mac-keymap.md#mac-edit
  */
 export function clearMacAssignment(
   document: MacKeymapDocument,
@@ -86,8 +82,6 @@ export function clearMacAssignment(
 
 /**
  * 空の layer を追加する。既にあれば何もしない。
- *
- * @doc docs/specs/mac-keymap.md#mac-edit
  */
 export function addMacLayer(document: MacKeymapDocument, layer: number): MacKeymapDocument {
   requireValidLayer(layer);
@@ -106,8 +100,6 @@ function sameDevice(left: MacDeviceIdentifier, right: MacDeviceIdentifier): bool
  *
  * 順序は追加順のまま保つ。適用先は集合なので意味は順序に依存しないが、
  * 並べ替えると diff が動く。
- *
- * @doc docs/specs/mac-keymap.md#mac-edit
  */
 export function addMacDevice(
   document: MacKeymapDocument,
@@ -124,8 +116,6 @@ export function addMacDevice(
 
 /**
  * mod-tap の tap と hold を分ける閾値（ms）を変える。範囲外は拒む（ADR 0044）。
- *
- * @doc docs/specs/mac-keymap.md#mac-edit
  */
 export function setMacTappingTerm(
   document: MacKeymapDocument,
@@ -142,8 +132,6 @@ export function setMacTappingTerm(
 
 /**
  * Flow Tap の閾値（ms）を変える。0 は無効。範囲外は拒む（ADR 0047）。
- *
- * @doc docs/specs/mac-keymap.md#mac-edit
  */
 export function setMacFlowTapTerm(
   document: MacKeymapDocument,

@@ -50,8 +50,6 @@ export function activeKeymapPath(target: KeymapTarget): string {
 
 /**
  * 保持したキーマップのファイル名。名前が規則に合わなければ落とす。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export function keymapVariantPath(target: KeymapTarget, name: string): string {
   if (!KEYMAP_VARIANT_NAME.test(name)) {
@@ -64,8 +62,6 @@ export function keymapVariantPath(target: KeymapTarget, name: string): string {
 
 /**
  * ファイル名から保持したキーマップの名前を取り出す。対象のものでなければ `undefined`。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export function keymapVariantName(target: KeymapTarget, fileName: string): string | undefined {
   const prefix = variantPrefix(target);
@@ -89,8 +85,6 @@ export function isKeymapVariantFile(fileName: string): boolean {
 
 /**
  * 対象の保持したキーマップを名前順に並べる。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export async function listKeymapVariants(
   store: Pick<WorkspaceFileStore, "listFiles">,
@@ -125,8 +119,6 @@ export function canonicalKeymapText(target: KeymapTarget, text: string): string 
  * 適用対象の内容と同じ保持の名前。無ければ `undefined`。
  *
  * 適用対象が無い、または parse できないときも `undefined`。読めない保持は比較から外す。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export async function matchKeymapVariant(
   store: Pick<WorkspaceFileStore, "readText" | "listFiles">,
@@ -157,8 +149,6 @@ export async function matchKeymapVariant(
  * 適用対象の内容を名前を付けて保持する。
  *
  * テキストはそのまま写し、コメントも残す。同じ名前があれば `overwrite` 無しでは落とす。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export async function saveKeymapVariant(
   store: Pick<WorkspaceFileStore, "readText" | "writeText">,
@@ -186,8 +176,6 @@ export async function saveKeymapVariant(
  * 未保持の編集が消えるためで、先に `saveKeymapVariant` で名前を付けさせる。
  * 切り替え先は parse を通してから書く。壊れたファイルを適用対象へ写さない。
  * 戻り値の `from` は切り替え前の内容と一致していた保持の名前で、適用対象が無ければ `undefined`。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export async function switchKeymapVariant(
   store: Pick<WorkspaceFileStore, "readText" | "writeText" | "listFiles">,
@@ -216,8 +204,6 @@ export async function switchKeymapVariant(
 
 /**
  * 保持したキーマップを削除する。適用対象は消せない。
- *
- * @doc docs/specs/workspace-cli.md#キーマップの保持
  */
 export async function deleteKeymapVariant(
   store: Pick<WorkspaceFileStore, "readText" | "remove">,

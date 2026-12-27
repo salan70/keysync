@@ -29,8 +29,6 @@ export interface DeviceProfile {
 
 /**
  * keymap と keyboard definition の組み合わせを検証する。
- *
- * @doc docs/specs/validation.md#validatecompatibility
  */
 export function validateCompatibility(
   document: VilDocument,
@@ -123,8 +121,6 @@ export function validateCompatibility(
  * uid 不一致を error にするのは、別のキーボードの keymap を書くと座標の意味ごと違うため。
  * `assertSameDevice`（ADR 0008）が Apply 直前に投げるのと同じ事実を、
  * **人間確認の前に diff と並べて見せる**ためにここでも診断として出す。
- *
- * @doc docs/specs/validation.md#validatedevicematch
  */
 export function validateDeviceMatch(
   document: VilDocument,

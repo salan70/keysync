@@ -9,8 +9,6 @@ const MAX_COLUMNS = 3;
  *
  * 上限まで詰めるのではなく、行あたりのcard数が揃う列数まで減らす。4 layerを3+1で並べると
  * 右端の1セル分の幅を捨てるため、2×2にしてcardを広く取る。
- *
- * @doc docs/specs/ui.md#overview-layer-grid
  */
 export function overviewColumns(layerCount: number, gridWidth: number): number {
   if (layerCount <= 1) return 1;

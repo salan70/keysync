@@ -6,8 +6,6 @@ const iconStyleStorage = browserThemeStorage();
 
 /**
  * 機能アイコンの見た目（凹みあり / 凹みなし）。選択は localStorage へ保存し、`<html data-icon-style>` へ反映する。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useIconStyle(): {
   readonly style: IconStyle;

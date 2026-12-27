@@ -29,7 +29,7 @@ adapter（.vilのファイルI/O、WebHID、React）→ core
 `src/core/`配下はReact、filesystem、WebHIDをimportしません（AGENTS.md設計ルール）。
 `parseVil`が文字列を受け取り`node:fs`を使わないのはこのためです。
 
-<!-- @code src/core/definition/parse.ts#toPhysicalLayout -->
+<!-- @code src/core/definition/parse.ts -->
 
 ## toPhysicalLayout
 
@@ -44,7 +44,7 @@ keyboard definitionのKLEを展開して物理配列を得ます。展開規則�
 KLEの`x` / `y`は回転前の左上座標です。回転キーの実際の位置は`keyCenter`で求めます。
 左右の別のような機種固有の閾値はここに入れません。ADR 0002が禁じたhard-codeになります。
 
-<!-- @code src/core/keycode/table.ts#createKeycodeTable -->
+<!-- @code src/core/keycode/table.ts -->
 
 ## createKeycodeTable
 
@@ -64,7 +64,7 @@ keycode文字列の解釈テーブルです。ADR 0001・0002・0003がそれぞ
 QMKの基本keycode語彙を網羅した表は持ちません。網羅はD-003で扱います。
 容量の範囲外は`kind: "outOfRange"`を返し、黙って`KC_NO`へ落としません。
 
-<!-- @code src/core/keycode/wire.ts#decodeVialKeycode -->
+<!-- @code src/core/keycode/wire.ts -->
 
 ## decodeVialKeycode
 
@@ -83,7 +83,7 @@ QMKの基本keycode語彙を網羅した表は持ちません。網羅はD-003�
 `TD(n)` / `M(n)`のindexは実機が申告した容量の範囲内だけ表記へ戻します。範囲外を
 `TD(32)`のように書き戻すと、存在しないentryへの参照をworkspaceへ持ち込むためです。
 
-<!-- @code src/core/model/layout-options.ts#resolveLayoutOptions -->
+<!-- @code src/core/model/layout-options.ts -->
 
 ## resolveLayoutOptions
 
@@ -109,7 +109,7 @@ Cornix LPは`groups`があり`gatesKeys`が`false`という第3の状態にな�
 解釈結果は**表示のためだけ**に使います。exportは常にrawをそのまま書き戻すため、
 round-tripは解釈の正しさに依存しません。
 
-<!-- @code src/core/model/keymap-view.ts#buildKeymapView -->
+<!-- @code src/core/model/keymap-view.ts -->
 
 ## buildKeymapView
 
@@ -125,7 +125,7 @@ direction 0が反時計回りであることはADR 0003で確定しています�
 `capacities`は`.vil`から観測した値です。**実機Applyでは実機の申告値で置き換えます**
 （ADR 0003）。`.vil`由来の値を実機の容量として使ってはいけません。
 
-<!-- @code src/core/model/edit.ts#setKeyAssignment -->
+<!-- @code src/core/model/edit.ts -->
 
 ## setKeyAssignment
 
@@ -138,7 +138,7 @@ Viewを経由しないため、状態の二重化が起きません。
 物理キーが存在しない位置（`-1`）と範囲外へは書かず、`KeymapEditError`を投げます。
 keycodeは正規化せず、渡された表記のまま置きます（ADR 0001）。
 
-<!-- @code src/core/model/edit.ts#setEncoderAssignment -->
+<!-- @code src/core/model/edit.ts -->
 
 ## setEncoderAssignment
 

@@ -185,8 +185,6 @@ function parseEntryBlock(cursor: LineCursor, label: string): unknown[][] {
  *
  * `serializeKeymapYaml` の出力と往復して等価になることがこの関数の契約。
  * comment 行と空行は捨てる。注記は往復の対象ではない（ADR 0009）。
- *
- * @doc docs/specs/keymap-yaml.md#parsekeymapyaml
  */
 export function parseKeymapYaml(text: string): ParsedKeymapYaml {
   const rawLines = text.split("\n");

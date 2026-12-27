@@ -34,7 +34,6 @@ export interface SaveQueue {
   drain(): Promise<void>;
 }
 
-/** @doc docs/specs/workspace-cli.md#保存の直列化 */
 export function createSaveQueue(options: SaveQueueOptions): SaveQueue {
   let token = options.token;
   let pending: string | undefined;

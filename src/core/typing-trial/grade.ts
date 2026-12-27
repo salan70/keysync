@@ -16,8 +16,6 @@ const MODIFIER_KEYS = new Set(["Shift", "Meta", "Control", "Alt", "CapsLock", "F
 
 /**
  * 整列した 1 件。`expected` と `output` のどちらかは空のことがある。
- *
- * @doc docs/specs/typing-trial.md#gradetypingtrial
  */
 export interface TrialEntry {
   readonly kind: "ok" | "misfire" | "wrong" | "dropped" | "extra" | "swapped";
@@ -27,8 +25,6 @@ export interface TrialEntry {
 
 /**
  * 採点の集計。件数は出来事の数で、`ok` だけは合っていた期待 token の数。
- *
- * @doc docs/specs/typing-trial.md#gradetypingtrial
  */
 export interface TrialSummary {
   /** 数えた期待 token の数。`unfinished` は含まない。 */
@@ -49,8 +45,6 @@ export interface TrialSummary {
 
 /**
  * 採点結果。IME の変換中の入力が混ざったら採点しない。
- *
- * @doc docs/specs/typing-trial.md#gradetypingtrial
  */
 export type TrialGrade =
   | { readonly kind: "ime" }
@@ -75,8 +69,6 @@ function chordKey(event: TypedEvent): string {
  *
  * meta / ctrl / alt のどれかを伴う押下は chord にする。それ以外は 1 文字の `key` だけを
  * 文字にし、Enter や矢印などは捨てる。Backspace は訂正として数える。
- *
- * @doc docs/specs/typing-trial.md#gradetypingtrial
  */
 export function tokenizeTypedEvents(events: readonly TypedEvent[]): {
   readonly tokens: readonly TrialToken[];
@@ -102,8 +94,6 @@ export function tokenizeTypedEvents(events: readonly TypedEvent[]): {
 
 /**
  * token 2 つが同じか。
- *
- * @doc docs/specs/typing-trial.md#gradetypingtrial
  */
 export function sameToken(left: TrialToken, right: TrialToken): boolean {
   if (left.kind === "char" || right.kind === "char") {
@@ -228,8 +218,6 @@ function tokenText(token: TrialToken): string {
 
 /**
  * 課題と打鍵を採点する。
- *
- * @doc docs/specs/typing-trial.md#gradetypingtrial
  */
 export function gradeTypingTrial(task: TypingTask, events: readonly TypedEvent[]): TrialGrade {
   if (events.some((event) => event.composing)) return { kind: "ime" };

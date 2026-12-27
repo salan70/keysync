@@ -71,8 +71,6 @@ export class ApplyValueDerivationError extends Error {}
  * `device` を渡した場合、容量は**実機の申告値**を使う。渡さない場合だけ `.vil` から
  * 観測した値で代用する（ADR 0003）。この分岐をここ 1 か所に閉じることで、
  * call site が誤って `.vil` 由来の容量を実機の容量として渡す経路を消している。
- *
- * @doc docs/specs/validation.md#validatekeymap
  */
 export function validateKeymap(
   document: VilDocument,
@@ -89,8 +87,6 @@ export function validateKeymap(
  *
  * callerはdesiredやそのfingerprintを渡せない。write対象のwire値は、ここで実際に検証した
  * `VilDocument`からだけ導出し、非公開constructorでevidenceへ束ねる。
- *
- * @doc docs/specs/validation.md#validateapplykeymap
  */
 export function validateApplyKeymap(
   document: VilDocument,

@@ -48,8 +48,6 @@ export interface OverviewModel {
  * ここでの「使用中」は割り当ての有無や既存のreachability診断ではなく、layer 0または
  * keycode領域から参照されていることを指す。TapDance/Combo内のlayer操作も含めるが、
  * 既存のreachability解析とvalidationの結果は変更しない。
- *
- * @doc docs/specs/ui.md#overview-layer-grid
  */
 export function buildOverviewModel(document: VilDocument): OverviewModel {
   const references: OverviewLayerReference[] = [];

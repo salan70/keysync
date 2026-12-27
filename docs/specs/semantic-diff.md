@@ -25,7 +25,7 @@ diffは**単一のdefinition**を引数に取ります。definitionが違う2つ
 食い違うため比較が成立しません。その組み合わせはdiffではなく`validation/compatibility.ts`が
 診断として扱います。
 
-<!-- @code src/core/diff/diff.ts#diffDocuments -->
+<!-- @code src/core/diff/diff.ts -->
 
 ## diffDocuments
 
@@ -37,7 +37,7 @@ aliasの書き換えなど**挙動が変わらない表記の差**で、`changed
 ADR 0001がkeycodeを正規化せず保持すると決めているため、raw比較だけでは表記の差が
 すべてdiffに出てしまいます。
 
-<!-- @code src/core/diff/describe.ts#describeKeycode -->
+<!-- @code src/core/diff/describe.ts -->
 
 ## describeKeycode
 
@@ -48,7 +48,7 @@ definition依存の部分（`USERnn`）だけ`KeycodeTable`に聞き、それ以
 `KC_TRNS`は「下のlayerの割り当てを透過する」、`KC_NO`は「何も起きない」として、
 `.vil`上の別物を挙動の言葉で区別します。
 
-<!-- @code src/core/diff/describe.ts#describeSetting -->
+<!-- @code src/core/diff/describe.ts -->
 
 ## describeSetting
 
@@ -57,7 +57,7 @@ settings 1件を表示用の文字列にします。
 辞書にないqsidでも**必ず値を出します**。辞書の欠落で設定が画面から消えると、
 ユーザーは変更に気づけません。
 
-<!-- @code src/core/diff/bulk-change.ts#detectBulkChange -->
+<!-- @code src/core/diff/bulk-change.ts -->
 
 ## detectBulkChange
 

@@ -23,8 +23,7 @@ matrixのrow / colを持ちません。
 **割り当ての無いキーは書きません**。layer 0では素通し、layer 1以上では割り当てなし（何も出さない）になります（ADR 0050）。
 layer番号も`key_code`名も疎で、連続している必要はありません。
 
-<!-- @code src/core/mac-keymap/types.ts#MacKeymapDocument -->
-<!-- @code src/core/mac-keymap/types.ts#MacDeviceIdentifier -->
+<!-- @code src/core/mac-keymap/types.ts -->
 
 ## MacKeymapDocument
 
@@ -50,7 +49,7 @@ YAMLでは省略でき、省略時は内蔵キーボードだけ（`DEFAULT_MAC_
 文字のmod-tapは、押している長さに関係なくtapになります。0〜1000の整数で、0は無効です
 （ADR 0047）。YAMLでは`flow_tap_term_ms`と書き、省略時は0（`DEFAULT_MAC_FLOW_TAP_TERM_MS`）です。
 
-<!-- @code src/core/mac-keymap/serialize.ts#serializeMacKeymapYaml -->
+<!-- @code src/core/mac-keymap/serialize.ts -->
 
 ## serializeMacKeymapYaml
 
@@ -83,7 +82,7 @@ layers:
 **常に**書き出します。正規形は明示です（ADR 0024・0026・0044・0047）。`devices`の各項目は1行のflow mappingで置きます。疎なmapを1行ずつ
 置くこのファイルの方針に合わせたもので、block mappingへは展開しません。
 
-<!-- @code src/core/mac-keymap/parse.ts#parseMacKeymapYaml -->
+<!-- @code src/core/mac-keymap/parse.ts -->
 
 ## parseMacKeymapYaml
 
@@ -106,9 +105,7 @@ schemaは`keysync/mac-keymap@1`のほか、改名前の`cornix-bonsai/mac-keymap
 
 `parse(serialize(x))`が`x`と等しくなることを`fixtures/mac-keyboard/desired.yaml`で検証します。
 
-<!-- @code src/core/mac-keymap/key-codes.ts#karabinerKeyCode -->
-<!-- @code src/core/mac-keymap/key-codes.ts#karabinerKeyEvent -->
-<!-- @code src/core/mac-keymap/key-codes.ts#passthroughKeycode -->
+<!-- @code src/core/mac-keymap/key-codes.ts -->
 
 ## karabinerKeyCode
 
@@ -143,8 +140,7 @@ Inferenceです（ADR 0024・0025）。
 入れません。物理キーが`fn`の状態で別のusageを送るため、盤面に無いことが「発火しない」の
 根拠になりません。
 
-<!-- @code src/core/mac-keymap/kanata/key-names.ts#kanataPositionName -->
-<!-- @code src/core/mac-keymap/kanata/key-names.ts#kanataKeyName -->
+<!-- @code src/core/mac-keymap/kanata/key-names.ts -->
 
 ## kanataKeyName
 
@@ -160,12 +156,7 @@ QMK表記のkeycodeは`kanataKeyName`で引きます。keycodeは`karabinerKeyEv
 （error）になります。表の全キーをkanataが読めることは、kanataが入っている開発機のtestで
 `kanata --check`を通して確かめます。
 
-<!-- @code src/core/mac-keymap/edit.ts#setMacAssignment -->
-<!-- @code src/core/mac-keymap/edit.ts#clearMacAssignment -->
-<!-- @code src/core/mac-keymap/edit.ts#addMacLayer -->
-<!-- @code src/core/mac-keymap/edit.ts#addMacDevice -->
-<!-- @code src/core/mac-keymap/edit.ts#setMacTappingTerm -->
-<!-- @code src/core/mac-keymap/edit.ts#setMacFlowTapTerm -->
+<!-- @code src/core/mac-keymap/edit.ts -->
 
 ## Mac edit
 
@@ -186,8 +177,7 @@ layer 0では素通し、layer 1以上では割り当てなしへ戻します。
 `MacKeymapEditError`で拒みます。同じ値なら元のdocumentをそのまま返します（ADR 0044）。
 `setMacFlowTapTerm`はFlow Tapの閾値を同じ規則で差し替えます。範囲は0〜1000で、0は無効です（ADR 0047）。
 
-<!-- @code src/core/mac-keymap/physical-layout.ts#MacPhysicalKey -->
-<!-- @code src/core/mac-keymap/physical-layout.ts#macPhysicalLayout -->
+<!-- @code src/core/mac-keymap/physical-layout.ts -->
 
 ## Physical layout
 
@@ -205,8 +195,7 @@ fixtureの全from位置を被覆する。座標と幅はApple公開の製品画�
 （Inference）です。Touch ID / 電源は`key_code`が無いため盤面に置かず、JISの縦長Returnは
 矩形で近似します。
 
-<!-- @code src/core/mac-keymap/kanata/generate.ts#generateKanataConfig -->
-<!-- @code src/core/mac-keymap/kanata/generate.ts#deviceNames -->
+<!-- @code src/core/mac-keymap/kanata/generate.ts -->
 
 ## generateKanataConfig
 
@@ -250,7 +239,7 @@ Vial settings（Permissive Hold、Chordal Hold、Flow Tap）に合わせます�
 
 `key_code`名の昇順で並べます。生成物が入力の書き順に依存しないようにするためです。
 
-<!-- @code src/core/mac-keymap/kanata/generate.ts#macKeycodeSupport -->
+<!-- @code src/core/mac-keymap/kanata/generate.ts -->
 
 ## macKeycodeSupport
 
@@ -264,7 +253,7 @@ keycode 1個をkanataへ落とせるかを返します。落とせない場合�
 位置とlayerに依存しない判定だけを返します。書かれていないlayerを指す`MO(n)`のように
 document全体を見ないと決まらないものは`validateMacKeymap`の担当です。
 
-<!-- @code src/core/mac-keymap/validate.ts#validateMacKeymap -->
+<!-- @code src/core/mac-keymap/validate.ts -->
 
 ## validateMacKeymap
 
@@ -290,9 +279,7 @@ severityの判定規則はADR 0010のままです。kanataへ落とせず**機�
 到達性は`analyzeLayerGraph`を共有します。Vial側の`reachability/trapped-layer`は
 見ません。対応するlayer操作は押している間だけ効く`MO` / `LT`で、離せば必ず戻るためです。
 
-<!-- @code src/kanata/node.ts#KanataHost -->
-<!-- @code src/kanata/node.ts#createKanataHost -->
-<!-- @code src/kanata/node.ts#parseKanataList -->
+<!-- @code src/kanata/node.ts -->
 
 ## KanataHost
 
@@ -313,7 +300,7 @@ Reloadは`127.0.0.1:5179`のTCP serverへ`{"Reload":{"wait":true}}`を1行で送
 キーボードの一覧は`kanata --list`の表を`parseKanataList`で読みます。rootは要りません。
 名前はkanataが照合する製品名のままで、Karabinerの仮想キーボードは外します（ADR 0052）。
 
-<!-- @code src/kanata/service.ts#kanataServicePlist -->
+<!-- @code src/kanata/service.ts -->
 
 ## kanataServicePlist
 
@@ -322,8 +309,7 @@ kanataを常駐させるlaunchdのplist（label `dev.keysync.kanata`）です。
 `/var/log/keysync-kanata.log`へ書きます。`--no-wait`は、エラーで止まるときにEnterの入力を
 待たないようにします（launchdには端末がありません）。
 
-<!-- @code src/kanata/service.ts#ServiceHost -->
-<!-- @code src/kanata/service.ts#createServiceHost -->
+<!-- @code src/kanata/service.ts -->
 
 ## ServiceHost
 
@@ -336,7 +322,7 @@ kanataは内蔵キーボードを掴み、Karabinerの仮想キーボードのda
 KeySyncはパスワードを扱わず、`sudo`を子プロセスとして起動して端末の認証へ任せます
 （ADR 0042と同じ）。rootが要るのはこの登録1回だけで、以後の適用はReloadで行います。
 
-<!-- @code src/karabiner/node.ts#readKarabinerConfig -->
+<!-- @code src/karabiner/node.ts -->
 
 ## readKarabinerConfig
 
@@ -344,7 +330,7 @@ KeySyncはパスワードを扱わず、`sudo`を子プロセスとして起動�
 KeySyncは`karabiner.json`へ書き込みません。Karabiner-Elementsはkanataが使うドライバの
 提供元として入れたままにし、ここで読むのは内蔵キーボードを掴んでいないかを確かめるためだけです。
 
-<!-- @code src/mac/keyboard-type.ts#detectBuiltInLayout -->
+<!-- @code src/mac/keyboard-type.ts -->
 
 ## detectBuiltInLayout
 
@@ -361,9 +347,7 @@ KeySyncは`karabiner.json`へ書き込みません。Karabiner-Elementsはkanata
 Web UIはこの関数を直接呼びません。
 ローカルサーバーがこの関数で検出した配列をWeb UIへ伝え、適用できる編集対象を決めます（ADR 0034）。
 
-<!-- @code src/mac/apply-service.ts#planMacApplyAt -->
-<!-- @code src/mac/apply-service.ts#applyMacPlan -->
-<!-- @code src/mac/apply-service.ts#writeAndCheck -->
+<!-- @code src/mac/apply-service.ts -->
 
 ## 適用の境界
 
@@ -406,11 +390,7 @@ backupは読んだテキストをそのまま`keysync/backups/kanata-<時刻>.kb
 見せないためです。`rename`は同じfilesystemでなければatomicにならないので、tempを置き換え先と
 同じディレクトリに作ります。親ディレクトリが無ければ作ります。
 
-<!-- @code src/core/mac-keymap/apply.ts#planMacApply -->
-<!-- @code src/core/mac-keymap/apply.ts#verifyMacApply -->
-<!-- @code src/core/mac-keymap/apply.ts#diffKanataText -->
-<!-- @code src/core/mac-keymap/apply.ts#karabinerGrabsBuiltIn -->
-<!-- @code src/core/mac-keymap/apply.ts#karabinerGrabsExternal -->
+<!-- @code src/core/mac-keymap/apply.ts -->
 
 ## planMacApply
 
@@ -437,7 +417,7 @@ writeは行いません。`verifyMacApply`は、適用後に読み直したフ�
 `fingerprint`は人間の確認と適用を結びつける同一性の指紋で、テキストと診断から作ります。表示用では
 ありません。CLIの`keysync mac apply`は`--confirm <fingerprint>`が一致したときだけ書き込みます。
 
-<!-- @code src/core/mac-keymap/apply.ts#appliedTappingTermMs -->
+<!-- @code src/core/mac-keymap/apply.ts -->
 
 ## appliedTappingTermMs
 

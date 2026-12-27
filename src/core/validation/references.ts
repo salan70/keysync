@@ -24,8 +24,6 @@ import { createDiagnostic, type Diagnostic, type DiagnosticSubject } from "./typ
  *
  * `capacities` を省略した場合は `.vil` から観測した値を使う。実機 Apply の経路では
  * **必ず実機の申告値を渡す**（ADR 0003）。
- *
- * @doc docs/specs/validation.md#validatereferences
  */
 export function validateReferences(
   document: VilDocument,

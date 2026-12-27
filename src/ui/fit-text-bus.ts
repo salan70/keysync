@@ -7,7 +7,6 @@
  */
 const listeners = new Set<() => void>();
 
-/** @doc docs/specs/design-system.md#fittext-サイズ固定-文字を縮小 */
 export function subscribeFit(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
@@ -15,7 +14,6 @@ export function subscribeFit(listener: () => void): () => void {
   };
 }
 
-/** @doc docs/specs/design-system.md#fittext-サイズ固定-文字を縮小 */
 export function notifyFit(): void {
   for (const listener of listeners) listener();
 }
@@ -34,8 +32,6 @@ if (typeof window !== "undefined") {
 /**
  * container queryだけでsizeが決まる要素（keycode pickerのcell等）はReactの
  * propsが変わらずFitTextの再measureが起きない。containerを直接observeして補う。
- *
- * @doc docs/specs/design-system.md#fittext-サイズ固定-文字を縮小
  */
 export function observeFitContainer(element: Element): () => void {
   const observer = new ResizeObserver(() => notifyFit());

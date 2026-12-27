@@ -26,7 +26,6 @@ const LAYER_PATTERN = /^ {2}([0-9]+):$/;
 const ASSIGNMENT_PATTERN = /^ {4}("(?:\\.|[^"\\])*"):(?:\s+)(.*)$/;
 const DEVICE_PATTERN = /^ {2}- \{ vendor_id: ([0-9]+), product_id: ([0-9]+) \}$/;
 
-/** @doc docs/specs/linux-keymap.md#parselinuxkeymapyaml */
 export function parseLinuxKeymapYaml(text: string): LinuxKeymapDocument {
   let schema: string | undefined;
   let layout: MacKeyboardLayout | undefined;

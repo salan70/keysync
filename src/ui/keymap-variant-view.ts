@@ -7,8 +7,6 @@ import type { SaveState } from "./save-state.ts";
  * 編集対象に限らず、workspace のどのファイルでも保存が済んでいない、または失敗していれば止める。
  * 切り替え後の読み直しは workspace 全体をディスクから読むので、画面にだけ残っている編集が
  * 別の対象にあっても消えてしまうためである。
- *
- * @doc docs/specs/ui.md#キーマップの保持
  */
 export function variantBlockedReason(saves: readonly SaveState[]): string | undefined {
   if (saves.some((save) => save.kind === "saving")) {

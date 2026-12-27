@@ -107,8 +107,6 @@ export interface ApplyDialogView {
 
 /**
  * Apply modal の表示値を作る。段階は Core の `ApplyState` を優先し、書き込み前だけ `step` で決める。
- *
- * @doc docs/specs/ui.md#apply-modal-layers
  */
 export function buildApplyDialogView(input: ApplyDialogInput): ApplyDialogView {
   const { state, gate, changed } = input;

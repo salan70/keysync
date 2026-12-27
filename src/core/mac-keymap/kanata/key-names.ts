@@ -110,8 +110,6 @@ const CHORD_PREFIXES: ReadonlyMap<string, string> = new Map([
 
 /**
  * 位置（Karabiner の `key_code` 名）に対応する kanata のキー名。
- *
- * @doc docs/specs/mac-keymap.md#kanatakeyname
  */
 export function kanataPositionName(keyCode: string): string | undefined {
   return KANATA_KEY_NAMES.get(keyCode);
@@ -120,8 +118,6 @@ export function kanataPositionName(keyCode: string): string | undefined {
 /**
  * QMK 表記の keycode を kanata の出力 1 つにする。shift 済み keycode（`KC_EXLM`）は
  * `S-1` のような output chord になる。
- *
- * @doc docs/specs/mac-keymap.md#kanatakeyname
  */
 export function kanataKeyName(keycode: string): string | undefined {
   const event = karabinerKeyEvent(keycode);

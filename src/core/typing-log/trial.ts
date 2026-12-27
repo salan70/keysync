@@ -36,8 +36,6 @@ function hidEvents(events: readonly KeyLogEvent[]): HidLogEvent[] {
  * 修飾キーは押下と離しで状態を追い、それ以外の押下 1 回を 1 件にする。英字・数字・空白は
  * 文字にし、Shift が押されていれば英字を大文字にする。それ以外のキーは `key_code` 名を
  * そのまま `key` に置く（採点は 1 文字の `key` だけを文字として扱うので捨てられる）。
- *
- * @doc docs/specs/typing-log.md#課題つき記録の採点
  */
 export function typedEventsFromHid(events: readonly KeyLogEvent[]): TypedEvent[] {
   const held = new Map<string, number>();
@@ -83,8 +81,6 @@ export function typedEventsFromHid(events: readonly KeyLogEvent[]): TypedEvent[]
  * 区切りの Return の押下は、その区間の最後に入れる。採点では 1 文字でない `key` として
  * 捨てられ、判定の推定では最後の tap の「次の押下」として使える。Return の離しは捨てる。
  * 最後の Return より後の出力は `rest` に返す。
- *
- * @doc docs/specs/typing-log.md#課題つき記録の採点
  */
 export function splitAtReturn(events: readonly KeyLogEvent[]): {
   readonly segments: readonly (readonly HidLogEvent[])[];

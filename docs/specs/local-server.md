@@ -6,7 +6,7 @@
 サーバーは`src/server/`にあり、Nodeで動きます。
 Web UIのコード（`src/ui/`）からは呼び出さず、HTTPだけで接続します。
 
-<!-- @code src/server/main.ts#createUiServer -->
+<!-- @code src/server/main.ts -->
 
 ## createUiServer
 
@@ -24,7 +24,7 @@ listenは呼び出し側が行います。
 portを固定するのは、originにportが入るためです。
 変わるとテーマの保存とWebHIDのdevice権限が起動のたびに消えます。
 
-<!-- @code src/server/api.ts#createApiHandler -->
+<!-- @code src/server/api.ts -->
 
 ## createApiHandler
 
@@ -39,14 +39,14 @@ workspaceへ書くPDFとdefinitionを、base64にして載せるためです。
 | `just ui`  | `http://127.0.0.1:5178` |
 | `just dev` | `http://127.0.0.1:5173` |
 
-<!-- @code src/server/api.ts#createLocalApi -->
+<!-- @code src/server/api.ts -->
 
 ## createLocalApi
 
 workspaceのファイルAPIとMacの適用APIを1つにまとめます。
 どちらも同じworkspace rootを使います。
 
-<!-- @code src/server/static.ts#serveStatic -->
+<!-- @code src/server/static.ts -->
 
 ## serveStatic
 
@@ -58,7 +58,7 @@ URLのpathを`dist/`配下のファイルへ解決して読みます。
 - `index.html`は`no-cache`、hash付きのassetは`immutable`で返します。
   起動し直した後のreloadで新しいbuildが必ず見えるようにするためです。
 
-<!-- @code src/server/guard.ts#rejectApiRequest -->
+<!-- @code src/server/guard.ts -->
 
 ## rejectApiRequest
 
@@ -78,8 +78,8 @@ URLのpathを`dist/`配下のファイルへ解決して読みます。
 そのプロセスはkanataの設定ファイルを直接書けるので、APIを守っても防げません。
 起動ごとのトークンを持たないのはこのためです。
 
-<!-- @code src/server/mac-api.ts#createMacApi -->
-<!-- @code src/server/protocol.ts#MAC_API -->
+<!-- @code src/server/mac-api.ts -->
+<!-- @code src/server/protocol.ts -->
 
 ## createMacApi
 
@@ -109,10 +109,8 @@ Macの適用APIです。
 kanataが常駐していなければ、書き込んだうえで`applied`の`reloaded`を`false`にします。
 想定外の例外は500と`{kind: "failed", message}`にします。
 
-<!-- @code src/server/workspace-api.ts#createWorkspaceApi -->
-<!-- @code src/server/workspace-api.ts#workspacePath -->
-<!-- @code src/server/workspace-api.ts#workspaceDirectory -->
-<!-- @code src/server/protocol.ts#WORKSPACE_API -->
+<!-- @code src/server/workspace-api.ts -->
+<!-- @code src/server/protocol.ts -->
 
 ## createWorkspaceApi
 

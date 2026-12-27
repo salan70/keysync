@@ -13,8 +13,6 @@ import type { LinuxDeviceIdentifier, LinuxKeymapDocument } from "./types.ts";
 
 /**
  * 作成時の初期状態。適用先は空で、`linux-keymap/no-target-device` が登録を促す。
- *
- * @doc docs/specs/linux-keymap.md#linux-edit
  */
 export function initialLinuxKeymap(layout: MacKeyboardLayout): LinuxKeymapDocument {
   return {
@@ -28,8 +26,6 @@ export function initialLinuxKeymap(layout: MacKeyboardLayout): LinuxKeymapDocume
 
 /**
  * 適用先デバイスを追加する。既にあれば何もしない。順序は追加順のまま保つ。
- *
- * @doc docs/specs/linux-keymap.md#linux-edit
  */
 export function addLinuxDevice(
   document: LinuxKeymapDocument,

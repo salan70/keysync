@@ -120,8 +120,6 @@ const COMMAND_FOR: Record<WriteTarget["kind"], WriteCommandKind> = {
  * gateが閉じている場合、またはdesiredのentryをfull-read backupでcoverageできない場合は
  * `ValidatedApplyInput`を返さない。`createApplyPlan`はこの型だけを受け取るため、validationを
  * 通さずにplanへ進む公開API経路がない。
- *
- * @doc docs/specs/apply-flow.md#createvalidatedapplyinput
  */
 export function createValidatedApplyInput(
   gate: ApplyGateWithEvidence,
@@ -178,8 +176,6 @@ export function createValidatedApplyInput(
  * `desired`にあって`backup`に無いtargetは、実機がそのentryを持たない（容量外の）可能性が
  * あるため、`createValidatedApplyInput`でprecondition errorにする。容量は実機が申告する
  * ものであり、host側が推測してはいけない（ADR 0003）。
- *
- * @doc docs/specs/apply-flow.md#createapplyplan
  */
 export function createApplyPlan(input: ValidatedApplyInput): ApplyPlan {
   if (!input[VALIDATED_APPLY_INPUT]) {
@@ -211,7 +207,6 @@ export function createApplyPlan(input: ValidatedApplyInput): ApplyPlan {
 }
 
 /** 人間が確認したfingerprintとplanが一致するときだけwriteを開始する。 */
-/** @doc docs/specs/apply-flow.md#confirmapply */
 export function confirmApply(plan: ApplyPlan, confirmedFingerprint: string): ApplyState {
   if (confirmedFingerprint !== plan.fingerprint) {
     throw new ApplyPreconditionError("確認したdiffとApply planが一致しない");
@@ -230,8 +225,6 @@ export function confirmApply(plan: ApplyPlan, confirmedFingerprint: string): App
  * 成功コード0を返すため、ackからは何も判定できない。
  *
  * 一致しなければそこで中断する。
- *
- * @doc docs/specs/apply-flow.md#recordverifyresult
  */
 export function recordVerifyResult(state: ApplyState, observed: readonly number[]): ApplyState {
   if (state.phase !== "writing") {
@@ -265,8 +258,6 @@ export function recordVerifyResult(state: ApplyState, observed: readonly number[
  * 電源断を挟んだ場合、**最後にackが返った1 entryは反映されていない可能性がある**。
  * 「ackが返ったのだから書けているはず」という前提で次のdiffを縮めてはいけない。
  * 全readはその状態を正しく返すので、取り直せば埋まる。
- *
- * @doc docs/specs/apply-flow.md#abortapply
  */
 export function abortApply(state: ApplyState, reason: AbortReason): ApplyState {
   const verified = state.phase === "writing" ? state.verified.length : 0;

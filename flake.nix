@@ -11,17 +11,12 @@
   # このフレークの責務はツールチェーンの固定と、端末への導入の入口（apps.install）だけ。
   # 導入は clone 前に動く必要があるため flake に置く（ADR 0051）。
   # それ以外のコマンドの定義元は justfile（`just --list` で一覧）。両者で重複させない。
-  #
-  # DocBridge は npm 配布のため nixpkgs では固定できない。バージョンの単一の
-  # 定義元は .docbridge-version で、justfile / CI / pre-commit がこれを参照する。
-  # スキル構成はこのバージョンと連動する（0.8.0 以降は単一の `docbridge` スキル）。
-  # バージョンを上げるときは .docbridge-version を書き換えたうえで
-  # `docbridge upgrade --force --yes` でスキルを更新する。
   outputs = { self, nixpkgs, flake-utils, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
         kanata = pkgs.callPackage ./nix/kanata.nix { };
+        kokoronome = pkgs.callPackage ./nix/kokoronome.nix { };
       in
       {
         packages.kanata = kanata;
@@ -39,7 +34,7 @@
 
         devShells.default = pkgs.mkShell {
           packages = [
-            pkgs.nodejs_24 # docbridge が node >= 22 を要求する
+            pkgs.nodejs_24
             pkgs.pnpm
             pkgs.just
             pkgs.direnv
@@ -47,6 +42,7 @@
             pkgs.oxlint
             pkgs.oxfmt
             pkgs.markdownlint-cli2
+            kokoronome
           ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isDarwin [
             kanata # Mac の engine（ADR 0049、0051）
           ];

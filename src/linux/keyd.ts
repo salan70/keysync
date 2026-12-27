@@ -22,8 +22,6 @@ export interface KeydResult {
 
 /**
  * keyd と sudo の境界。
- *
- * @doc docs/specs/linux-keymap.md#keydhost
  */
 export interface KeydHost {
   /** `keyd check <path>`。keyd が入っていなければ `undefined`。 */
@@ -38,8 +36,6 @@ export interface KeydHost {
  * 実物の keyd と sudo を呼ぶ `KeydHost`。
  *
  * `keyd` は PATH から探す。Arch の package は `/usr/bin/keyd` に置く。
- *
- * @doc docs/specs/linux-keymap.md#keydhost
  */
 export function createKeydHost(): KeydHost {
   return {

@@ -26,8 +26,6 @@ const XCRUN = "/usr/bin/xcrun";
 
 /**
  * 1 回の記録。
- *
- * @doc docs/specs/typing-log.md#keyrecorder
  */
 export interface KeyRecording {
   /** `hid` / `os` の時刻の原点（起動からの ns）。 */
@@ -44,8 +42,6 @@ export interface KeyRecording {
 
 /**
  * 記録の口。テストでは偽物を注入する。
- *
- * @doc docs/specs/typing-log.md#keyrecorder
  */
 export interface KeyRecorder {
   /**
@@ -116,8 +112,6 @@ type RecorderLine =
  *
  * 記録中の SIGINT（Ctrl-C）は子プロセスにも届き、子は記録を閉じて終わる。親は SIGINT で
  * 落ちず、子の終了を待ってからログを書く。
- *
- * @doc docs/specs/typing-log.md#keyrecorder
  */
 export function createKeyRecorder(): KeyRecorder {
   return {

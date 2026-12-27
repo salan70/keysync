@@ -2,8 +2,8 @@
 
 寸法と書体の token、CSS の cascade layer 構成、Button、Icon、FitText の契約を定義する。
 色 token の契約は [ui.md](./ui.md#light--dark-theme) に残す。
-DocBridge は TypeScript の `export` 宣言だけを symbol 単位で link できるため、`styles/` 配下の CSS はファイル単位の link 対象にできない。
-この節はそれらのファイルへの直接 link を持たず、パスを本文に記す。
+`styles/` 配下の CSS は `kokoronome.config.json` の対象に含めていない。
+この文書は CSS への link を持たず、パスを本文に記す。
 
 ## Token
 
@@ -45,7 +45,7 @@ keycode の種類の class（`kind-*`）は面の色の custom property（`--key
 選択中の表示は背景を直接上書きするため、種類の class と詳細度を競わない。
 役割色の組（`tone-*`）も `--tone` / `--on-tone` / `--tone-soft` / `--on-tone-soft` の custom property だけを決める。
 
-<!-- @code src/ui/components/index.ts#Button -->
+<!-- @code src/ui/components/Button.tsx -->
 
 ## Button
 
@@ -56,9 +56,8 @@ disabled は薄くして押せないことを示し、理由は隣の文字で�
 `quiet` は面と枠を持たず、下線で操作できることを示す。
 見本ページ用の class と、本体で使わない loading と icon の枠は写していない。
 
-<!-- @code src/ui/components/index.ts#Icon -->
-<!-- @code src/ui/icons.ts#ICON_NAMES -->
-<!-- @code src/ui/icons.ts#sanitizeIconSvg -->
+<!-- @code src/ui/components/Icon.tsx -->
+<!-- @code src/ui/icons.ts -->
 
 ## Icon
 
@@ -74,9 +73,8 @@ SVG は `keycap-squircle` を `src/ui/icons/squircle/`、`keycap-dish-fill` を 
 - 色は `currentColor` で、隣の語の色を継ぐ
 - CSS は `src/ui/styles/components/icon.css` で、SVG を枠の span いっぱいに描く
 
-<!-- @code src/ui/components/index.ts#Logo -->
-<!-- @code src/ui/logo.ts#LOGO_PART_CLASSES -->
-<!-- @code src/ui/logo.ts#prepareLogoSvg -->
+<!-- @code src/ui/components/Logo.tsx -->
+<!-- @code src/ui/logo.ts -->
 
 ## Logo
 
@@ -90,10 +88,8 @@ SVG は `variants/tilt-confetti/dist/mark.svg` を `src/ui/icons/logo/keysync.sv
 - 大きさは `size` の `md`（`--size-logo`、36px、header）と `lg`（`--size-logo-large`、64px、workspace の入口）の 2 段で、箱や背景は持たない
 - favicon は `public/favicon.svg` で、同じ形に色を書く。タブには CSS が届かないため、墨のキーだけを `prefers-color-scheme` で `#1f1f1f` と `#f0f0f0` に切り替え、ほかの 3 色は `pop-toy` の値を固定で書く
 
-<!-- @code src/ui/components/index.ts#FitText -->
-<!-- @code src/ui/fit-text-bus.ts#subscribeFit -->
-<!-- @code src/ui/fit-text-bus.ts#notifyFit -->
-<!-- @code src/ui/fit-text-bus.ts#observeFitContainer -->
+<!-- @code src/ui/components/FitText.tsx -->
+<!-- @code src/ui/fit-text-bus.ts -->
 
 ## FitText: サイズ固定・文字を縮小
 

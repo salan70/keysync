@@ -18,8 +18,7 @@ LinuxKeymapDocument            layer 番号 → (Karabiner の key_code 名 → 
 /etc/keyd/keysync.conf         keyd の設定。KeySync がファイル全体を所有する
 ```
 
-<!-- @code src/core/linux-keymap/types.ts#LinuxKeymapDocument -->
-<!-- @code src/core/linux-keymap/types.ts#LinuxDeviceIdentifier -->
+<!-- @code src/core/linux-keymap/types.ts -->
 
 ## LinuxKeymapDocument
 
@@ -36,7 +35,7 @@ schema 識別子は `keysync/linux-keymap@1` です。
 tapping term は 50〜1000 の整数で、既定は 200 です。
 Flow Tap は 0〜1000 の整数で、0 は無効、既定は 0 です。
 
-<!-- @code src/core/linux-keymap/serialize.ts#serializeLinuxKeymapYaml -->
+<!-- @code src/core/linux-keymap/serialize.ts -->
 
 ## serializeLinuxKeymapYaml
 
@@ -58,7 +57,7 @@ layers:
 並べ方と並び順は `serializeMacKeymapYaml` と同じです。
 `tapping_term_ms` と `flow_tap_term_ms` は、既定と同じ値でも常に書きます。
 
-<!-- @code src/core/linux-keymap/parse.ts#parseLinuxKeymapYaml -->
+<!-- @code src/core/linux-keymap/parse.ts -->
 
 ## parseLinuxKeymapYaml
 
@@ -67,8 +66,7 @@ serializer が出す部分集合だけを受け付け、それ以外は `LinuxKe
 `tapping_term_ms` と `flow_tap_term_ms` は、範囲外なら落とし、省略なら既定で埋めます。
 `devices` が無い場合は空として読み、検証が `linux-keymap/no-target-device` を出します。
 
-<!-- @code src/core/linux-keymap/key-names.ts#keydPositionName -->
-<!-- @code src/core/linux-keymap/key-names.ts#keydKeyName -->
+<!-- @code src/core/linux-keymap/key-names.ts -->
 
 ## keydKeyName
 
@@ -87,7 +85,7 @@ Karabiner の `key_code` 名を keyd のキー名へ写します。
 
 JIS の英数 / かなは HID の LANG2 / LANG1 で、Linux では `hanja` / `hangeul` になります。
 
-<!-- @code src/core/linux-keymap/generate.ts#generateKeydConfig -->
+<!-- @code src/core/linux-keymap/generate.ts -->
 
 ## generateKeydConfig
 
@@ -137,14 +135,14 @@ error の code は次のとおりです。
 | `linux-keymap/unsupported-layer-tap-inner` | `LT` の tap 側を落とせない                        |
 | `linux-keymap/unsupported-mod-tap`         | mod-tap を落とせない                              |
 
-<!-- @code src/core/linux-keymap/generate.ts#linuxKeycodeSupport -->
+<!-- @code src/core/linux-keymap/generate.ts -->
 
 ## linuxKeycodeSupport
 
 keycode を keyd へ落とせるかを返します。
 `macKeycodeSupport` と同じく判定を書き写さず、1 キーの lowering を実際に走らせて決めます。
 
-<!-- @code src/core/linux-keymap/validate.ts#validateLinuxKeymap -->
+<!-- @code src/core/linux-keymap/validate.ts -->
 
 ## validateLinuxKeymap
 
@@ -159,9 +157,7 @@ keycode を keyd へ落とせるかを返します。
 
 語彙に無い位置は `unknown-position` だけを出し、生成器の `unsupported-position` を重ねません。
 
-<!-- @code src/core/linux-keymap/apply.ts#planLinuxApply -->
-<!-- @code src/core/linux-keymap/apply.ts#verifyLinuxApply -->
-<!-- @code src/core/linux-keymap/apply.ts#diffKeydText -->
+<!-- @code src/core/linux-keymap/apply.ts -->
 
 ## planLinuxApply
 
@@ -172,8 +168,7 @@ filesystem・sudo・keyd には触りません。
 - 表示用の差分（`diffKeydText`）は section とキーの単位で `added` / `removed` / `changed` を出します。`[ids]` の行は key が id です
 - fingerprint は生成物のテキストと診断から作ります。現在のファイルの内容は含めません
 
-<!-- @code src/core/linux-keymap/edit.ts#initialLinuxKeymap -->
-<!-- @code src/core/linux-keymap/edit.ts#addLinuxDevice -->
+<!-- @code src/core/linux-keymap/edit.ts -->
 
 ## Linux edit
 
@@ -186,8 +181,7 @@ id は 0〜`ffff` の整数だけを受けます。
 
 layer と割り当ての編集は Mac 側と同じ形です。
 
-<!-- @code src/linux/input-devices.ts#parseInputDevices -->
-<!-- @code src/linux/input-devices.ts#readLinuxKeyboards -->
+<!-- @code src/linux/input-devices.ts -->
 
 ## readLinuxKeyboards
 
@@ -199,8 +193,7 @@ handler に `kbd` を持つ block だけを残します。
 1 台のキーボードが複数の event node を持つため、同じ id と名前は 1 件にまとめます。
 電源ボタンのように `kbd` を持つがキーボードでないものも並ぶので、登録するかは利用者が名前を見て決めます。
 
-<!-- @code src/linux/keyd.ts#KeydHost -->
-<!-- @code src/linux/keyd.ts#createKeydHost -->
+<!-- @code src/linux/keyd.ts -->
 
 ## KeydHost
 
@@ -216,8 +209,7 @@ test は偽物を注入し、実物の `/etc/keyd/` と keyd に触りません�
 `install` と `reload` は端末を引き継いで実行し、sudo のパスワードは端末で入力します。
 子プロセスの出力は stderr へ回し、CLI の JSON 出力と混ぜません。
 
-<!-- @code src/linux/apply-service.ts#planLinuxApplyAt -->
-<!-- @code src/linux/apply-service.ts#applyLinuxPlan -->
+<!-- @code src/linux/apply-service.ts -->
 
 ## Linux 適用の境界
 

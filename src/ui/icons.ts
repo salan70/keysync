@@ -1,7 +1,5 @@
 /**
  * 機能アイコンの名前。`src/ui/icons/<組>/<名前>.svg` と 1 対 1 に対応する。
- *
- * @doc docs/specs/design-system.md#icon
  */
 export const ICON_NAMES = [
   "keymap",
@@ -30,8 +28,6 @@ export type IconName = (typeof ICON_NAMES)[number];
  *
  * `part-*` の id は同じアイコンを 2 回置くと重複するため外す。
  * `<title>` と `role="img"` は、アイコンを読み上げから外し名前を隣の語か `aria-label` に持たせるため外す。
- *
- * @doc docs/specs/design-system.md#icon
  */
 export function sanitizeIconSvg(svg: string): string {
   return svg

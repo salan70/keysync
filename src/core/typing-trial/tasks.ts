@@ -32,8 +32,6 @@ function textTask(id: string, title: string, focus: string, text: string): Typin
  * - 左右交互（反対の手の mod-tap が同時に押し下げられている）
  * - 大文字（Shift も mod-tap で、tap は かな / 英数）
  * - 英単語（ローマ字と違う指の並び）
- *
- * @doc docs/specs/typing-trial.md#roll-tasks
  */
 export const ROLL_TASKS: readonly TypingTask[] = [
   textTask(
@@ -100,8 +98,6 @@ export const ROLL_TASKS: readonly TypingTask[] = [
 
 /**
  * 自由入力の課題。
- *
- * @doc docs/specs/typing-trial.md#roll-tasks
  */
 export function customTask(text: string): TypingTask {
   return textTask("custom", "自由入力", "", text);
@@ -112,8 +108,6 @@ export function customTask(text: string): TypingTask {
  *
  * 英字は同名の位置、空白は `spacebar`、大文字は左右の Shift を押すとみなす。
  * 利用者の keymap で、その課題が何を試しているかを示すのに使う。
- *
- * @doc docs/specs/typing-trial.md#roll-tasks
  */
 export function modTapPositionsIn(
   task: TypingTask,
@@ -142,8 +136,6 @@ export function modTapPositionsIn(
 
 /**
  * hold 課題 1 つで繰り返す回数。1 回では偶然と区別できない。
- *
- * @doc docs/specs/typing-trial.md#holdtasksfor
  */
 export const HOLD_REPEAT = 3;
 
@@ -191,8 +183,6 @@ function heldToken(modifiers: ModifierSet, partner: string): TrialToken {
  * 押し続けるキーの反対の手から、layer 0 に割り当ての無い文字キーを 1 つ選ぶ。
  * 割り当てがあると、押したキー自体が変換されて期待が定まらないためである。
  * 手の左右は物理盤面の中心で分ける。候補がすべて割り当て済みならその mod-tap は出さない。
- *
- * @doc docs/specs/typing-trial.md#holdtasksfor
  */
 export function holdTasksFor(document: MacKeymapDocument): readonly TypingTask[] {
   const base = document.layers.get(0);

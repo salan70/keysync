@@ -52,8 +52,6 @@ export interface MacApplyPlan {
 
 /**
  * 現在のファイルの内容（無ければ `undefined`）と desired state から適用計画を組む。
- *
- * @doc docs/specs/mac-keymap.md#planmacapply
  */
 export function planMacApply(
   current: string | undefined,
@@ -105,8 +103,6 @@ function includedDevices(text: string): string | undefined {
 
 /**
  * 適用後に読み直したファイルが生成物と一致するか。テキストで比べる。
- *
- * @doc docs/specs/mac-keymap.md#planmacapply
  */
 export function verifyMacApply(observed: string | undefined, expected: string): boolean {
   return observed === expected;
@@ -117,8 +113,6 @@ export function verifyMacApply(observed: string | undefined, expected: string): 
  *
  * 解釈するのは KeySync が出す形だけで、コメントと閉じ括弧は見ない。`deflayermap` の中は
  * 1 行を 1 キーとし、外は 1 行を 1 設定とする。
- *
- * @doc docs/specs/mac-keymap.md#planmacapply
  */
 export function diffKanataText(before: string, after: string): readonly MacDiffEntry[] {
   const left = indexKanata(before);
@@ -144,8 +138,6 @@ export function diffKanataText(before: string, after: string): readonly MacDiffE
  * 所有するファイルに書かれている mod-tap の閾値（ms）。読めなければ `null`。
  *
  * 打鍵ログに「記録した時点で効いていた閾値」を残すのに使う（ADR 0046）。
- *
- * @doc docs/specs/mac-keymap.md#appliedtappingtermms
  */
 export function appliedTappingTermMs(text: string): number | null {
   const match = new RegExp(`^\\(defvar ${TAPPING_TERM_VARIABLE} ([0-9]+)\\)$`, "m").exec(text);
@@ -158,8 +150,6 @@ export function appliedTappingTermMs(text: string): number | null {
  * 選択中の profile の `devices` に、内蔵キーボード（vendor / product id を持たないキーボード）を
  * `ignore: true` にした項目があれば掴まない。Karabiner の Devices 画面で Modify events を切ると
  * この項目が書かれる（R-010 で確認）。形が読めなければ掴むとみなす。
- *
- * @doc docs/specs/mac-keymap.md#planmacapply
  */
 export function karabinerGrabsBuiltIn(config: unknown): boolean {
   return !ignoredDevices(config).some(
@@ -176,8 +166,6 @@ export function karabinerGrabsBuiltIn(config: unknown): boolean {
  *
  * 内蔵と同じく、選択中の profile で vendor / product id が一致する項目が `ignore: true` なら
  * 掴まない。掴んでいると kanata がそのキーボードを開けない（ADR 0052）。
- *
- * @doc docs/specs/mac-keymap.md#planmacapply
  */
 export function karabinerGrabsExternal(
   config: unknown,

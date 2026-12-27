@@ -22,7 +22,6 @@ export interface WorkspaceConflictToken {
 
 export class WorkspaceConflictError extends Error {}
 
-/** @doc docs/specs/workspace-cli.md#外部変更競合 */
 export async function writeTextIfUnchanged(
   store: Pick<WorkspaceFileStore, "writeText" | "stat">,
   path: string,

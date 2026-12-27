@@ -52,8 +52,6 @@ export interface WorkspaceOptions {
  *
  * 保存キューは workspace を採用するたびに作り直し、世代番号で古いキューの通知を捨てる。
  * ファイルの読み書き（再読込、VIL、書出、backup 復元）もここに置く。実機には触れない。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
   const [workspace, setWorkspace] = useState<WorkspaceModel | undefined>();

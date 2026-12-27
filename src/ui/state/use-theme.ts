@@ -20,8 +20,6 @@ export function applyInitialTheme(): ThemePreference {
 
 /**
  * テーマの選択（system / light / dark）。選択は localStorage へ保存し、system は OS 設定の変化へ追従する。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useTheme(initial: ThemePreference): {
   readonly preference: ThemePreference;

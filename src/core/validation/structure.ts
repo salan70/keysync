@@ -21,8 +21,6 @@ const KNOWN_VIL_VERSION = 1;
  * 形が壊れているものは**すべて error** にする。この層の異常は「座標の意味が変わる」か
  * 「値を読めない」のどちらかで、1 件単位の欠落として扱えるものが無いため（ADR 0010）。
  * 例外は raw 保持の escape hatch を踏んだことの通知で、これは information になる。
- *
- * @doc docs/specs/validation.md#validatestructure
  */
 export function validateStructure(document: VilDocument): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];

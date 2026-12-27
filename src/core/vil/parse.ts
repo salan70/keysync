@@ -25,8 +25,6 @@ export class VilParseError extends Error {}
  * 型を変えない（未知 field は解釈せず持ち回るのが ADR 0001 の前提のため）。
  *
  * 未知の top-level field と key 順は `raw` へ退避し、export で復元する。
- *
- * @doc docs/specs/vil-document.md#parsevil
  */
 export function parseVil(text: string): VilDocument {
   let parsed: unknown;

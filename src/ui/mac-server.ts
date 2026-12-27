@@ -25,7 +25,6 @@ export type Reached<T> = T | MacServerUnreachable;
 /** `fetch` の差し替え口。テストで偽物を渡す。 */
 export type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-/** @doc docs/specs/ui.md#mac-apply */
 export async function fetchMacStatus(
   fetcher: Fetch = fetch,
 ): Promise<Reached<MacStatusResponse | { readonly kind: "failed" | "rejected" }>> {

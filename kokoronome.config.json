@@ -1,0 +1,10 @@
+{
+  "include": {
+    "code": {
+      "paths": ["src"],
+      "extensions": [".ts", ".tsx"]
+    },
+    "docs": ["docs/specs"]
+  },
+  "exclude": { "code": ["**/*.test.ts"] }
+}

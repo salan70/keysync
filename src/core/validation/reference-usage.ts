@@ -1,7 +1,6 @@
 import { isAbsent, type VilDocument } from "../vil/types.ts";
 import { classifyKeycode } from "./keycode-vocabulary.ts";
 
-/** @doc docs/specs/validation.md#referenceusagesummary */
 export interface ReferenceUsageSummary {
   /** TD(index)を参照した回数。 */
   readonly tapDance: ReadonlyMap<number, number>;
@@ -14,8 +13,6 @@ export interface ReferenceUsageSummary {
  *
  * validationの可否判定とは分離し、UIのusages / unused表示だけに使う。wrapper内のkeycodeも
  * 見るが、未知・数値表記は意味を推測せず数えない。
- *
- * @doc docs/specs/validation.md#collectreferenceusage
  */
 export function collectReferenceUsage(document: VilDocument): ReferenceUsageSummary {
   const tapDance = new Map<number, number>();

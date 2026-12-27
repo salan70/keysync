@@ -33,8 +33,6 @@ export interface StaticResponse {
  * `root` の外を指す path（`..` や符号化した区切り）は 404 にする。`/` は `index.html`。
  * `index.html` は毎回取り直させ、hash 付きの asset は長く cache させる。
  * 起動し直した後の reload で新しい build が必ず見えるようにするためである。
- *
- * @doc docs/specs/local-server.md#servestatic
  */
 export async function serveStatic(root: string, urlPath: string): Promise<StaticResponse> {
   const notFound: StaticResponse = {

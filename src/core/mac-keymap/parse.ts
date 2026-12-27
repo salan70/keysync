@@ -34,7 +34,6 @@ const BUILT_IN_DEVICE_PATTERN = /^ {2}- \{ built_in: true \}$/;
 const NAMED_DEVICE_PATTERN = /^ {2}- \{ name: ("(?:\\.|[^"\\])*") \}$/;
 const ID_DEVICE_PATTERN = /^ {2}- \{ vendor_id: [0-9]+, product_id: [0-9]+ \}$/;
 
-/** @doc docs/specs/mac-keymap.md#parsemackeymapyaml */
 export function parseMacKeymapYaml(text: string): MacKeymapDocument {
   let layout: MacKeyboardLayout | undefined;
   let devices: MacDeviceIdentifier[] | undefined;

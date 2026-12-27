@@ -32,8 +32,6 @@ export interface DeviceReadContext {
  *
  * device handle は `WebHidConnection` に閉じ、ここでは接続の有無と読込結果だけを持つ。
  * 切断を検知したら読込結果ごと捨て、再接続後の full read からやり直させる。
- *
- * @doc docs/specs/ui.md#状態の持ち方
  */
 export function useDevice({ say, setProgress, onStale }: DeviceOptions) {
   const [connection, setConnection] = useState<WebHidConnection | undefined>();

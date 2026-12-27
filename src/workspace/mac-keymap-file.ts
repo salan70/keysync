@@ -28,8 +28,6 @@ export interface MacKeymapFile {
  * 新しい名前を先に見て、無ければ旧名を `layout` 宣言で解決する。新しい名前の中身が
  * ファイル名と違う配列を宣言していたら落とす。正規形が 2 つあると、どちらが正か
  * 分からないまま生成まで進んでしまう。
- *
- * @doc docs/specs/workspace-cli.md#readmackeymapfor
  */
 export async function readMacKeymapFor(
   store: Pick<WorkspaceFileStore, "readText">,
@@ -59,8 +57,6 @@ export async function readMacKeymapFor(
  * Web UI が編集中の内容と、ローカルサーバーがディスクから読んだ内容を突き合わせるために
  * 使う（ADR 0034）。ファイルのテキストではなく正規形を比べるので、手で書いたコメントや
  * 並び順の違いは同じ設定として扱う。
- *
- * @doc docs/specs/workspace-cli.md#mackeymapdigest
  */
 export async function macKeymapDigest(
   document: MacKeymapDocument,

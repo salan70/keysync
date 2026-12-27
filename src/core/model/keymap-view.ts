@@ -86,8 +86,6 @@ export function readKeycode(document: VilDocument, position: KeyPosition): strin
  *
  * 走査の起点は**definition 由来の物理配列**であって `.vil` の全マスではない。
  * `.vil` にあって definition に無い位置は捨てず `orphanPositions` へ集める。
- *
- * @doc docs/specs/semantic-model.md#buildkeymapview
  */
 export function buildKeymapView(document: VilDocument, definition: KeyboardDefinition): KeymapView {
   const physical = toPhysicalLayout(definition);

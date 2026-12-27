@@ -5,8 +5,6 @@ import { rotatePoint } from "../core/definition/parse.ts";
  *
  * `PhysicalKey`（Vial matrix 由来）と Mac 盤面（matrix を持たない）の両方が
  * 構造的部分型としてこの形を満たす。geometry は matrix の概念に依存しない。
- *
- * @doc docs/specs/ui.md#keymap-editor
  */
 export interface KeyShape {
   readonly x: number;
@@ -45,8 +43,6 @@ export interface KeyBox {
 
 /**
  * 回転後の四隅を含む盤面の外接矩形。
- *
- * @doc docs/specs/ui.md#keymap-editor
  */
 export function boardMetrics(keys: readonly KeyShape[]): BoardMetrics {
   if (keys.length === 0) return { minX: 0, minY: 0, width: 0, height: 0 };
@@ -73,8 +69,6 @@ export function boardMetrics(keys: readonly KeyShape[]): BoardMetrics {
  *
  * `transform-origin`は要素自身のbox基準で解決されるため、盤面座標の`rotationX/Y`から
  * キーの`x/y`を引いた相対値を返す。
- *
- * @doc docs/specs/ui.md#keymap-editor
  */
 export function keyBox(key: KeyShape, metrics: BoardMetrics, scale: BoardScale): KeyBox {
   return {
@@ -99,8 +93,6 @@ export interface UnitRange {
  *
  * `height`を渡すと幅と高さの両方に収める。どちらも未実測（0以下）のときは`max`を返し、
  * 実測後に縮む方向で確定させる。
- *
- * @doc docs/specs/ui.md#keymap-editor
  */
 export function fitUnit(
   metrics: BoardMetrics,

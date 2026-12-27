@@ -71,9 +71,7 @@ const LAYER_TAP_PATTERN = /^LT(\d+)\((.+)\)$/;
 const TAP_DANCE_PATTERN = /^TD\((\d+)\)$/;
 const MACRO_PATTERN = /^M\((\d+)\)$/;
 
-/** definition と実機申告の容量から正規化テーブルを作る。  *
- * @doc docs/specs/semantic-model.md#createkeycodetable
- */
+/** definition と実機申告の容量から正規化テーブルを作る。 */
 export function createKeycodeTable(
   definition: KeyboardDefinition,
   capacities: Capacities,

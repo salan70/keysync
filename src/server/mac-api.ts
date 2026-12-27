@@ -53,8 +53,6 @@ export type MacApiResponse = MacStatusResponse | MacPlanResponse | MacApplyRespo
  *
  * 呼び出しは 1 本ずつ直列に処理する。kanata の設定ファイルの書き換えと `keysync/generated/` の
  * 生成が並行すると、計画を組んだ入力と書き込む入力が食い違う。
- *
- * @doc docs/specs/local-server.md#createmacapi
  */
 export function createMacApi(
   deps: MacApiDeps,

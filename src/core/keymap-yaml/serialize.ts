@@ -60,8 +60,6 @@ function emitLayers(
  *
  * `# layer N` などの comment は読み手のための注記で、parse では捨てる。
  * 注記に意味を持たせると `keymap.yaml` が第 2 の状態になるため、往復の対象にしない。
- *
- * @doc docs/specs/keymap-yaml.md#serializekeymapyaml
  */
 export function serializeKeymapYaml(document: VilDocument, binding: DefinitionBinding): string {
   const opaque: OpaqueFields = {

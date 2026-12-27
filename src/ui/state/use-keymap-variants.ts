@@ -27,8 +27,6 @@ export interface KeymapVariantsView {
  *
  * 一覧は、有効になったとき・編集対象を変えたとき・操作のあとに取り直す。編集のたびには取り直さない。
  * 切り替えのあとは `adopt` でディスクから読み直す。
- *
- * @doc docs/specs/ui.md#キーマップの保持
  */
 export function useKeymapVariants({
   store,

@@ -242,8 +242,6 @@ export const LAYOUT_MISSING_POSITIONS: ReadonlyMap<
 
 /**
  * QMK 表記に対応する Karabiner の `key_code`。無ければ `undefined`。
- *
- * @doc docs/specs/mac-keymap.md#karabinerkeycode
  */
 export function karabinerKeyCode(keycode: string): string | undefined {
   return KARABINER_KEY_CODES.get(canonicalKeycode(keycode));
@@ -255,8 +253,6 @@ const QMK_KEYCODES_BY_POSITION: ReadonlyMap<string, string> = new Map(
 
 /**
  * 位置（Karabiner の `key_code`）が素通しで送る QMK 表記。`fn` のように対応が無ければ `undefined`。
- *
- * @doc docs/specs/mac-keymap.md#karabinerkeycode
  */
 export function passthroughKeycode(keyCode: string): string | undefined {
   return QMK_KEYCODES_BY_POSITION.get(keyCode);
@@ -273,8 +269,6 @@ export interface KarabinerKeyEvent {
  *
  * `KC_EXLM` のような shift 済み keycode は base の `key_code` に `left_shift` を付けて表す。
  * `!` 単体のキーは無いため（ADR 0043）。kanata の生成器はこれを output chord にする。
- *
- * @doc docs/specs/mac-keymap.md#karabinerkeycode
  */
 export function karabinerKeyEvent(keycode: string): KarabinerKeyEvent | undefined {
   const canonical = canonicalKeycode(keycode);
