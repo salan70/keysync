@@ -1,6 +1,6 @@
 # Web UI を board-desk の設計図で作り直す
 
-状態: 採用
+状態: 採用（画面構成は [ADR 0059](./0059-key-editor-ui.md) が置き換えた）
 
 2026-09-24に、uiux-numa の Experiment `cornix-workbench` で利用者が採用した `board-desk`（uiux-numa commit `d2900ee`）を、本体の UI 層を作り直す設計図として取り込んだ。
 要件は [Web UI 要件](../tasks/2026-09-24_ui-requirements.md)（W-01〜22、S-01〜07、T-01〜12、C-01〜15）である。

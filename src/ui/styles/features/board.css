@@ -1,64 +1,34 @@
-/* 盤面。Cornix LP の盤面と encoder の帯、Mac の盤面、keycode の種類ごとの面。 */
+/* 盤面と縮小図。面の色はレイヤーだけに使い、選んだキーは文字色で塗る。 */
 @layer features {
-  /* 盤面の台。大きさは机の grid が外から決め、盤面の倍率はこの要素の実測から導く。 */
+  .layer-1 {
+    --layer-bg: var(--color-layer-1);
+    --layer-fg: var(--color-on-layer);
+  }
+  .layer-2 {
+    --layer-bg: var(--color-layer-2);
+    --layer-fg: var(--color-on-layer);
+  }
+  .layer-3 {
+    --layer-bg: var(--color-layer-3);
+    --layer-fg: var(--color-on-layer);
+  }
+  .layer-4 {
+    --layer-bg: var(--color-layer-4);
+    --layer-fg: var(--color-on-layer);
+  }
+
+  /* 盤面の台。大きさは骨格の grid が外から決め、盤面の倍率はこの要素の実測から導く。 */
   .stage {
-    position: relative;
+    display: grid;
     min-width: 0;
     min-height: 0;
-    overflow: hidden;
-    border-radius: var(--radius-card);
-    background:
-      radial-gradient(
-          circle at var(--layout-stage-dot-size) var(--layout-stage-dot-size),
-          var(--color-stage-dot) var(--layout-stage-dot-size),
-          transparent 0
-        )
-        0 0 / var(--layout-stage-dot-gap) var(--layout-stage-dot-gap),
-      var(--color-surface-container);
-  }
-  .board-fit {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    grid-template-rows: auto auto;
-    align-content: safe center;
-    justify-items: center;
-    gap: var(--space-300);
-    padding: var(--space-300);
+    padding: var(--space-200) var(--space-400) var(--space-400);
     overflow: auto;
+    place-items: safe center;
   }
   .board {
     position: relative;
     flex: none;
-  }
-
-  /* keycode の種類。面の色だけを決め、選択や差分の表示は各部品が上書きする。 */
-  .kind-basic {
-    --key-bg: var(--color-key-basic);
-    --key-fg: var(--color-on-key-basic);
-  }
-  .kind-mod,
-  .kind-mod-tap {
-    --key-bg: var(--color-key-mod);
-    --key-fg: var(--color-on-key-mod);
-  }
-  .kind-layer,
-  .kind-layer-tap {
-    --key-bg: var(--color-key-layer);
-    --key-fg: var(--color-on-key-layer);
-  }
-  .kind-tapdance {
-    --key-bg: var(--color-key-tapdance);
-    --key-fg: var(--color-on-key-tapdance);
-  }
-  .kind-custom {
-    --key-bg: var(--color-key-custom);
-    --key-fg: var(--color-on-key-custom);
-  }
-  .kind-none,
-  .kind-passthrough {
-    --key-bg: transparent;
-    --key-fg: var(--color-on-surface-variant);
   }
 
   .key {
@@ -67,32 +37,47 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--border-width-thin);
     min-width: 0;
     padding: var(--space-50);
     overflow: hidden;
-    border: var(--border-width-thick) solid var(--color-key-edge);
+    border: var(--border-width-thin) solid var(--color-key-edge);
     border-radius: var(--radius-key);
-    background: var(--key-bg, var(--color-surface));
-    color: var(--key-fg, var(--color-on-surface));
-    box-shadow: inset 0 calc(var(--border-width-thick) * -1.5) 0 var(--color-key-shadow);
+    background: var(--layer-bg, var(--color-surface));
+    color: var(--layer-fg, var(--color-on-surface));
+    box-shadow: 0 var(--border-width-thick) 0 var(--color-key-shadow);
     line-height: var(--font-line-height-tight);
     text-align: center;
-    transition:
-      transform var(--duration-state) var(--easing-standard),
-      box-shadow var(--duration-state) var(--easing-standard);
   }
   .key:hover {
-    box-shadow: inset 0 calc(var(--border-width-thick) * -1.5) 0 var(--color-key-shadow-strong);
+    border-color: var(--color-on-surface);
   }
-  .key.kind-none {
-    border-style: dashed;
+  .key.is-empty,
+  .key.is-transparent,
+  .key.is-original {
+    background: none;
     box-shadow: none;
+    color: var(--color-on-surface-variant);
   }
-  .key.kind-passthrough {
+  .key.is-empty,
+  .key.is-transparent {
     border-style: dashed;
-    box-shadow: none;
+  }
+  .key.is-original .keycap-main,
+  .key.is-transparent .keycap-main {
     font-weight: var(--font-weight-regular);
+  }
+  .key.is-knob {
+    flex-direction: row;
+    gap: var(--space-50);
+    border-radius: var(--radius-pill);
+  }
+  .key.is-knob .keycap-main {
+    font-size: calc(var(--cap-sub-font, var(--font-size-2xs)) * var(--fit-scale, 1));
+  }
+  .key.is-knob .icon {
+    width: 1em;
+    height: 1em;
+    font-size: var(--cap-sub-font, var(--font-size-2xs));
   }
   .keycap-main {
     display: block;
@@ -102,7 +87,7 @@
     font-weight: var(--font-weight-bold);
     line-height: var(--font-line-height-tight);
     text-overflow: ellipsis;
-    white-space: pre-line;
+    white-space: nowrap;
   }
   .keycap-sub {
     display: block;
@@ -112,37 +97,25 @@
     line-height: var(--font-line-height-tight);
     text-overflow: ellipsis;
     white-space: nowrap;
-    opacity: 0.85;
   }
-  .kind-passthrough .keycap-main {
-    font-weight: var(--font-weight-regular);
-  }
-
-  /*
-   * 選択中。種類ごとの面（.kind-*）は変数だけを決めるので、ここで背景を直接上書きすれば種類に関係なく同じ見た目になる。
-   * 黄の塗りは白の面に 1.61:1 しかないため、面の外に太い二重の輪を必ず付ける。
-   */
-  .key.is-selected,
-  .slot.is-selected {
+  .key.is-selected {
     z-index: 2;
     border-color: var(--color-on-surface);
     border-style: solid;
-    background: var(--color-primary);
-    color: var(--color-on-primary);
+    background: var(--color-on-surface);
+    color: var(--color-surface);
     box-shadow:
       0 0 0 var(--ring-gap) var(--color-surface),
       0 0 0 var(--ring-width) var(--color-on-surface);
   }
   .key-diff {
     position: absolute;
-    top: var(--space-50);
-    right: var(--space-50);
+    top: var(--space-100);
+    right: var(--space-100);
     width: var(--size-dot);
     height: var(--size-dot);
-    border: var(--border-width-thick) solid var(--color-surface);
     border-radius: var(--radius-full);
     background: var(--color-diff-dot);
-    box-sizing: content-box;
   }
   .key-diag {
     position: absolute;
@@ -164,76 +137,26 @@
     background: var(--color-error);
   }
 
-  /* encoder の帯。物理キーとは混ぜず、盤面の下へ本数分を並べる。 */
-  .encoders {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-200);
-    justify-content: center;
+  .mini-board {
+    position: relative;
+    display: block;
   }
-  .encoder {
-    display: flex;
-    align-items: center;
-    gap: var(--space-150);
-    padding: var(--space-100) var(--space-150) var(--space-100) var(--space-300);
-    border-radius: var(--radius-pill);
+  .mini-board > i {
+    position: absolute;
+    border: var(--border-width-thin) solid var(--color-key-edge);
+    border-radius: var(--radius-xs);
     background: var(--color-surface);
   }
-  .encoder-name {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-150);
-    font-weight: var(--font-weight-bold);
-    white-space: nowrap;
+  .mini-board > .is-empty,
+  .mini-board > .is-transparent,
+  .mini-board > .is-original {
+    background: none;
   }
-  .encoder-dial {
-    width: var(--size-dial);
-    height: var(--size-dial);
-    border: var(--border-width-thick) solid var(--color-tertiary);
-    border-radius: var(--radius-full);
-    box-shadow: inset 0 0 0 var(--border-width-thin) var(--color-tertiary);
+  .mini-board > :is(.layer-1, .layer-2, .layer-3, .layer-4) {
+    background: var(--layer-bg);
   }
-  .slot {
-    position: relative;
-    display: grid;
-    min-width: var(--layout-encoder-slot-min);
-    max-width: var(--layout-encoder-slot-min);
-    min-height: var(--size-control-height-sm);
-    padding: 0 var(--space-200);
-    overflow: hidden;
-    border: var(--border-width-thick) solid var(--color-key-edge);
-    border-radius: var(--radius-sm);
-    background: var(--key-bg, var(--color-surface-container));
-    color: var(--key-fg, var(--color-on-surface));
-    text-align: start;
-  }
-  .slot.kind-none {
-    border-style: dashed;
-  }
-  /* 回転のアイコンと語を横に並べ、中央で揃える。文字だけを薄くし、アイコンは薄くしない。 */
-  .slot-dir {
-    display: inline-flex;
-    gap: var(--space-100);
-    align-items: center;
-    font-size: var(--font-size-xs);
-    white-space: nowrap;
-  }
-  .slot-dir-label {
-    opacity: 0.85;
-  }
-  .slot-value {
-    overflow: hidden;
-    font-weight: var(--font-weight-bold);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .slot .key-diff {
-    top: var(--space-100);
-    right: var(--space-100);
-  }
-  @media (max-width: 1100px) /* geometric: breakpoint */ {
-    .encoder {
-      padding-inline-start: var(--space-200);
-    }
+  .mini-board > .is-selected {
+    border-color: var(--color-on-surface);
+    background: var(--color-on-surface);
   }
 }

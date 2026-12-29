@@ -1,36 +1,250 @@
-import { useEffect, useRef } from "react";
-import {
-  APPLY_STEP_LABELS,
-  type ApplyDialogView,
-  type ApplyFatalView,
-} from "../apply-dialog-view.ts";
-import { SEVERITY_VIEW } from "../diagnostics.ts";
+import { useEffect, useRef, type ReactNode } from "react";
+import type { ApplyBodyView, ApplyDialogView, ApplyFatalView } from "../apply-dialog-view.ts";
 import { Button } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
 
 /**
- * 実機への Apply。backup → 差分確認 → 確認 → 書き込み → 結果の線形の modal。
+ * Cornix LP への「反映」。読み込みとバックアップは進むだけなので 1 枚で見せ、人が決めるのは確認の 1 回だけにする。
  *
  * 表示値は `buildApplyDialogView` が作り、この部品は受け取った値を描くだけにする。
- * 書き込みを始める前はキャンセルでき、始めた後は「中断」だけを出す。Esc は書き込み中は何もしない。
- * 完了は「実機に反映した」とだけ言い、電源を切った後に残るかは確かめていないと明示する。
+ * 書き込みを始める前はやめられ、始めた後は「中断」だけを出す。Esc は書き込み中は何もしない。
  */
 export function ApplyDialog({
   view,
-  onNext,
   onAcknowledge,
+  onRetry,
   onCancel,
   onWrite,
 }: {
   readonly view: ApplyDialogView;
-  readonly onNext: () => void;
   readonly onAcknowledge: (id: string, checked: boolean) => void;
+  readonly onRetry: () => void;
   readonly onCancel: () => void;
   readonly onWrite: () => void;
 }): React.JSX.Element {
+  const { body } = view;
+  const writing = body.kind === "writing";
+  return (
+    <ReflectDialog
+      title={titleOf(view)}
+      phase={body.kind}
+      onCancel={writing ? undefined : onCancel}
+      footer={
+        <>
+          {body.kind === "completed" || body.kind === "aborted" ? (
+            <Button onClick={onCancel}>閉じる</Button>
+          ) : writing ? (
+            <Button appearance="danger" onClick={onCancel}>
+              中断
+            </Button>
+          ) : (
+            <Button appearance="quiet" onClick={onCancel}>
+              {body.kind === "review" && view.changedCount === 0 ? "閉じる" : "やめる"}
+            </Button>
+          )}
+          {body.kind === "preparing" && body.failure !== undefined ? (
+            <Button onClick={onRetry}>もう一度</Button>
+          ) : null}
+          {body.kind === "review" && view.changedCount > 0 ? (
+            <Button disabled={!view.canWrite} data-write onClick={onWrite}>
+              反映する
+            </Button>
+          ) : null}
+        </>
+      }
+    >
+      <Body body={body} onAcknowledge={onAcknowledge} />
+    </ReflectDialog>
+  );
+}
+
+function titleOf({ body, changedCount }: ApplyDialogView): string {
+  switch (body.kind) {
+    case "preparing":
+      if (body.failure !== undefined) return "反映できない";
+      return body.step === "reading" ? "Cornix LP を読み込んでいる" : "いまの設定を控えている";
+    case "review":
+      return changedCount === 0 ? "Cornix LP は最新" : `${changedCount} 件を Cornix LP に反映する`;
+    case "writing":
+      return `反映している（${body.verifiedCount} / ${body.operationCount} 件）`;
+    case "completed":
+      return `${body.verifiedCount} 件を反映した`;
+    case "aborted":
+      return "途中で止まった";
+  }
+}
+
+function Body({
+  body,
+  onAcknowledge,
+}: {
+  readonly body: ApplyBodyView;
+  readonly onAcknowledge: (id: string, checked: boolean) => void;
+}): React.JSX.Element {
+  switch (body.kind) {
+    case "preparing":
+      return body.failure === undefined ? (
+        <progress
+          aria-label="読み込みの進み具合"
+          max={body.progress?.total}
+          value={body.progress?.total === undefined ? undefined : body.progress.count}
+        />
+      ) : (
+        <p className="bad" role="alert">
+          {body.failure}
+        </p>
+      );
+    case "review":
+      return (
+        <>
+          {body.fatal.length === 0 ? null : <FatalList fatal={body.fatal} />}
+          {body.rows.length === 0 ? null : (
+            <ul className="changes" aria-label="変更">
+              {body.rows.map((row) => (
+                <ChangeRow
+                  key={row.key}
+                  subject={row.subject}
+                  before={row.beforeText}
+                  beforeRaw={row.beforeRaw}
+                  after={row.afterText}
+                  afterRaw={row.afterRaw}
+                  label={row.changeLabel}
+                />
+              ))}
+            </ul>
+          )}
+          {body.notationOnlyCount === 0 ? null : (
+            <p className="hint">
+              ほかに、動きの変わらない書き方だけの差が {body.notationOnlyCount} 件ある。
+            </p>
+          )}
+          {body.warnings.map((warning) => (
+            <label key={warning.id} className="ack">
+              <input
+                type="checkbox"
+                checked={warning.acknowledged}
+                onChange={(event) => onAcknowledge(warning.id, event.target.checked)}
+              />
+              <span>
+                <strong>確認した: </strong>
+                {warning.message}
+                <small>{warning.subject}</small>
+              </span>
+            </label>
+          ))}
+          {body.rows.length === 0 && body.notationOnlyCount === 0 ? (
+            <p>反映する変更はない。</p>
+          ) : (
+            <p className="hint">
+              反映前の設定は keysync/backups/ に控える。終わるまで接続を外さない。
+            </p>
+          )}
+        </>
+      );
+    case "writing":
+      return (
+        <div role="status" aria-live="polite">
+          <progress max={Math.max(1, body.roundTripTotal)} value={body.roundTrips} />
+          <p className="hint">{body.current} を書き込み、読み直して確かめている。</p>
+        </div>
+      );
+    case "completed":
+      return (
+        <>
+          <p className="ok">
+            <Icon name="check" /> 書き込んだ値を読み直し、一致を確かめた。
+          </p>
+          <p className="hint">電源を切ったあとも残るかは、まだ確かめていない。</p>
+          {body.failure === undefined ? null : (
+            <p className="bad" role="alert">
+              反映後の読み直しに失敗した。接続し直してから、もう一度「反映」を押して確かめる。
+              {body.failure}
+            </p>
+          )}
+        </>
+      );
+    case "aborted":
+      return (
+        <>
+          <p className="bad" role="alert">
+            {body.reason}。{body.verifiedCount} 件までは反映した。
+          </p>
+          <p>接続を確かめ、もう一度「反映」を押す。読み直してから、残りの変更だけを出す。</p>
+        </>
+      );
+  }
+}
+
+/** 変更 1 件。Mac の確認でも使う。 */
+export function ChangeRow({
+  subject,
+  before,
+  beforeRaw,
+  after,
+  afterRaw,
+  label,
+}: {
+  readonly subject: string;
+  readonly before?: string | undefined;
+  readonly beforeRaw?: string | undefined;
+  readonly after: string;
+  readonly afterRaw?: string | undefined;
+  readonly label: string;
+}): React.JSX.Element {
+  return (
+    <li>
+      <span className="change-subject">
+        {subject}
+        <span className="visually-hidden">（{label}）</span>
+      </span>
+      {before === undefined ? null : (
+        <>
+          <s title={beforeRaw}>{before}</s>
+          <span aria-hidden="true">→</span>
+        </>
+      )}
+      <strong title={afterRaw}>{after}</strong>
+    </li>
+  );
+}
+
+function FatalList({ fatal }: { readonly fatal: readonly ApplyFatalView[] }): React.JSX.Element {
+  return (
+    <div className="fatal-list" role="alert">
+      <strong>
+        <Icon name="error" /> 先に直すところがある
+      </strong>
+      <ul>
+        {fatal.map((diagnostic) => (
+          <li key={diagnostic.id} title={diagnostic.code}>
+            {diagnostic.message}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** 「反映」の modal の枠。Cornix と Mac で同じ見た目と focus の動きにする。 */
+export function ReflectDialog({
+  title,
+  phase,
+  busy = false,
+  onCancel,
+  footer,
+  children,
+}: {
+  readonly title: string;
+  /** 段階の名前。変わるたびに見出しへ focus を移す。 */
+  readonly phase: string;
+  readonly busy?: boolean;
+  /** Esc で閉じる操作。閉じられない段階では `undefined`。 */
+  readonly onCancel: (() => void) | undefined;
+  readonly footer: ReactNode;
+  readonly children: ReactNode;
+}): React.JSX.Element {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const { stepIndex: index, writing, finished, body } = view;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -43,258 +257,27 @@ export function ApplyDialog({
 
   useEffect(() => {
     headingRef.current?.focus();
-  }, [index]);
+  }, [phase]);
 
   return (
     <dialog
       ref={dialogRef}
       className="apply"
-      data-apply-dialog
-      data-step={index}
-      aria-labelledby="apply-title"
+      data-reflect-dialog
+      data-phase={phase}
+      aria-labelledby="reflect-title"
       onCancel={(event) => {
         event.preventDefault();
-        if (!writing) onCancel();
+        onCancel?.();
       }}
     >
-      <header className="apply-head">
-        <h2 id="apply-title" ref={headingRef} tabIndex={-1}>
-          実機へ Apply
-        </h2>
-        <ol className="apply-steps" aria-label="Apply の段階">
-          {APPLY_STEP_LABELS.map((label, stepIndex) => (
-            <li
-              key={label}
-              className={stepIndex < index ? "is-done" : stepIndex === index ? "is-current" : ""}
-              aria-current={stepIndex === index ? "step" : undefined}
-            >
-              <span className="step-no">
-                {stepIndex < index ? (
-                  <>
-                    <Icon name="check" />
-                    {/* アイコンは読み上げから外すので、完了した段の番号は文字で添える。 */}
-                    <span className="visually-hidden">{stepIndex + 1}（完了）</span>
-                  </>
-                ) : (
-                  stepIndex + 1
-                )}
-              </span>
-              {label}
-            </li>
-          ))}
-        </ol>
-      </header>
-
-      <div className="apply-body">
-        {view.backup === undefined ? null : (
-          <p className="backup-row">
-            <strong>
-              <Icon name="check" />
-            </strong>
-            <span>
-              Apply 前の全 read（往復 {view.backup.roundTrips} 回）を <code>keysync/backups/</code>{" "}
-              と <code>{view.backup.latestPath}</code> に保存した
-            </span>
-          </p>
-        )}
-
-        {body.kind === "backup" ? (
-          <section role="status" aria-live="polite">
-            <h3 className="section-title">実機の現在の状態を backup する</h3>
-            {body.error === undefined ? (
-              <p>この接続で読み込んだ実機の状態を keysync/backups/ に保存している…</p>
-            ) : (
-              <p className="bad">backup を保存できなかったため、書き込みへ進まない: {body.error}</p>
-            )}
-          </section>
-        ) : null}
-
-        {body.kind === "diff" ? (
-          <section>
-            <h3 className="section-title">書き込む差分 {body.changedCount} 件</h3>
-            <p className="hint">
-              書き込むのは差分だけ。1 件ごとに書き、同じ entry を読み直して確かめる。
-            </p>
-            <table className="diff-table">
-              <thead>
-                <tr>
-                  <th>種類</th>
-                  <th>対象</th>
-                  <th>現在（実機）</th>
-                  <th>移行後</th>
-                </tr>
-              </thead>
-              <tbody>
-                {body.rows.map((row) => (
-                  <tr key={row.key}>
-                    <td>
-                      <span className={row.changeClassName}>{row.changeLabel}</span>
-                    </td>
-                    <td>{row.subject}</td>
-                    <td>
-                      {row.beforeText}
-                      <code>{row.beforeRaw}</code>
-                    </td>
-                    <td>
-                      <strong>{row.afterText}</strong>
-                      <code>{row.afterRaw}</code>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {body.notationOnlyCount === 0 ? null : (
-              <p className="hint">
-                挙動が変わらない表記の差が {body.notationOnlyCount} 件ある。書き込み対象には含める。
-              </p>
-            )}
-            <FatalList fatal={body.fatal} />
-          </section>
-        ) : null}
-
-        {body.kind === "confirm" ? (
-          <section>
-            <h3 className="section-title">書き込む前の確認</h3>
-            {body.warnings.length === 0 ? (
-              <p>承認が要る警告は無い。</p>
-            ) : (
-              <>
-                <p>
-                  警告 {body.warnings.length}{" "}
-                  件を確かめる。内容を理解した警告だけ承認する。承認は問題の解決ではなく、根拠の値が変わると外れる。
-                </p>
-                {body.warnings.map((warning) => (
-                  <label key={warning.id} className="ack">
-                    <input
-                      type="checkbox"
-                      checked={warning.acknowledged}
-                      onChange={(event) => onAcknowledge(warning.id, event.target.checked)}
-                    />
-                    <span>
-                      <Icon name={SEVERITY_VIEW.warning.icon} /> {SEVERITY_VIEW.warning.label}:{" "}
-                      {warning.message}
-                      <br />
-                      <code>{warning.code}</code> · {warning.subject}
-                    </span>
-                  </label>
-                ))}
-              </>
-            )}
-            <FatalList fatal={body.fatal} />
-            <p className="hint">書き込み中は実機を切断しない。</p>
-          </section>
-        ) : null}
-
-        {body.kind === "writing" ? (
-          <section role="status" aria-live="polite">
-            <h3 className="section-title">
-              書き込みと確認 {body.verifiedCount} / {body.operationCount} 件
-            </h3>
-            <p>
-              往復 {body.roundTrips} / {body.roundTripTotal} 回。残り時間は推定しない。
-            </p>
-            <progress max={Math.max(1, body.roundTripTotal)} value={body.roundTrips} />
-            <ul className="write-rows">
-              {body.rows.map((row) => (
-                <li
-                  key={row.key}
-                  className={
-                    row.status === "done" ? "is-done" : row.status === "active" ? "is-active" : ""
-                  }
-                >
-                  <span>
-                    {row.status === "done" ? (
-                      <>
-                        <Icon name="check" /> 書き込み → 読み直しが一致
-                      </>
-                    ) : row.status === "active" ? (
-                      <>
-                        <Icon name="saving" /> 書き込んだ値を読み直している
-                      </>
-                    ) : (
-                      "待機"
-                    )}
-                  </span>
-                  <span>
-                    {row.target} {row.description}
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="hint">中断すると、途中までの状態は持ち越さずに全 read からやり直す。</p>
-          </section>
-        ) : null}
-
-        {body.kind === "completed" ? (
-          <section>
-            <h3 className="section-title ok">
-              <Icon name="check" /> {body.verifiedCount} 件を実機に反映した
-            </h3>
-            <p>
-              1 件ごとに書き込んだ値を読み直し、一致を確かめた。続けて実機を全 read
-              し直し、差分を取り直す。
-            </p>
-            <p className="hint">
-              確かめたのは実機に反映されたことまでで、電源を切っても残るかは確認していない。確かめるには、電源を入れ直してから実機を読み込む。
-            </p>
-          </section>
-        ) : null}
-
-        {body.kind === "aborted" ? (
-          <section>
-            <h3 className="section-title bad">
-              ! 中断した（{body.verifiedCount} 件まで確認済み）: {body.reason}
-            </h3>
-            <p>
-              途中の状態は持ち越さない。再接続し、「実機と適用」から実機を読み込み直して差分を確かめてから、Apply
-              をやり直す。
-            </p>
-          </section>
-        ) : null}
+      <h2 id="reflect-title" ref={headingRef} tabIndex={-1}>
+        {title}
+      </h2>
+      <div className="apply-body" aria-busy={busy}>
+        {children}
       </div>
-
-      <footer className="apply-foot">
-        {index < 3 ? (
-          <Button appearance="quiet" onClick={onCancel}>
-            キャンセル
-          </Button>
-        ) : null}
-        <span className="spacer" />
-        {index === 1 ? <Button onClick={onNext}>確認へ進む</Button> : null}
-        {index === 2 ? (
-          <Button disabled={!view.canWrite} onClick={onWrite}>
-            {view.changedCount} 件を実機へ書き込む
-          </Button>
-        ) : null}
-        {writing ? (
-          <Button appearance="danger" onClick={onCancel}>
-            中断
-          </Button>
-        ) : null}
-        {finished && !writing ? <Button onClick={onCancel}>閉じる</Button> : null}
-      </footer>
+      <footer className="apply-foot">{footer}</footer>
     </dialog>
-  );
-}
-
-function FatalList({
-  fatal,
-}: {
-  readonly fatal: readonly ApplyFatalView[];
-}): React.JSX.Element | null {
-  if (fatal.length === 0) return null;
-  return (
-    <div className="fatal-list" role="alert">
-      <strong>
-        <Icon name="error" /> error があるため書き込めない
-      </strong>
-      <ul>
-        {fatal.map((diagnostic) => (
-          <li key={diagnostic.id}>
-            <code>{diagnostic.code}</code> {diagnostic.message}
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

@@ -19,14 +19,14 @@ const table = createKeycodeTable(definition, {
   comboCount: 32,
 });
 
-test("basic keycodes use Vial-style keycap labels", () => {
+test("基本のキーは、⇧ なしで打ったときの文字だけを出す", () => {
   assert.equal(basicLabel("KC_KP_7"), "7");
   assert.equal(basicLabel("KC_KP_SLASH"), "/");
   assert.equal(basicLabel("KC_TILD"), "~");
-  assert.equal(basicLabel("KC_1"), "!\n1");
-  assert.equal(basicLabel("KC_GRAVE"), "~\n`");
-  assert.equal(basicLabel("KC_COMMA"), "<\n,");
-  assert.equal(basicLabel("KC_INT3"), "JYEN");
+  assert.equal(basicLabel("KC_1"), "1");
+  assert.equal(basicLabel("KC_GRAVE"), "`");
+  assert.equal(basicLabel("KC_COMMA"), ",");
+  assert.equal(basicLabel("KC_INT3"), "¥");
   assert.equal(basicLabel("KC_A"), "A");
 });
 
@@ -54,7 +54,7 @@ test("純粋なShift wrapperは入力結果だけを表示する", () => {
 test("複合Shiftはmodifierを残し、hold文言だけを表示しない", () => {
   const labels = { layers: new Map<number, string>(), keycodes: new Map<string, string>() };
   assert.deepEqual(keycodeDisplay("SGUI(KC_2)", labels, table), {
-    primary: "@\n2",
+    primary: "2",
     role: "⇧⌘",
   });
   assert.deepEqual(keycodeDisplay("LSFT_T(KC_SPACE)", labels, table), {
@@ -68,7 +68,7 @@ test("複合Shiftはmodifierを残し、hold文言だけを表示しない", () 
 test("table無しでもbasicとmod-tapを表示できる", () => {
   const labels = { layers: new Map<number, string>(), keycodes: new Map<string, string>() };
   assert.equal(keycodeDisplay("KC_A", labels).primary, "A");
-  assert.deepEqual(keycodeDisplay("LCTL_T(KC_ESC)", labels), { primary: "ESC", role: "⌃" });
+  assert.deepEqual(keycodeDisplay("LCTL_T(KC_ESC)", labels), { primary: "Esc", role: "⌃" });
   assert.equal(keycodeDisplay("USER00", labels).primary, "USER00");
 });
 

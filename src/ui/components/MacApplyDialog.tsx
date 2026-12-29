@@ -1,206 +1,180 @@
-import { useEffect, useRef } from "react";
 import type { MacKeyboardLayout, MacKeymapDocument } from "../../core/mac-keymap/types.ts";
+import { readSlots } from "../../core/model/key-slots.ts";
 import type { MacDiffEntryView, MacPlanned } from "../../server/protocol.ts";
+import type { WorkspaceLabels } from "../../workspace/labels.ts";
+import { describeSlots } from "../board-cells.ts";
 import { LAYOUT_LABEL } from "../mac-apply-gate.ts";
 import { macKeycapLabel } from "../mac-keycap-labels.ts";
 import type { MacApplyOutcome, MacApplyStopped, MacApplyView } from "../state/use-mac-apply.ts";
+import { ChangeRow, ReflectDialog } from "./ApplyDialog.tsx";
 import { Button } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
 
-const CHANGE_VIEW: Readonly<
-  Record<MacDiffEntryView["change"], { readonly label: string; readonly className: string }>
-> = {
-  added: { label: "追加", className: "tag tag-add" },
-  changed: { label: "変更", className: "tag tag-change" },
-  removed: { label: "削除", className: "tag tag-remove" },
+type OpenView = Exclude<MacApplyView, { phase: "closed" }>;
+
+const CHANGE_LABEL: Readonly<Record<MacDiffEntryView["change"], string>> = {
+  added: "追加",
+  changed: "変更",
+  removed: "削除",
 };
 
 /**
- * kanata への適用。差分確認 → 適用 → 結果の modal。
+ * Mac への「反映」。差分の確認 → 反映 → 結果の modal。
  *
- * 書き込みと kanata の読み直しはローカルサーバーが行う（ADR 0034・0049）。適用中は閉じられない。
+ * 書き込みと kanata の読み直しはローカルサーバーが行う（ADR 0034・0049）。反映中は閉じられない。
  */
 export function MacApplyDialog({
   view,
   layout,
   document,
+  labels,
   onApply,
   onReload,
   onClose,
 }: {
-  readonly view: Exclude<MacApplyView, { phase: "closed" }>;
+  readonly view: OpenView;
   readonly layout: MacKeyboardLayout;
   readonly document: MacKeymapDocument | undefined;
+  readonly labels: WorkspaceLabels;
   readonly onApply: () => void;
   readonly onReload: () => void;
   readonly onClose: () => void;
 }): React.JSX.Element {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
   const busy = view.phase === "planning" || view.phase === "applying";
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (dialog === null) return;
-    if (!dialog.open) dialog.showModal();
-    return () => {
-      if (dialog.open) dialog.close();
-    };
-  }, []);
-
-  useEffect(() => {
-    headingRef.current?.focus();
-  }, [view.phase]);
-
   const upToDate = view.phase === "review" && view.plan.entries.length === 0;
-
   return (
-    <dialog
-      ref={dialogRef}
-      className="apply"
-      data-mac-apply-dialog
-      data-phase={view.phase}
-      aria-labelledby="mac-apply-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        if (!busy) onClose();
-      }}
+    <ReflectDialog
+      title={titleOf(view, `Mac ${LAYOUT_LABEL[layout]}`)}
+      phase={view.phase}
+      busy={busy}
+      onCancel={busy ? undefined : onClose}
+      footer={
+        <>
+          {view.phase === "review" && !upToDate ? (
+            <>
+              <Button appearance="quiet" onClick={onClose}>
+                やめる
+              </Button>
+              <Button data-write onClick={onApply}>
+                反映する
+              </Button>
+            </>
+          ) : busy ? null : (
+            <Button onClick={onClose}>閉じる</Button>
+          )}
+        </>
+      }
     >
-      <header className="apply-head">
-        <h2 id="mac-apply-title" ref={headingRef} tabIndex={-1}>
-          kanata へ適用（Mac {LAYOUT_LABEL[layout]}）
-        </h2>
-      </header>
-
-      <div className="apply-body" aria-busy={busy}>
-        {view.phase === "planning" ? (
-          <section role="status" aria-live="polite">
-            <p>差分を計算している…</p>
-          </section>
-        ) : null}
-
-        {view.phase === "stopped" ? <Stopped reason={view.reason} onReload={onReload} /> : null}
-
-        {view.phase === "review" || view.phase === "applying" ? (
-          <Review
-            plan={view.plan}
-            layout={layout}
-            document={document}
-            changed={view.phase === "review" && view.changed}
-            upToDate={upToDate}
-          />
-        ) : null}
-
-        {view.phase === "applying" ? (
-          <p role="status" aria-live="polite">
-            適用している…
-          </p>
-        ) : null}
-
-        {view.phase === "result" ? <Result outcome={view.outcome} onReload={onReload} /> : null}
-      </div>
-
-      <footer className="apply-foot">
-        {view.phase === "review" || view.phase === "stopped" ? (
-          <Button appearance="quiet" onClick={onClose}>
-            キャンセル
-          </Button>
-        ) : null}
-        <span className="spacer" />
-        {view.phase === "review" ? (
-          <Button disabled={upToDate} onClick={onApply}>
-            適用
-          </Button>
-        ) : null}
-        {view.phase === "result" ? <Button onClick={onClose}>閉じる</Button> : null}
-      </footer>
-    </dialog>
+      {busy ? <progress aria-label="進み具合" /> : null}
+      {view.phase === "stopped" ? <Stopped reason={view.reason} onReload={onReload} /> : null}
+      {view.phase === "review" ? (
+        <Review
+          plan={view.plan}
+          layout={layout}
+          document={document}
+          labels={labels}
+          changed={view.changed}
+        />
+      ) : null}
+      {view.phase === "result" ? <Result outcome={view.outcome} onReload={onReload} /> : null}
+    </ReflectDialog>
   );
+}
+
+function titleOf(view: OpenView, name: string): string {
+  switch (view.phase) {
+    case "planning":
+      return "変更を調べている";
+    case "stopped":
+      return "反映できない";
+    case "review":
+      return view.plan.entries.length === 0
+        ? `${name} は最新`
+        : `${view.plan.entries.length} 件を ${name} に反映する`;
+    case "applying":
+      return "反映している";
+    case "result":
+      if (view.outcome.kind === "applied") return "反映した";
+      return view.outcome.kind === "reload-failed" || view.outcome.kind === "verify-failed"
+        ? "途中で止まった"
+        : "反映できなかった";
+  }
 }
 
 function Review({
   plan,
   layout,
   document,
+  labels,
   changed,
-  upToDate,
 }: {
   readonly plan: MacPlanned;
   readonly layout: MacKeyboardLayout;
   readonly document: MacKeymapDocument | undefined;
+  readonly labels: WorkspaceLabels;
   readonly changed: boolean;
-  readonly upToDate: boolean;
 }): React.JSX.Element {
   const notes = plan.diagnostics.filter((diagnostic) => diagnostic.severity !== "error");
   return (
-    <section>
+    <>
       {changed ? (
         <p className="bad" role="alert">
-          計画を組んだ後に内容が変わった。新しい差分を確かめてから適用する。
+          確認している間に内容が変わった。新しい変更を確かめてから反映する。
         </p>
       ) : null}
-      <p className="hint">
-        <code>{plan.source}</code> → <code>{plan.config}</code>
-      </p>
       {plan.running ? null : (
         <p className="bad">
-          kanata が常駐していない。適用しても、kanata を起動するまで効かない。ターミナルで just mac
+          kanata が動いていない。反映しても、kanata を起動するまで効かない。ターミナルで just mac
           service install を実行して登録する。
         </p>
       )}
-      {upToDate ? (
-        <p className="ok">
-          <Icon name="check" /> このマシンは最新。適用する差分は無い。
-        </p>
+      {plan.entries.length === 0 ? (
+        <p>反映する変更はない。</p>
       ) : (
         <>
-          <h3 className="section-title">適用する差分 {plan.entries.length} 件</h3>
-          {plan.entries.length === 0 ? null : (
-            <table className="diff-table">
-              <thead>
-                <tr>
-                  <th scope="col">layer</th>
-                  <th scope="col">キー</th>
-                  <th scope="col">割り当て</th>
-                  <th scope="col">変化</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.entries.map((entry) => (
-                  <tr key={`${entry.layer} ${entry.keyCode}`}>
-                    <td>{entry.layer ?? "—"}</td>
-                    <td>
-                      {entry.layer === null ? entry.keyCode : macKeycapLabel(entry.keyCode, layout)}
-                    </td>
-                    <td>
-                      <code>
-                        {entry.change === "removed" || entry.layer === null
-                          ? "—"
-                          : (document?.layers.get(entry.layer)?.get(entry.keyCode) ?? "—")}
-                      </code>
-                    </td>
-                    <td>
-                      <span className={CHANGE_VIEW[entry.change].className}>
-                        {CHANGE_VIEW[entry.change].label}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {notes.length === 0 ? null : (
-            <ul className="hint">
-              {notes.map((diagnostic) => (
-                <li key={diagnostic.id}>{diagnostic.message}</li>
-              ))}
-            </ul>
-          )}
-          <p className="hint">適用の前に現在の kanata の設定を keysync/backups/ へ退避する。</p>
+          <ul className="changes" aria-label="変更">
+            {plan.entries.map((entry) => (
+              <ChangeRow
+                key={`${entry.layer} ${entry.keyCode}`}
+                subject={
+                  entry.layer === null
+                    ? entry.keyCode
+                    : `レイヤー ${entry.layer}、${macKeycapLabel(entry.keyCode, layout)}`
+                }
+                after={assignmentText(entry, document, labels)}
+                afterRaw={
+                  entry.layer === null
+                    ? undefined
+                    : document?.layers.get(entry.layer)?.get(entry.keyCode)
+                }
+                label={CHANGE_LABEL[entry.change]}
+              />
+            ))}
+          </ul>
+          <p className="hint">反映前の設定は keysync/backups/ に控える。</p>
         </>
       )}
-    </section>
+      {notes.length === 0 ? null : (
+        <ul className="hint">
+          {notes.map((diagnostic) => (
+            <li key={diagnostic.id}>{diagnostic.message}</li>
+          ))}
+        </ul>
+      )}
+    </>
   );
+}
+
+function assignmentText(
+  entry: MacDiffEntryView,
+  document: MacKeymapDocument | undefined,
+  labels: WorkspaceLabels,
+): string {
+  if (entry.layer === null) return CHANGE_LABEL[entry.change];
+  const keycode = document?.layers.get(entry.layer)?.get(entry.keyCode);
+  if (entry.change !== "removed" && keycode !== undefined)
+    return describeSlots(readSlots(keycode), labels);
+  return entry.layer === 0 ? "刻印どおり" : "なし";
 }
 
 function Stopped({
@@ -212,9 +186,7 @@ function Stopped({
 }): React.JSX.Element {
   return (
     <section role="alert">
-      <h3 className="section-title bad">
-        <Icon name="error" /> 適用できない（kanata の設定には触れていない）
-      </h3>
+      <p>kanata の設定には触れていない。</p>
       <StoppedDetail reason={reason} onReload={onReload} />
     </section>
   );
@@ -235,7 +207,7 @@ function StoppedDetail({
             ? "この Mac の配列を検出できない。"
             : `この Mac は ${LAYOUT_LABEL[reason.machine]}。`}
           {LAYOUT_LABEL[reason.requested]} の設定は {LAYOUT_LABEL[reason.requested]} の Mac
-          で適用する。
+          で反映する。
         </p>
       );
     case "missing":
@@ -252,7 +224,7 @@ function StoppedDetail({
             で開いているフォルダと、サーバーが読むリポジトリが別の場所の可能性がある。
           </p>
           <Button size="small" appearance="secondary" onClick={onReload}>
-            再読込
+            読み直す
           </Button>
         </>
       );
@@ -297,22 +269,19 @@ function Result({
     case "applied":
       return (
         <section role="status" aria-live="polite">
-          <h3 className="section-title ok">
-            <Icon name="check" /> 適用した
-          </h3>
-          {outcome.backup === null ? null : (
-            <p className="backup-row">
-              <span>
-                適用前の設定を <code>{outcome.backup}</code> に退避した
-              </span>
-            </p>
-          )}
           {outcome.reloaded ? (
-            <p>kanata が新しい設定を読み直した。</p>
+            <p className="ok">
+              <Icon name="check" /> kanata が新しい設定を読み直した。
+            </p>
           ) : (
             <p className="bad">
               kanata が常駐していないので、まだ効いていない。ターミナルで just mac service install
               を実行して登録する。
+            </p>
+          )}
+          {outcome.backup === null ? null : (
+            <p className="hint">
+              反映前の設定は <code>{outcome.backup}</code> に控えた。
             </p>
           )}
         </section>
@@ -340,13 +309,10 @@ function Result({
     default:
       return (
         <section role="alert">
-          <h3 className="section-title bad">
-            <Icon name="error" /> 適用できなかった
-          </h3>
           <StoppedDetail reason={outcome} onReload={onReload} />
           {outcome.kind === "failed" ? (
             <p className="hint">
-              書き込みの途中で失敗した場合も、適用前の設定は keysync/backups/ に退避してある。
+              書き込みの途中で失敗した場合も、反映前の設定は keysync/backups/ に控えてある。
             </p>
           ) : null}
         </section>
@@ -358,10 +324,10 @@ function Restore({ backup }: { readonly backup: string | null }): React.JSX.Elem
   return (
     <p className="hint">
       {backup === null ? (
-        "適用前の設定は無かった。"
+        "反映前の設定は無かった。"
       ) : (
         <>
-          元に戻すには <code>{backup}</code> を kanata の設定ファイルへコピーし、もう一度適用する。
+          元に戻すには <code>{backup}</code> を kanata の設定ファイルへコピーし、もう一度反映する。
         </>
       )}
     </p>

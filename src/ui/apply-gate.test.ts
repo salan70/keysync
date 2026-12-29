@@ -7,12 +7,7 @@ import { diffDocuments, type DiffEntry } from "../core/diff/diff.ts";
 import { setKeyAssignment } from "../core/model/edit.ts";
 import { observeCapacities } from "../core/model/keymap-view.ts";
 import { parseVil } from "../core/vil/parse.ts";
-import {
-  applyBlockedReason,
-  applyRoundTripTotal,
-  buildApplyGate,
-  toWriteTarget,
-} from "./apply-gate.ts";
+import { applyRoundTripTotal, buildApplyGate, toWriteTarget } from "./apply-gate.ts";
 
 const FIXTURES = join(import.meta.dirname, "../../fixtures/cornix-lp");
 const current = parseVil(readFileSync(join(FIXTURES, "baseline.vil"), "utf8"));
@@ -125,25 +120,6 @@ test("write未対応の差分はapply/unsupported-changeとして数える", () 
     (diagnostic) => diagnostic.code === "apply/unsupported-change",
   );
   strictEqual(unsupported?.details.count, 1);
-});
-
-test("Applyを開始できない理由を前提条件の順に1つだけ返す", () => {
-  const ready = { cornixReady: true, connected: true, read: true, changedCount: 2, fatalCount: 0 };
-  strictEqual(applyBlockedReason(ready), undefined);
-  strictEqual(
-    applyBlockedReason({ ...ready, cornixReady: false, connected: false }),
-    "keymap.yaml を読み込めていない",
-  );
-  strictEqual(
-    applyBlockedReason({ ...ready, connected: false, read: false }),
-    "実機に接続していない",
-  );
-  strictEqual(applyBlockedReason({ ...ready, read: false }), "この接続で実機を読み込んでいない");
-  strictEqual(applyBlockedReason({ ...ready, changedCount: 0 }), "実機との差分が 0 件");
-  strictEqual(
-    applyBlockedReason({ ...ready, fatalCount: 3 }),
-    "error が 3 件あるため Apply できない",
-  );
 });
 
 test("書き込みの往復回数はoperationごとにwriteとverifyの2往復で数える", () => {

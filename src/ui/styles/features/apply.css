@@ -1,4 +1,4 @@
-/* 実機への Apply。途中で他の作業へ移れない線形の modal。 */
+/* 「反映」の modal。途中で他の作業へ移れない。 */
 @layer features {
   .apply {
     width: min(var(--layout-apply-width), calc(100vw - var(--space-1000)));
@@ -6,7 +6,7 @@
     max-height: calc(100vh - var(--layout-apply-margin));
     padding: 0;
     overflow: hidden;
-    border: var(--border-width-thick) solid var(--color-on-surface);
+    border: 0;
     border-radius: var(--radius-card);
     background: var(--color-surface);
     color: var(--color-on-surface);
@@ -19,104 +19,51 @@
   .apply::backdrop {
     background: var(--color-scrim);
   }
-  .apply-head {
-    display: grid;
-    gap: var(--space-300);
-    padding: var(--space-400) var(--space-500);
-    background: var(--color-secondary);
-    color: var(--color-on-secondary);
-  }
-  .apply-head h2 {
+  .apply > h2 {
+    padding: var(--space-600) var(--space-600) var(--space-300);
     font-size: var(--typography-heading-font-size);
   }
-  .apply-steps {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-200);
-  }
-  .apply-steps li {
-    display: inline-flex;
-    gap: var(--space-150);
-    align-items: center;
-    padding: var(--space-50) var(--space-300) var(--space-50) var(--space-50);
-    border: var(--border-width-thick) solid transparent;
-    border-radius: var(--radius-pill);
-    background: color-mix(in srgb, var(--color-surface) 35%, transparent);
-    font-weight: var(--font-weight-bold);
-  }
-  .apply-steps li.is-current {
-    border-color: var(--color-on-surface);
-    background: var(--color-surface);
-    color: var(--color-on-surface);
-  }
-  .apply-steps li.is-done .step-no {
-    background: var(--color-success);
-    color: var(--color-surface);
+  .apply > h2:focus-visible {
+    outline: none;
   }
   .apply-body {
     display: grid;
     align-content: start;
     gap: var(--space-300);
     min-height: 0;
-    padding: var(--space-500);
+    padding: var(--space-50) var(--space-600) var(--space-300);
     overflow-y: auto;
   }
-  .backup-row {
+  .changes {
+    display: grid;
+  }
+  .changes li {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-200);
-    align-items: center;
-    padding: var(--space-200) var(--space-300);
-    border: var(--border-width-thick) solid var(--color-success);
-    border-radius: var(--radius-sm);
+    gap: var(--space-50) var(--space-200);
+    align-items: baseline;
+    padding: var(--space-200) 0;
+    border-top: var(--border-width-thin) solid var(--color-surface-variant);
   }
-  .backup-row strong {
-    color: var(--color-success);
-  }
-  .diff-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  .diff-table :is(th, td) {
-    padding: var(--space-200);
-    border-bottom: var(--border-width-thin) solid var(--color-surface-variant);
-    text-align: start;
-    vertical-align: top;
-  }
-  .diff-table code {
-    display: block;
+  .changes s {
     color: var(--color-on-surface-variant);
-    overflow-wrap: anywhere;
+  }
+  .change-subject {
+    flex: 1 1 100%;
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-xs);
   }
   .ack {
     display: flex;
-    gap: var(--space-200);
+    gap: var(--space-300);
     align-items: start;
-    padding: var(--space-200);
-    border: var(--border-width-thick) solid var(--color-warning);
-    border-radius: var(--radius-sm);
+    padding: var(--space-300);
+    border: var(--border-width-thin) solid var(--color-warning);
+    border-radius: var(--radius-md);
   }
-  .write-rows {
-    display: grid;
-    gap: var(--space-50);
-  }
-  .write-rows li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-200);
-    padding: var(--space-100) var(--space-200);
-    border-radius: var(--radius-control);
+  .ack small {
+    display: block;
     color: var(--color-on-surface-variant);
-  }
-  .write-rows li.is-done {
-    color: var(--color-success);
-    font-weight: var(--font-weight-bold);
-  }
-  .write-rows li.is-active {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
-    font-weight: var(--font-weight-bold);
   }
   .ok {
     color: var(--color-success);
@@ -126,10 +73,9 @@
   }
   .apply-foot {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-200);
+    gap: var(--space-400);
     align-items: center;
-    padding: var(--space-300) var(--space-500);
-    border-top: var(--border-width-thick) solid var(--color-surface-variant);
+    justify-content: flex-end;
+    padding: var(--space-300) var(--space-600) var(--space-600);
   }
 }

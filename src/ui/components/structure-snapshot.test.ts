@@ -20,12 +20,14 @@ import { diffDocuments } from "../../core/diff/diff.ts";
 import { createKeycodeTable } from "../../core/keycode/table.ts";
 import { parseMacKeymapYaml } from "../../core/mac-keymap/parse.ts";
 import { setEncoderAssignment, setKeyAssignment } from "../../core/model/edit.ts";
+import { isVialKeycode } from "../../core/keycode/wire.ts";
 import { buildKeymapView } from "../../core/model/keymap-view.ts";
 import { evaluateApplyGate, type ApplyGateWithEvidence } from "../../core/validation/gate.ts";
 import { createDiagnostic } from "../../core/validation/types.ts";
 import { parseVil } from "../../core/vil/parse.ts";
 import { EMPTY_LABELS, type WorkspaceLabels } from "../../workspace/labels.ts";
 import { buildApplyGate } from "../apply-gate.ts";
+import { cornixCells, macCells, type BoardCell } from "../board-cells.ts";
 import { buildApplyDialogView, type ApplyDialogInput } from "../apply-dialog-view.ts";
 import { createComponentLoader, markup } from "../testing/ssr.ts";
 
@@ -119,12 +121,14 @@ const c = {
   ),
   Button: await loader.load<typeof import("./Button.tsx")>("/src/ui/components/Button.tsx"),
   Icon: await loader.load<typeof import("./Icon.tsx")>("/src/ui/components/Icon.tsx"),
-  LayerBar: await loader.load<typeof import("./LayerBar.tsx")>("/src/ui/components/LayerBar.tsx"),
-  Logo: await loader.load<typeof import("./Logo.tsx")>("/src/ui/components/Logo.tsx"),
-  Rail: await loader.load<typeof import("./Rail.tsx")>("/src/ui/components/Rail.tsx"),
-  StatusBar: await loader.load<typeof import("./StatusBar.tsx")>(
-    "/src/ui/components/StatusBar.tsx",
+  Header: await loader.load<typeof import("./Header.tsx")>("/src/ui/components/Header.tsx"),
+  KeyEditor: await loader.load<typeof import("./KeyEditor.tsx")>(
+    "/src/ui/components/KeyEditor.tsx",
   ),
+  LayerThumbs: await loader.load<typeof import("./LayerThumbs.tsx")>(
+    "/src/ui/components/LayerThumbs.tsx",
+  ),
+  Logo: await loader.load<typeof import("./Logo.tsx")>("/src/ui/components/Logo.tsx"),
 };
 after(() => loader.close());
 
@@ -146,34 +150,45 @@ function snapshot(
 const apply = (props: Partial<ApplyDialogInput>): ReactElement =>
   createElement(c.ApplyDialog.ApplyDialog, {
     view: buildApplyDialogView({
-      step: "diff",
-      backupError: undefined,
+      step: "review",
+      failure: undefined,
+      progress: undefined,
       state: undefined,
       changed,
       gate,
       labels,
       acknowledged: [],
-      backupRoundTrips: 12,
       roundTrips: 0,
       roundTripTotal: 0,
+      device: baseline,
+      desired,
       ...props,
     }),
-    onNext: noop,
+    onRetry: noop,
     onAcknowledge: noop,
     onCancel: noop,
     onWrite: noop,
   });
 
+const cornixBoard = cornixCells(view, baseline, 0, labels, table);
+const macBoard = macCells(macDocument, 1, EMPTY_LABELS);
+const cell = (cells: readonly BoardCell[], id: string): BoardCell => {
+  const found = cells.find((candidate) => candidate.id === id);
+  if (found === undefined) throw new Error(`${id} が盤面に無い`);
+  return found;
+};
+
 test(
   ...snapshot("cornix-board", () =>
-    createElement(c.Board.CornixBoard, {
-      view,
-      table,
+    createElement(c.Board.Board, {
+      cells: cornixBoard,
       layer: 0,
-      labels,
-      selection: { kind: "key", row: 0, col: 0 },
+      name: "Cornix LP",
+      selectedId: "0,0",
       onSelect: noop,
       onEnter: noop,
+      onClose: noop,
+      onType: noop,
       diffKeys: new Set(["key:0:0:1", "encoder:0:0:cw"]),
       diagnosticMarks: new Map<string, "error" | "warning">([
         ["key:0:0:2", "warning"],
@@ -185,30 +200,64 @@ test(
 
 test(
   ...snapshot("mac-board-layer-1", () =>
-    createElement(c.Board.MacBoard, {
-      document: macDocument,
+    createElement(c.Board.Board, {
+      cells: macBoard,
       layer: 1,
-      labels: EMPTY_LABELS,
-      selection: { kind: "macKey", keyCode: "h" },
+      name: "Mac JIS",
+      selectedId: "h",
       onSelect: noop,
       onEnter: noop,
+      onClose: noop,
+      onType: noop,
+      diffKeys: new Set<string>(),
       diagnosticMarks: new Map(),
     }),
   ),
 );
 
-test(...snapshot("apply-diff", () => apply({ step: "diff" })));
+const editor = (props: Partial<Parameters<typeof c.KeyEditor.KeyEditor>[0]>): ReactElement =>
+  createElement(c.KeyEditor.KeyEditor, {
+    headingRef: { current: null },
+    cell: cell(cornixBoard, "1,2"),
+    slot: "tap",
+    onSlot: noop,
+    multiTap: true,
+    holdable: true,
+    supports: isVialKeycode,
+    supportsSlots: () => true,
+    layers: [1, 2, 3, 4],
+    allLayers: [0, 1, 2, 3, 4],
+    labels,
+    table,
+    canFallThrough: false,
+    issue: undefined,
+    onChange: noop,
+    onReset: undefined,
+    onRaw: noop,
+    onName: noop,
+    onClose: noop,
+    ...props,
+  });
+
+test(...snapshot("editor-cornix", () => editor({ issue: "Tap Dance 3 が無い" })));
 
 test(
-  ...snapshot("apply-confirm-warning", () =>
-    apply({ step: "confirm", gate: withDiagnostics([warning]) }),
+  ...snapshot("editor-knob", () =>
+    editor({ cell: cell(cornixBoard, "knob,0,cw"), multiTap: false, holdable: false }),
   ),
 );
 
+test(...snapshot("apply-reading", () => apply({ step: "reading" })));
+
+test(...snapshot("apply-up-to-date", () => apply({ changed: [], gate: undefined })));
+
+test(...snapshot("apply-review", () => apply({})));
+
+test(...snapshot("apply-review-warning", () => apply({ gate: withDiagnostics([warning]) })));
+
 test(
-  ...snapshot("apply-confirm-acknowledged", () =>
+  ...snapshot("apply-review-acknowledged", () =>
     apply({
-      step: "confirm",
       gate: acknowledgedGate,
       acknowledged: [warning.id],
       state: { phase: "awaitingConfirmation", plan: confirmPlan },
@@ -216,16 +265,11 @@ test(
   ),
 );
 
-test(
-  ...snapshot("apply-confirm-fatal", () =>
-    apply({ step: "confirm", gate: withDiagnostics([warning, fatal]) }),
-  ),
-);
+test(...snapshot("apply-review-fatal", () => apply({ gate: withDiagnostics([warning, fatal]) })));
 
 test(
   ...snapshot("apply-completed", () =>
     apply({
-      step: "confirm",
       state: {
         phase: "completed",
         verified: [
@@ -244,51 +288,47 @@ test(
 test(
   ...snapshot("apply-aborted", () =>
     apply({
-      step: "confirm",
       state: { phase: "aborted", reason: "verify-mismatch", verified: 2 },
     }),
   ),
 );
 
 test(
-  ...snapshot("layer-bar", () =>
-    createElement(c.LayerBar.CornixLayerBar, {
-      layerCount: view.capacities.layerCount,
-      hiddenLayers: [5, 6, 7],
-      layer: 1,
-      labels,
+  ...snapshot("layer-thumbs", () =>
+    createElement(c.LayerThumbs.LayerThumbs, {
+      thumbs: [
+        { layer: 0, cells: [cell(cornixBoard, "1,0"), cell(cornixBoard, "1,2")], caption: "基本" },
+        { layer: 1, cells: [cell(cornixBoard, "0,0")], caption: "英数" },
+      ],
+      layer: 0,
+      selectedId: "1,2",
       onLayer: noop,
+      more: { label: "未使用 5 枚", onClick: noop },
     }),
   ),
 );
 
-test(
-  ...snapshot("rail", () =>
-    createElement(c.Rail.Rail, {
-      panel: "validation",
-      onPanel: noop,
-      unavailable: { device: "実機に接続していない" },
-      counts: { validation: 3 },
-    }),
-  ),
-);
+const header = (props: Partial<Parameters<typeof c.Header.Header>[0]>): ReactElement =>
+  createElement(c.Header.Header, {
+    targetKey: "cornix",
+    targetStates: { cornix: "ready", ansi: "missing", jis: "ready" },
+    onTarget: noop,
+    summary: { error: 0, warning: 0, information: 3 },
+    onIssues: noop,
+    onUndo: undefined,
+    reflect: { count: undefined, pending: false, onReflect: noop },
+    menu: () => null,
+    ...props,
+  });
+
+test(...snapshot("header-quiet", () => header({})));
 
 test(
-  ...snapshot("status-bar", () =>
-    createElement(c.StatusBar.StatusBar, {
+  ...snapshot("header-pending", () =>
+    header({
       summary: { error: 1, warning: 2, information: 0 },
-      onSeverity: noop,
-      save: { kind: "saved" },
-      savePath: "keysync/keymap.yaml",
-      message: "実機を読み込んだ",
-      progress: undefined,
-      mode: {
-        kind: "cornix",
-        read: true,
-        changedCount: changed.length,
-        applyBlockedReason: undefined,
-        onApply: noop,
-      },
+      onUndo: noop,
+      reflect: { count: 3, pending: true, onReflect: noop },
     }),
   ),
 );

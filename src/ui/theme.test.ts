@@ -69,7 +69,7 @@ test("明暗はtheme.tsが決めるdata-theme属性で切り替え、media query
 
 test("本体固有の派生tokenは役割色だけから作り、hexを増やさない", () => {
   const derived = derivedBlock();
-  ok(derived.includes("--color-key-mod:"), "keycodeの種類の派生tokenが必要");
+  ok(derived.includes("--color-layer-1:"), "レイヤーの派生tokenが必要");
   ok(derived.includes("--color-diff-dot:"), "差分の印の派生tokenが必要");
   deepStrictEqual(derived.match(/#[0-9a-f]{3,8}\b/gi) ?? [], []);
   for (const [, value] of declarations(derived)) {
@@ -128,6 +128,15 @@ test("文字は4.5:1、focusと操作の境界は3:1以上のコントラスト�
       `${name} control border on container`,
     );
   }
+});
+
+test("KeySyncが足したレイヤーの色は明暗の両方にあり、その上の文字を読める", () => {
+  const { light, dark } = themeTokens();
+  for (const [name, tokens] of [
+    ["Light", light],
+    ["Dark", dark],
+  ] as const)
+    assertContrast(tokens, "on-secondary-container", "layer-4", 4.5, `${name} layer-4`);
 });
 
 test("Lightの黄の塗りは白の面に3:1未満なので、選択の目印を塗りだけに頼れないことを記録する", () => {

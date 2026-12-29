@@ -200,17 +200,17 @@ export function TypingPanel({
 
   const status =
     effectiveTappingTermMs === undefined
-      ? `kanata で効いている閾値をまだ確かめていない。適用すると確かめられる（差分が無ければ書き込まない）。`
+      ? `kanata で効いている閾値をまだ確かめていない。反映すると確かめられる（差分が無ければ書き込まない）。`
       : effectiveTappingTermMs === yaml
         ? `kanata に ${yaml} ms が効いている。`
-        : `yaml は ${yaml} ms、kanata は ${effectiveTappingTermMs} ms。打つ前に適用する。`;
+        : `yaml は ${yaml} ms、kanata は ${effectiveTappingTermMs} ms。打つ前に反映する。`;
 
   return (
     <div className="typing">
       <div className="steps">
         <section className="step">
           <h3 className="section-title">
-            <span className="step-no">1</span> 閾値を決めて適用する
+            <span className="step-no">1</span> 閾値を決めて反映する
           </h3>
           <ValueField
             id="typing-tapping-term"
@@ -224,7 +224,7 @@ export function TypingPanel({
             {status}
           </p>
           <Button size="small" disabled={applyBlockedReason !== undefined} onClick={onApply}>
-            kanata へ適用…
+            反映
           </Button>
           {applyBlockedReason === undefined ? null : <p className="hint">{applyBlockedReason}</p>}
         </section>

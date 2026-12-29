@@ -16,26 +16,35 @@ import {
   MAC_TAPPING_TERM_RANGE,
   type MacKeyboardLayout,
 } from "../core/mac-keymap/types.ts";
+import type { WebHidConnection } from "../device/webhid.ts";
 import type { TrialRecord } from "../core/typing-trial/history.ts";
 import { validateMacKeymap } from "../core/mac-keymap/validate.ts";
-import { setEncoderAssignment, setKeyAssignment } from "../core/model/edit.ts";
+import {
+  assignSlots,
+  directKeycode,
+  pickKey,
+  writePlace,
+  type CornixPlace,
+  type KeySlots,
+} from "../core/model/key-slots.ts";
+import { isVialKeycode } from "../core/keycode/wire.ts";
 import { buildKeymapView } from "../core/model/keymap-view.ts";
 import type { Diagnostic, Severity } from "../core/validation/types.ts";
 import { validateKeymap } from "../core/validation/validate.ts";
 import { planWorkspaceInit, writeWorkspacePlan } from "../workspace/bootstrap.ts";
+import type { VilDocument } from "../core/vil/types.ts";
 import type { WorkspaceLabels } from "../workspace/labels.ts";
 import { macKeymapPath, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
-import { applyBlockedReason } from "./apply-gate.ts";
 import {
   editComboField,
   editSettingValue,
   editTapDanceField,
   type BehaviorEdit,
 } from "./behavior-edit.ts";
+import { cellSubjectKey, cornixCells, layerEntrances, macCells } from "./board-cells.ts";
+import { firstChange } from "./changed-key.ts";
 import { boardDiagnosticMarks, boardSubjectKey, diagnosticSelection } from "./diagnostics.ts";
-import { applyPick } from "./keycode-compose.ts";
 import { macLayerNumbers, nextMacLayer } from "./mac-board.ts";
-import { macKeycapLabel } from "./mac-keycap-labels.ts";
 import { buildOverviewModel } from "./overview-model.ts";
 import { chooseSaveCandidate } from "./save-state.ts";
 import { useApply } from "./state/use-apply.ts";
@@ -47,20 +56,20 @@ import { useIconStyle } from "./state/use-icon-style.ts";
 import { useTheme } from "./state/use-theme.ts";
 import { useWorkspace } from "./state/use-workspace.ts";
 import type { ThemePreference } from "./theme.ts";
+import { selectionId } from "./place-names.ts";
 import type { PanelId, Selection } from "./types.ts";
 import { cornixIssue, defaultEditTarget, type UiWorkspaceStore } from "./workspace-probe.ts";
 import { ApplyDialogContainer } from "./ApplyDialogContainer.tsx";
 import { MacApplyDialog } from "./components/MacApplyDialog.tsx";
 import { macApplyBlockedReason } from "./mac-apply-gate.ts";
 import { useMacApply } from "./state/use-mac-apply.ts";
-import { CornixBoard, focusBoard, MacBoard } from "./components/Board.tsx";
-import { Header, type DevicePhase, type TargetLoadState } from "./components/Header.tsx";
-import { Inspector, type InspectorSave } from "./components/Inspector.tsx";
-import { CornixLayerBar, MacLayerBar } from "./components/LayerBar.tsx";
+import { Board, focusBoard } from "./components/Board.tsx";
+import { GateHeader, Header, type TargetLoadState } from "./components/Header.tsx";
+import { KeyEditor } from "./components/KeyEditor.tsx";
+import { LayerThumbs } from "./components/LayerThumbs.tsx";
+import { MoreItems, PANELS, ThemeSelect } from "./components/MoreItems.tsx";
+import { SaveAlert, Toast } from "./components/Notices.tsx";
 import { PanelDialog, type PanelSize } from "./components/PanelDialog.tsx";
-import { Picker } from "./components/Picker.tsx";
-import { PANELS, Rail } from "./components/Rail.tsx";
-import { StatusBar } from "./components/StatusBar.tsx";
 import { CornixRecovery, MacRecovery, WorkspaceGate } from "./components/Workspace.tsx";
 import { BehaviorsPanel } from "./components/panels/BehaviorsPanel.tsx";
 import { CornixDevicePanel, MacDevicePanel } from "./components/panels/DevicePanel.tsx";
@@ -79,29 +88,35 @@ import {
 
 const NO_ACKNOWLEDGEMENTS: readonly string[] = [];
 const NO_DIAGNOSTICS: readonly Diagnostic[] = [];
+const NO_LAYERS: readonly number[] = [];
+const NO_CELLS: ReturnType<typeof cornixCells> = [];
+const EMPTY_LABELS: WorkspaceLabels = { layers: new Map(), keycodes: new Map() };
 const EMPTY_SUMMARY = { error: 0, warning: 0, information: 0 } as const;
 const TARGET_LABEL = { cornix: "Cornix LP", ansi: "Mac ANSI", jis: "Mac JIS" } as const;
-const PANEL_TONE: Readonly<Record<PanelId, string>> = {
-  overview: "tone-overview",
-  behaviors: "tone-behaviors",
-  validation: "tone-validation",
-  device: "tone-device",
-  typing: "tone-typing",
-  files: "tone-files",
-};
+const supportsMac = (keycode: string): boolean => macKeycodeSupport(keycode).ok;
+
+/** 枠の組み合わせを Cornix LP に保存できるか。編集欄で押せる操作を決める。 */
+function assignSlotsAllowed(
+  document: VilDocument | undefined,
+  place: CornixPlace | undefined,
+  slots: KeySlots,
+): boolean {
+  if (document === undefined || place === undefined) return false;
+  return assignSlots(document, place, slots, isVialKeycode).kind === "ok";
+}
 
 /**
  * Web UI の全体。関心ごとの状態 hook を組み合わせ、部品へ値と操作を渡すだけにする。
  *
- * 盤面・picker・編集パネルを常設し、それ以外の作業は左端の入口から画面中央のパネルで開く。
- * Apply だけは段階を終えるまで他の作業へ移れない modal として分ける。
+ * レイヤーの縮小図と盤面を常設し、キーを選ぶと下段に編集欄を出す。毎回は使わない作業は「⋯」から開く（ADR 0059）。
+ * 「反映」だけは段階を終えるまで他の作業へ移れない modal として分ける。
  */
 export function App({
   initialTheme,
 }: {
   readonly initialTheme: ThemePreference;
 }): React.JSX.Element {
-  const status = useStatus("workspaceを開いている");
+  const status = useStatus();
   const { say } = status;
   const theme = useTheme(initialTheme);
   const iconStyle = useIconStyle();
@@ -120,7 +135,13 @@ export function App({
   // 打鍵テストの試行。パネルを閉じても残し、再読込で消える（ADR 0045）。
   const [trials, setTrials] = useState<readonly TrialRecord[]>([]);
   const [validationFilter, setValidationFilter] = useState<Severity | undefined>();
-  const inspectorHeading = useRef<HTMLHeadingElement>(null);
+  /** 移る手段の無い layer の縮小図も並べるか。 */
+  const [showUnused, setShowUnused] = useState(false);
+  /** 実機を読み終え、差分と検査の結果が次の描画でそろうのを待っている。 */
+  const [readyToReview, setReadyToReview] = useState(false);
+  const reading = useRef<Promise<unknown> | undefined>(undefined);
+  const writing = useRef<Promise<void> | undefined>(undefined);
+  const editor = useRef<HTMLDivElement>(null);
   const afterPanelClose = useRef<(() => void) | undefined>(undefined);
 
   const { workspace, cornix } = ws;
@@ -159,6 +180,7 @@ export function App({
     () => ({ layers: new Map(), keycodes: workspace?.labels.keycodes ?? new Map() }),
     [workspace],
   );
+  const labels = isCornix ? (workspace?.labels ?? EMPTY_LABELS) : macLabels;
   const { changed, gate } = useApplyGate({
     cornix,
     deviceRead: device.read,
@@ -194,90 +216,127 @@ export function App({
     afterPanelClose.current =
       then ??
       (() => {
-        if (opened !== undefined)
-          document.querySelector<HTMLElement>(`[data-panel="${opened}"]`)?.focus();
+        if (opened !== undefined) document.querySelector<HTMLElement>("[data-more]")?.focus();
       });
     setPanel(undefined);
-  }
-
-  function openPanel(next: PanelId | undefined): void {
-    if (next === undefined) {
-      if (panel === undefined) focusBoard();
-      else closePanel(focusBoard);
-      return;
-    }
-    setPanel(next);
   }
 
   // ---------- 編集 ----------
 
   const selection = cursor.selection;
   const layer = cursor.layer;
-  const cornixKeycode =
-    view === undefined
-      ? undefined
-      : selection?.kind === "key"
-        ? view.keys.find(
-            (key) =>
-              key.position.layer === layer &&
-              key.position.row === selection.row &&
-              key.position.col === selection.col,
-          )?.keycode
-        : selection?.kind === "encoder"
-          ? view.encoders.find(
-              (encoder) =>
-                encoder.layer === layer &&
-                encoder.index === selection.index &&
-                encoder.direction === selection.direction,
-            )?.keycode
-          : undefined;
-  const macKeycode =
-    macReady !== undefined && selection?.kind === "macKey"
-      ? macReady.document.layers.get(layer)?.get(selection.keyCode)
-      : undefined;
-  const currentKeycode = isCornix ? cornixKeycode : macKeycode;
-  /**
-   * 選択中の Mac のキーが素通しで送る keycode。Hold や動作を足すときの Tap の初期値にする。
-   * 素通しは layer 0 だけで、layer 1 以上の割り当ての無いキーは何も出さない（ADR 0050）。
-   */
-  const passthrough =
-    !isCornix && selection?.kind === "macKey" && layer === 0
-      ? passthroughKeycode(selection.keyCode)
-      : undefined;
-
-  function editSelected(keycode: string): void {
+  const unusedLayers = overview?.hiddenLayers ?? NO_LAYERS;
+  const boards = useMemo(() => {
     if (isCornix) {
-      if (selection?.kind === "key")
-        ws.updateCornix((document) =>
-          setKeyAssignment(document, { layer, row: selection.row, col: selection.col }, keycode),
-        );
-      else if (selection?.kind === "encoder")
-        ws.updateCornix((document) =>
-          setEncoderAssignment(
-            document,
-            { layer, index: selection.index, direction: selection.direction === "ccw" ? 0 : 1 },
-            keycode,
-          ),
-        );
-      return;
+      if (cornix === undefined || view === undefined || table === undefined) return [];
+      return Array.from({ length: view.capacities.layerCount }, (_, number) => ({
+        layer: number,
+        cells: cornixCells(view, cornix.document, number, labels, table),
+      }));
     }
+    if (macReady === undefined) return [];
+    return macLayerNumbers(macReady.document).map((number) => ({
+      layer: number,
+      cells: macCells(macReady.document, number, labels),
+    }));
+  }, [cornix, isCornix, labels, macReady, table, view]);
+  const entrances = useMemo(() => layerEntrances(boards.map(({ cells }) => cells)), [boards]);
+  const cells = boards.find((board) => board.layer === layer)?.cells ?? NO_CELLS;
+  const selectedId = selection === undefined ? undefined : selectionId(selection);
+  const selected = cells.find((cell) => cell.id === selectedId);
+  const allLayers = boards.map((board) => board.layer);
+  const supports = isCornix ? isVialKeycode : supportsMac;
+
+  function cornixPlace(): CornixPlace | undefined {
+    if (selection === undefined || selection.kind === "macKey") return undefined;
+    return { ...selection, layer };
+  }
+
+  /** keycode 1 つで割り当てる。Mac の「刻印どおり」と同じ割り当ては、書かずに消す。 */
+  function assignMac(keycode: string): void {
     if (macLayout === undefined || selection?.kind !== "macKey") return;
+    const { keyCode } = selection;
+    const redundant = layer === 0 ? keycode === passthroughKeycode(keyCode) : keycode === "KC_NO";
     ws.updateMac(macLayout, (document) =>
-      setMacAssignment(document, layer, selection.keyCode, keycode),
+      redundant
+        ? clearMacAssignment(document, layer, keyCode)
+        : setMacAssignment(document, layer, keyCode, keycode),
     );
   }
 
-  function clearSelected(): void {
+  /** 編集欄で変えた枠を保存する。保存できない組み合わせは、変えずに理由を出す。 */
+  function changeSlots(slots: KeySlots): void {
+    if (!isCornix) {
+      const keycode = directKeycode(slots, supports);
+      if (keycode === undefined) say("この組み合わせは Mac では使えない");
+      else assignMac(keycode);
+      return;
+    }
+    const place = cornixPlace();
+    if (cornix === undefined || place === undefined) return;
+    const result = assignSlots(cornix.document, place, slots, supports);
+    if (result.kind === "ok") ws.saveCornix(result.document);
+    else say(result.reason);
+  }
+
+  function assignRaw(keycode: string): void {
+    if (!supports(keycode)) {
+      say(`${keycode} は${isCornix ? " Cornix LP" : " Mac"} では使えない`);
+      return;
+    }
+    const place = cornixPlace();
+    if (!isCornix) assignMac(keycode);
+    else if (place !== undefined)
+      ws.updateCornix((document) => writePlace(document, place, keycode));
+  }
+
+  function resetMacKey(): void {
     if (macLayout === undefined || selection?.kind !== "macKey") return;
     ws.updateMac(macLayout, (document) => clearMacAssignment(document, layer, selection.keyCode));
   }
 
-  function pick(picked: string): void {
-    if (selection === undefined) return;
-    const current = currentKeycode ?? passthrough ?? "KC_NO";
-    const next = applyPick(current, cursor.pickTarget, picked);
-    if (next === currentKeycode) return;
-    editSelected(next);
+  /** 選んでいるキーの上で打った文字を割り当てる。使えないキーは何もしない。 */
+  function typeKey(keycode: string): void {
+    if (selected === undefined || !supports(keycode)) return;
+    const current = selected.slots[cursor.slot];
+    const next = pickKey(current, keycode, supports);
+    if (next !== current) changeSlots({ ...selected.slots, [cursor.slot]: next });
+  }
+
+  /** 直前の変更を取り消し、変わったキーを見せる。 */
+  function undo(): void {
+    const before = isCornix ? cornix?.document : macReady?.document;
+    const after = ws.undo(cursor.key);
+    if (before === undefined || after === undefined) return;
+    const change = firstChange(before, after);
+    if (change === undefined) return;
+    cursor.setLayer(change.layer);
+    cursor.setSelection(change.selection);
+  }
+
+  const undoRef = useRef(undo);
+  undoRef.current = undo;
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "z") return;
+      // 入力欄の取り消しはブラウザーに任せる。
+      const target = event.target instanceof Element ? event.target : undefined;
+      if (
+        target?.closest("input, textarea, select, dialog") ||
+        document.querySelector("dialog[open]")
+      )
+        return;
+      event.preventDefault();
+      undoRef.current();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  function closeEditor(): void {
+    focusBoard();
+    cursor.setSelection(undefined);
   }
 
   function behavior(result: BehaviorEdit): string | undefined {
@@ -301,10 +360,71 @@ export function App({
   }
 
   function select(next: Selection): void {
-    cursor.setSelection(next);
+    if (selectionId(next) !== selectedId) cursor.setSelection(next);
   }
 
   // ---------- 実機 ----------
+
+  /** 実機を読む。やめてすぐ押し直したときや、反映後の読み直しの途中では、動いている読み込みを待つ。 */
+  function readOnce(connection: WebHidConnection): Promise<unknown> {
+    reading.current ??= device.readInto(connection, readContext()).finally(() => {
+      reading.current = undefined;
+      status.setProgress(undefined);
+    });
+    return reading.current;
+  }
+
+  /**
+   * 「反映」。未接続なら接続し、この接続で未読なら実機を読んでから、控えと確認へ進む。
+   * 接続で前の途中状態が捨てられるので、dialog は接続できた後に開く。
+   */
+  async function reflectCornix(): Promise<void> {
+    if (cornix === undefined) {
+      say("Cornix LP の設定を読み込めていないため反映できない");
+      return;
+    }
+    if (device.reading !== undefined && reading.current === undefined) {
+      say("Cornix LP を読み込んでいる。終わってから反映する");
+      return;
+    }
+    // 中断した直後は、書きかけの 1 件が終わるまで次の手順を始めない。
+    await writing.current;
+    let connection = device.connection;
+    // 反映後の読み直しの途中と、途中で止まった後は、前の読込結果を使わずに読み直す。
+    let read =
+      device.read !== undefined &&
+      reading.current === undefined &&
+      apply.state?.phase !== "aborted";
+    if (connection === undefined) {
+      try {
+        connection = await device.acquire();
+      } catch (error) {
+        say(errorMessage(error));
+        return;
+      }
+      if (connection === undefined) return;
+      read = false;
+    }
+    apply.startReading();
+    if (!read) {
+      try {
+        await readOnce(connection);
+      } catch (error) {
+        apply.fail(errorMessage(error));
+        return;
+      }
+      if (apply.wasCancelled()) return;
+    }
+    setReadyToReview(true);
+  }
+
+  useEffect(() => {
+    if (!readyToReview) return;
+    setReadyToReview(false);
+    if (workspace === undefined || device.read === undefined) return;
+    if (changed.length === 0) ws.markReflected("cornix");
+    void apply.begin({ store: workspace.store, deviceRead: device.read, gate });
+  }, [readyToReview]);
 
   function readContext(): DeviceReadContext | undefined {
     return workspace === undefined || cornix === undefined
@@ -320,6 +440,7 @@ export function App({
     try {
       const connection = device.connection ?? (await device.acquire());
       if (connection === undefined) return;
+      say("Cornix LP を読み込んでいる");
       const result = await device.fullRead(connection);
       const plan = await planWorkspaceInit(
         result.document,
@@ -328,26 +449,12 @@ export function App({
       );
       await writeWorkspacePlan(store, plan);
       device.adoptRead(result, plan.definitionDigest);
-      await ws.adoptStore(store, "実機のfull readからworkspaceを作成した");
+      await ws.adoptStore(store, "Cornix LP の設定を読み込んだ");
     } catch (error) {
       say(errorMessage(error));
     } finally {
       status.setProgress(undefined);
     }
-  }
-
-  const blockedReason = applyBlockedReason({
-    cornixReady: cornix !== undefined,
-    connected: device.connection !== undefined,
-    read: device.read !== undefined,
-    changedCount: changed.length,
-    fatalCount: gate?.fatal.length ?? 0,
-  });
-
-  function startApply(): void {
-    if (blockedReason !== undefined || workspace === undefined) return;
-    if (device.read === undefined || gate === undefined) return;
-    void apply.begin({ store: workspace.store, deviceRead: device.read, gate });
   }
 
   const macBlockedReason =
@@ -413,22 +520,32 @@ export function App({
     }
   }
 
-  function startMacApply(): void {
-    if (macBlockedReason !== undefined || macLayout === undefined || macReady === undefined) return;
+  function reflectMac(): void {
+    if (macBlockedReason !== undefined) {
+      say(macBlockedReason);
+      return;
+    }
+    if (macLayout === undefined || macReady === undefined) return;
     void macApply.open(macLayout, macReady.document);
   }
+
+  // kanata が今の内容で動いていると確かめられたら、反映済みとして覚える。
+  useEffect(() => {
+    if (macApply.effective !== undefined) ws.markReflected(macApply.effective.layout);
+  }, [macApply.effective]);
 
   function writeApply(): void {
     const connection = device.connection;
     if (connection === undefined || device.read === undefined) return;
-    const context = readContext();
-    void apply.write({
+    writing.current = apply.write({
       connection,
       deviceRead: device.read,
       gate,
       reread: async () => {
-        await device.readInto(connection, context);
+        writing.current = undefined;
+        await readOnce(connection);
       },
+      onCompleted: () => ws.markReflected("cornix"),
     });
   }
 
@@ -438,7 +555,7 @@ export function App({
     { target: "keymap", state: ws.keymapSave, path: WORKSPACE_LAYOUT.keymap },
     { target: "labels", state: ws.labelsSave, path: WORKSPACE_LAYOUT.labels },
   ]);
-  const save: InspectorSave = isCornix
+  const save = isCornix
     ? {
         state: cornixSave.state,
         path: cornixSave.path,
@@ -446,7 +563,9 @@ export function App({
         onReload: () => void ws.reload(),
       }
     : {
-        state: (macLayout === undefined ? undefined : ws.macSaves[macLayout]) ?? { kind: "idle" },
+        state:
+          (macLayout === undefined ? undefined : ws.macSaves[macLayout]) ??
+          ({ kind: "idle" } as const),
         path: macReady?.path ?? (macLayout === undefined ? "" : macKeymapPath(macLayout)),
         onRetry: () => {
           if (macLayout !== undefined) ws.retryMac(macLayout);
@@ -468,16 +587,9 @@ export function App({
   if (workspace === undefined) {
     return (
       <div className="app is-gate">
-        <Header
-          workspaceRoot={undefined}
-          targetKey={cursor.key}
-          targetStates={undefined}
-          onTarget={cursor.setTarget}
-          device="disconnected"
-          productName={undefined}
-          theme={theme.preference}
-          onTheme={theme.setPreference}
-        />
+        <GateHeader>
+          <ThemeSelect theme={theme.preference} onTheme={theme.setPreference} />
+        </GateHeader>
         <WorkspaceGate
           connection={ws.connection}
           issue={ws.issue}
@@ -498,58 +610,50 @@ export function App({
     ansi: workspace.mac.ansi.kind,
     jis: workspace.mac.jis.kind,
   };
-  const devicePhase: DevicePhase =
-    device.connection === undefined
-      ? "disconnected"
-      : device.reading !== undefined
-        ? "reading"
-        : device.read !== undefined
-          ? "read"
-          : "connected";
+  /** 実機と見比べた差分があるか。読んでいる間の差分は古いので使わない。 */
+  const compared = isCornix && device.read !== undefined && device.reading === undefined;
   const cornixRecovery = isCornix ? cornixIssue(workspace) : undefined;
   const macRecovery =
     !isCornix && macState !== undefined && macState.kind !== "ready" ? macState : undefined;
   const busy = status.progress !== undefined;
-  const unavailable =
-    cornixRecovery !== undefined
-      ? "keymap.yaml を読み込めていないため、Cornix LP は編集できない。"
-      : macRecovery !== undefined
-        ? `${macLayout === undefined ? "" : macKeymapPath(macLayout)} を読み込めていないため編集できない。`
-        : undefined;
-  const cornixOnly = isCornix
-    ? cornix === undefined
-      ? "keymap.yaml 未読込"
-      : undefined
-    : "Cornix のみ";
-  const macOnly = isCornix
-    ? "Mac のみ"
-    : macReady === undefined
-      ? `${macLayout === undefined ? "" : macKeymapPath(macLayout)} 未読込`
-      : undefined;
-  const position =
-    selection === undefined
+  const issue =
+    selected === undefined
       ? undefined
-      : selection.kind === "key"
-        ? `layer ${layer} · row ${selection.row} · col ${selection.col}`
-        : selection.kind === "encoder"
-          ? `layer ${layer} · encoder ${selection.index} · ${selection.direction === "ccw" ? "左回し" : "右回し"}`
-          : `layer ${layer} · ${macReady === undefined ? selection.keyCode : macKeycapLabel(selection.keyCode, macReady.document.layout)}`;
-  const location =
-    selection === undefined
+      : diagnostics.find(
+          (diagnostic) =>
+            diagnostic.severity !== "information" &&
+            boardSubjectKey(diagnostic.subject) === cellSubjectKey(selected, layer),
+        )?.message;
+  const thumbs = boards
+    .filter(
+      (board) =>
+        showUnused || board.layer === layer || !isCornix || !unusedLayers.includes(board.layer),
+    )
+    .map((board) => ({
+      ...board,
+      caption:
+        labels.layers.get(board.layer) ??
+        (board.layer === 0 ? "起点" : (entrances.get(board.layer) ?? "未使用")),
+    }));
+  const newMacLayer = macReady === undefined ? undefined : nextMacLayer(macReady.document);
+  const moreLayers = !isCornix
+    ? {
+        label: "＋ レイヤーを足す",
+        onClick: () => {
+          if (macLayout === undefined || newMacLayer === undefined) return;
+          ws.updateMac(macLayout, (document) => addMacLayer(document, newMacLayer));
+          cursor.setLayer(newMacLayer);
+        },
+      }
+    : unusedLayers.length === 0
       ? undefined
-      : selection.kind === "key"
-        ? `layers[${layer}] row ${selection.row} col ${selection.col}`
-        : selection.kind === "encoder"
-          ? `layers[${layer}] encoder ${selection.index} ${selection.direction}`
-          : `layers[${layer}] "${selection.keyCode}"`;
-  const jumpableLayers = new Set(
-    isCornix
-      ? Array.from({ length: view?.capacities.layerCount ?? 0 }, (_, index) => index)
-      : macReady === undefined
-        ? []
-        : macLayerNumbers(macReady.document),
+      : {
+          label: showUnused ? "未使用を隠す" : `未使用 ${unusedLayers.length} 枚`,
+          onClick: () => setShowUnused((current) => !current),
+        };
+  const panelDef = PANELS.find(
+    (item) => item.id === panel && (item.only === undefined || item.only === cursor.target.kind),
   );
-  const panelDef = PANELS.find((item) => item.id === panel);
 
   const desk = (
     <div className="app">
@@ -557,145 +661,124 @@ export function App({
         盤面へ移動
       </a>
       <Header
-        workspaceRoot={workspace.store.root}
         targetKey={cursor.key}
         targetStates={targetStates}
         onTarget={cursor.setTarget}
-        device={devicePhase}
-        productName={device.connection?.info.productName}
-        theme={theme.preference}
-        onTheme={theme.setPreference}
-      />
-      <Rail
-        panel={panel}
-        onPanel={openPanel}
-        unavailable={{ overview: cornixOnly, behaviors: cornixOnly, typing: macOnly }}
-        counts={{
-          validation: summary.error + summary.warning,
-          device: isCornix && device.read !== undefined ? changed.length : undefined,
+        summary={summary}
+        onIssues={() => setPanel("validation")}
+        onUndo={ws.canUndo(cursor.key) ? undo : undefined}
+        reflect={{
+          count: compared ? changed.length : undefined,
+          pending: compared ? changed.length > 0 : ws.isPending(cursor.key),
+          onReflect: isCornix ? () => void reflectCornix() : reflectMac,
         }}
+        menu={(close) => (
+          <MoreItems
+            kind={cursor.target.kind}
+            onOpen={(next) => {
+              close();
+              setPanel(next);
+            }}
+            theme={theme.preference}
+            onTheme={theme.setPreference}
+          />
+        )}
+      />
+      <SaveAlert
+        state={save.state}
+        path={save.path}
+        onRetry={save.onRetry}
+        onReload={save.onReload}
       />
       <main className="desk" id="main">
-        <div className="center">
-          {cornixRecovery !== undefined ? (
-            <CornixRecovery
-              issue={cornixRecovery}
-              busy={busy}
-              onInitialize={() => void initializeWorkspace(cornixRecovery.store)}
-              onMigrate={() => {
-                if (cornixRecovery.kind === "legacy-binding")
-                  void ws.migrateBinding(cornixRecovery);
-                if (cornixRecovery.kind === "legacy-layout") void ws.migrateLayout(cornixRecovery);
-              }}
-              onReload={() => void ws.reload()}
+        {cornixRecovery !== undefined ? (
+          <CornixRecovery
+            issue={cornixRecovery}
+            busy={busy}
+            onInitialize={() => void initializeWorkspace(cornixRecovery.store)}
+            onMigrate={() => {
+              if (cornixRecovery.kind === "legacy-binding") void ws.migrateBinding(cornixRecovery);
+              if (cornixRecovery.kind === "legacy-layout") void ws.migrateLayout(cornixRecovery);
+            }}
+            onReload={() => void ws.reload()}
+          />
+        ) : macRecovery !== undefined && macLayout !== undefined ? (
+          <MacRecovery
+            layout={macLayout}
+            state={macRecovery}
+            busy={busy}
+            onCreate={() => void ws.createMacKeymap(macLayout)}
+            onReload={() => void ws.reload()}
+          />
+        ) : boards.length === 0 ? null : (
+          <>
+            <LayerThumbs
+              thumbs={thumbs}
+              layer={layer}
+              selectedId={selectedId}
+              onLayer={cursor.setLayer}
+              more={moreLayers}
             />
-          ) : macRecovery !== undefined && macLayout !== undefined ? (
-            <MacRecovery
-              layout={macLayout}
-              state={macRecovery}
-              busy={busy}
-              onCreate={() => void ws.createMacKeymap(macLayout)}
-              onReload={() => void ws.reload()}
-            />
-          ) : isCornix && cornix !== undefined && view !== undefined && table !== undefined ? (
-            <>
-              <CornixLayerBar
-                layerCount={view.capacities.layerCount}
-                hiddenLayers={overview?.hiddenLayers ?? []}
+            <div className="work">
+              <Board
+                key={cursor.key}
+                cells={cells}
                 layer={layer}
-                labels={workspace.labels}
-                onLayer={cursor.setLayer}
+                name={TARGET_LABEL[cursor.key]}
+                selectedId={selected?.id}
+                onSelect={select}
+                onEnter={() => editor.current?.focus()}
+                onClose={closeEditor}
+                onType={typeKey}
+                diffKeys={diffKeys}
+                diagnosticMarks={marks}
               />
-              <section className="stage" aria-label="盤面">
-                <CornixBoard
-                  view={view}
-                  table={table}
-                  layer={layer}
-                  labels={workspace.labels}
-                  selection={selection}
-                  onSelect={select}
-                  onEnter={() => inspectorHeading.current?.focus()}
-                  diffKeys={diffKeys}
-                  diagnosticMarks={marks}
+              {selected === undefined ? (
+                <p className="editor-hint">
+                  キーを選ぶと、ここで割り当てを変えられます。選んだまま手元のキーを打っても変わります。
+                </p>
+              ) : (
+                <KeyEditor
+                  headingRef={editor}
+                  cell={selected}
+                  slot={cursor.slot}
+                  onSlot={cursor.setSlot}
+                  multiTap={isCornix && selected.turn === undefined}
+                  holdable={selected.turn === undefined}
+                  supports={supports}
+                  supportsSlots={(slots) =>
+                    isCornix
+                      ? assignSlotsAllowed(cornix?.document, cornixPlace(), slots)
+                      : directKeycode(slots, supports) !== undefined
+                  }
+                  layers={allLayers.filter((number) => number > 0 && number !== layer)}
+                  allLayers={allLayers}
+                  labels={labels}
+                  table={isCornix ? table : undefined}
+                  canFallThrough={layer > 0 && supports("KC_TRNS")}
+                  issue={issue}
+                  onChange={changeSlots}
+                  onReset={
+                    !isCornix && layer === 0 && selected.keycode !== undefined
+                      ? resetMacKey
+                      : undefined
+                  }
+                  onRaw={assignRaw}
+                  onName={
+                    isCornix && selected.keycode !== undefined
+                      ? (name) => ws.editLabel(selected.keycode ?? "", name)
+                      : undefined
+                  }
+                  onClose={closeEditor}
                 />
-              </section>
-              <section className="picker-wrap" aria-label="keycode picker">
-                <Picker
-                  table={table}
-                  labels={workspace.labels}
-                  pickTarget={cursor.pickTarget}
-                  selectedKeycode={cornixKeycode}
-                  layers={[...jumpableLayers]}
-                  disabled={selection === undefined}
-                  onPick={pick}
-                />
-              </section>
-            </>
-          ) : macReady !== undefined && macLayout !== undefined ? (
-            <>
-              <MacLayerBar
-                layers={macLayerNumbers(macReady.document)}
-                layer={layer}
-                nextLayer={nextMacLayer(macReady.document)}
-                onLayer={cursor.setLayer}
-                onAddLayer={(next) => {
-                  ws.updateMac(macLayout, (document) => addMacLayer(document, next));
-                  cursor.setLayer(next);
-                }}
-              />
-              <section className="stage" aria-label="盤面">
-                <MacBoard
-                  document={macReady.document}
-                  layer={layer}
-                  labels={macLabels}
-                  selection={selection}
-                  onSelect={select}
-                  onEnter={() => inspectorHeading.current?.focus()}
-                  diagnosticMarks={marks}
-                />
-              </section>
-              <section className="picker-wrap" aria-label="keycode picker">
-                <Picker
-                  table={undefined}
-                  labels={macLabels}
-                  pickTarget={cursor.pickTarget}
-                  selectedKeycode={macKeycode}
-                  layers={[...jumpableLayers]}
-                  disabled={selection === undefined}
-                  isKeycodeEnabled={(keycode) => macKeycodeSupport(keycode).ok}
-                  disabledReason="kanata で表現できない"
-                  onPick={pick}
-                />
-              </section>
-            </>
-          ) : null}
-        </div>
-        <Inspector
-          headingRef={inspectorHeading}
-          mode={isCornix ? "cornix" : "mac"}
-          position={position}
-          keycode={currentKeycode}
-          passthroughKeycode={passthrough}
-          unassigned={layer === 0 ? "passthrough" : "none"}
-          table={isCornix ? table : undefined}
-          labels={isCornix ? workspace.labels : macLabels}
-          pickTarget={cursor.pickTarget}
-          onPickTarget={cursor.setPickTarget}
-          onEdit={editSelected}
-          onClear={clearSelected}
-          onLabel={ws.editLabel}
-          onJumpLayer={cursor.setLayer}
-          jumpableLayers={jumpableLayers}
-          location={location}
-          save={save}
-          onBackToBoard={focusBoard}
-          unavailable={unavailable}
-        />
+              )}
+            </div>
+          </>
+        )}
         {panel === undefined || panelDef === undefined ? null : (
           <PanelDialog
             key={panel}
             id={panel}
-            tone={PANEL_TONE[panel]}
             title={panelDef.label}
             subtitle={TARGET_LABEL[cursor.key]}
             size={panelSizes[panel] ?? (panel === "typing" ? "full" : "window")}
@@ -703,12 +786,11 @@ export function App({
             onClose={() => closePanel()}
           >
             {panel === "overview" ? (
-              cornix !== undefined && view !== undefined ? (
+              cornix !== undefined ? (
                 <OverviewPanel
                   document={cornix.document}
-                  definition={cornix.definition}
-                  view={view}
-                  labels={workspace.labels}
+                  boards={boards}
+                  labels={labels}
                   currentLayer={layer}
                   onRenameLayer={ws.editLayerLabel}
                   onOpenLayer={(next) => {
@@ -719,7 +801,7 @@ export function App({
                   onExportPdf={() => void ws.exportPdf(layer)}
                 />
               ) : (
-                <p>keymap.yaml を読み込めていないため表示できない。</p>
+                <p>Cornix LP の設定を読み込めていないため表示できない。</p>
               )
             ) : null}
             {panel === "behaviors" ? (
@@ -738,7 +820,7 @@ export function App({
                   }
                 />
               ) : (
-                <p>keymap.yaml を読み込めていないため表示できない。</p>
+                <p>Cornix LP の設定を読み込めていないため表示できない。</p>
               )
             ) : null}
             {panel === "validation" ? (
@@ -778,22 +860,16 @@ export function App({
                           workspaceDigest: cornix?.binding.definitionDigest,
                         }
                   }
-                  changed={changed}
-                  fatal={gate?.fatal ?? NO_DIAGNOSTICS}
-                  applyBlockedReason={blockedReason}
                   cornixReady={cornix !== undefined}
                   onConnect={() => void device.connect()}
                   onDisconnect={() => void device.disconnect()}
                   onRead={() => void device.readDevice(readContext())}
-                  onApply={() => closePanel(startApply)}
                   onRestore={() => void ws.restoreBackup()}
                 />
               ) : macLayout !== undefined && macState !== undefined ? (
                 <MacDevicePanel
                   layout={macLayout}
                   mac={macState}
-                  applyBlockedReason={macBlockedReason}
-                  onApply={() => closePanel(startMacApply)}
                   onTappingTerm={editTappingTerm}
                   onFlowTapTerm={editFlowTapTerm}
                   onExportKanata={() => void ws.exportKanata(macLayout)}
@@ -812,7 +888,7 @@ export function App({
                   applyBlockedReason={macBlockedReason}
                   records={trials}
                   onTappingTerm={editTappingTerm}
-                  onApply={startMacApply}
+                  onApply={reflectMac}
                   onRecord={(record) => setTrials((current) => [...current, record])}
                   onSaveLog={(log) => void saveTrialLog(macLayout, log)}
                   onClearRecords={() => setTrials([])}
@@ -848,37 +924,13 @@ export function App({
           </PanelDialog>
         )}
       </main>
-      <StatusBar
-        summary={summary}
-        onSeverity={(severity) => {
-          setValidationFilter(severity);
-          openPanel("validation");
-        }}
-        save={isCornix ? cornixSave.state : save.state}
-        savePath={isCornix ? cornixSave.path : save.path}
-        message={status.message}
-        progress={status.progress}
-        mode={
-          isCornix
-            ? {
-                kind: "cornix",
-                read: device.read !== undefined,
-                changedCount: changed.length,
-                applyBlockedReason: blockedReason,
-                onApply: startApply,
-              }
-            : {
-                kind: "mac",
-                applyBlockedReason: macBlockedReason,
-                onApply: startMacApply,
-              }
-        }
-      />
+      <Toast message={status.message} onClose={status.dismiss} />
       {macApply.view.phase !== "closed" && macLayout !== undefined ? (
         <MacApplyDialog
           view={macApply.view}
           layout={macLayout}
           document={macReady?.document}
+          labels={macLabels}
           onApply={() => void macApply.apply()}
           onReload={() => {
             macApply.close();
@@ -892,9 +944,12 @@ export function App({
           apply={apply}
           changed={changed}
           gate={gate}
-          labels={workspace.labels}
+          labels={labels}
           acknowledged={acknowledged}
-          backupRoundTrips={device.lastReadRoundTrips}
+          progress={device.reading}
+          device={device.read?.document}
+          desired={cornix?.document}
+          onRetry={() => void reflectCornix()}
           onAcknowledge={(ids) =>
             void apply.acknowledge({
               ids,

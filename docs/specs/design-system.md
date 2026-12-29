@@ -18,10 +18,10 @@ uiux-numa の token に無い本体固有の寸法（骨格の幅、パネルの
 
 ### 幾何由来の例外
 
-盤面と mini 盤面は実行時に大きさを実測して倍率を決めるため、token 化の対象から外れる。
+盤面と一覧の盤面は実行時に大きさを実測して倍率を決めるため、token 化の対象から外れる。
 
 - keycap の `--cap-font` / `--cap-sub-font` は、`useStageScale` と `useBoardScale` が返す 1u の px から TSX が算出する（[ui.md](./ui.md#keymap-editor)）
-- 盤面と mini 盤面のキーの位置と大きさ、picker の cell の位置と幅は TSX の inline style で与える
+- 盤面、縮小図、一覧のキーの位置と大きさは TSX の inline style で与える
 - `@media` の breakpoint（1100px）は CSS の値として残し、同じ行へ `geometric` の印を付ける
 
 `geometric` の印がある行は `design-system.test.ts` の直値検出から外す。
@@ -36,14 +36,13 @@ uiux-numa の token に無い本体固有の寸法（骨格の幅、パネルの
 - `tokens`: `styles/tokens/*.css` の `:root` 宣言と `@font-face`
 - `base`: 要素 selector への正規化だけを置く。`body` の色と書体、focus の輪、`code` の書体を持つ
 - `components`: 複数の画面で使う部品。Button と Icon
-- `features`: 画面の部位ごとの class。`shell.css`（header、rail、机、status bar）、`board.css`、`picker.css`、`inspector.css`、`panel.css`、`apply.css`、`workspace.css`
+- `features`: 画面の部位ごとの class。`shell.css`（header、「⋯」、通知、縮小図、画面の骨格）、`board.css`、`editor.css`（編集欄）、`panel.css`、`apply.css`、`workspace.css`
 - `utilities`: 1 目的の class（`visually-hidden`、`spacer`、`muted`、`hint`）と、reduced motion で全ての動きを止める規則
 
 `utilities` は最後の layer なので、reduced motion の規則は `components` と `features` の `transition` と `animation` より優先される。
 
-keycode の種類の class（`kind-*`）は面の色の custom property（`--key-bg` / `--key-fg`）だけを決める。
-選択中の表示は背景を直接上書きするため、種類の class と詳細度を競わない。
-役割色の組（`tone-*`）も `--tone` / `--on-tone` / `--tone-soft` / `--on-tone-soft` の custom property だけを決める。
+レイヤーの class（`layer-1`〜`layer-4`）は面の色の custom property だけを決め、盤面、縮小図、一覧、編集欄が同じものを使う。
+割り当ての有無の class（`is-assigned` など）は枠と文字の濃さだけを決める。
 
 <!-- @code src/ui/components/Button.tsx -->
 
@@ -93,13 +92,13 @@ SVG は `variants/tilt-confetti/dist/mark.svg` を `src/ui/icons/logo/keysync.sv
 
 ## FitText: サイズ固定・文字を縮小
 
-keycap、picker の cell、mini 盤面のキーは box の大きさを固定し、収まらない文字は `FitText` が font-size を段階的に縮めて収める。
+keycap、編集欄の一覧のキー、一覧の盤面のキーは box の大きさを固定し、収まらない文字は `FitText` が font-size を段階的に縮めて収める。
 
 - 基準の大きさは呼び出し側の CSS が決め、`FitText` は `--fit-scale` という掛け算の係数だけを持つ。例: `.keycap-main { font-size: calc(var(--cap-font) * var(--fit-scale, 1)); }`
 - 測定は `el.parentElement` の padding を除いた content box に対して行う
 - 縮小は `MIN_SCALE`（0.55）を下限とし、それでも収まらない場合は `overflow: hidden` と `text-overflow: ellipsis` が最終の fallback になる
 - 盤面の倍率の変更と window の resize では `fit-text-bus.ts` の `notifyFit()` が再計測を促す
-- picker のように大きさが百分率だけで決まり React の props が変わらない場所は、`observeFitContainer()` で container を直接 observe する
+- 編集欄の一覧のように大きさが比率だけで決まり React の props が変わらない場所は、`observeFitContainer()` で container を直接 observe する
 
 ## 機械検証
 
@@ -111,9 +110,9 @@ keycap、picker の cell、mini 盤面のキーは box の大きさを固定し�
 - token 以外の CSS は、`geometric` の印がある行を除いて生の px / rem を含まない
 - CSS のどこにも `!important` が出現しない
 - CSS と TSX が参照する custom property は、CSS のどこかで定義されるか、TSX が実行時に与える
-- CSS の class selector は TSX のリテラルの class 名か、`keycodeClass()` の値から作る `kind-*` に対応する。対応しない class は死んだ別名として扱う
+- CSS の class selector は TSX のリテラルの class 名に対応する。対応しない class は死んだ別名として扱う
 - reduced motion では全ての `transition` と `animation` を止め、Button の hover の拡大も止める
 - 2 組の icon がどちらも `ICON_NAMES` の 17 個をちょうど持ち、出典を記録し、色を `currentColor` だけで持つ
 - `sanitizeIconSvg` が全ての icon から `<title>`、`id`、`role="img"` を外し、形を残す
-- `color.css` は pop-toy の 24 役割を Light と Dark の両方に持ち、派生 token は役割色だけを参照する
+- `color.css` は pop-toy の 24 役割を Light と Dark の両方に持ち、派生 token は役割色だけを参照する。KeySync が足す hex は `--color-layer-4` だけにする
 - 本文と主要な操作の文字は 4.5:1、focus と操作の境界は 3:1 以上のコントラストを保つ

@@ -1,0 +1,269 @@
+<section class="editor" aria-label="左手 2 段目、外から 3 番目の編集">
+<div class="editor-press" tabindex="-1">
+<div class="editor-head">
+<div class="slots" role="radiogroup" aria-label="変える動作">
+<button type="button" role="radio" aria-checked="true" data-slot="tap" class="slot-chip">押す <strong>S</strong>
+</button>
+<button type="button" role="radio" aria-checked="false" data-slot="doubleTap" class="slot-chip">＋ 2 回押す</button>
+</div>
+<div class="toggles" role="group" aria-label="組み合わせる修飾キー">
+<button type="button" class="toggle" aria-pressed="false" aria-label="control を組み合わせる" title="control を組み合わせる">⌃</button>
+<button type="button" class="toggle" aria-pressed="false" aria-label="option を組み合わせる" title="option を組み合わせる">⌥</button>
+<button type="button" class="toggle" aria-pressed="false" aria-label="shift を組み合わせる" title="shift を組み合わせる">⇧</button>
+<button type="button" class="toggle" aria-pressed="false" aria-label="command を組み合わせる" title="command を組み合わせる">⌘</button>
+</div>
+<button type="button" class="text-btn">なしにする</button>
+<span class="spacer">
+</span>
+<button type="button" class="text-btn" aria-expanded="false">詳細</button>
+</div>
+<div class="picker">
+<div class="picker-sets" role="tablist" aria-label="キーの種類">
+<button type="button" role="tab" id="set-letters" aria-selected="true" aria-controls="picker-keys" class="picker-set">文字</button>
+<button type="button" role="tab" id="set-symbols" aria-selected="false" aria-controls="picker-keys" class="picker-set">記号・数字</button>
+<button type="button" role="tab" id="set-functions" aria-selected="false" aria-controls="picker-keys" class="picker-set">F キー・移動</button>
+<button type="button" role="tab" id="set-media" aria-selected="false" aria-controls="picker-keys" class="picker-set">メディア</button>
+<button type="button" role="tab" id="set-mouse" aria-selected="false" aria-controls="picker-keys" class="picker-set">マウス</button>
+<button type="button" role="tab" id="set-layers" aria-selected="false" aria-controls="picker-keys" class="picker-set">レイヤー</button>
+<button type="button" role="tab" id="set-special" aria-selected="false" aria-controls="picker-keys" class="picker-set">特殊</button>
+</div>
+<div class="picker-keys" id="picker-keys" role="tabpanel" aria-labelledby="set-letters">
+<div class="picker-row">
+<button type="button" data-keycode="KC_ESCAPE" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="Esc" title="KC_ESCAPE">
+<span class="keycap-main">Esc</span>
+</button>
+<button type="button" data-keycode="KC_1" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="1" title="KC_1">
+<span class="keycap-main">1</span>
+</button>
+<button type="button" data-keycode="KC_2" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="2" title="KC_2">
+<span class="keycap-main">2</span>
+</button>
+<button type="button" data-keycode="KC_3" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="3" title="KC_3">
+<span class="keycap-main">3</span>
+</button>
+<button type="button" data-keycode="KC_4" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="4" title="KC_4">
+<span class="keycap-main">4</span>
+</button>
+<button type="button" data-keycode="KC_5" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="5" title="KC_5">
+<span class="keycap-main">5</span>
+</button>
+<button type="button" data-keycode="KC_6" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="6" title="KC_6">
+<span class="keycap-main">6</span>
+</button>
+<button type="button" data-keycode="KC_7" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="7" title="KC_7">
+<span class="keycap-main">7</span>
+</button>
+<button type="button" data-keycode="KC_8" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="8" title="KC_8">
+<span class="keycap-main">8</span>
+</button>
+<button type="button" data-keycode="KC_9" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="9" title="KC_9">
+<span class="keycap-main">9</span>
+</button>
+<button type="button" data-keycode="KC_0" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="0" title="KC_0">
+<span class="keycap-main">0</span>
+</button>
+<button type="button" data-keycode="KC_MINUS" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="-" title="KC_MINUS">
+<span class="keycap-main">-</span>
+</button>
+<button type="button" data-keycode="KC_EQUAL" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="=" title="KC_EQUAL">
+<span class="keycap-main">=</span>
+</button>
+<button type="button" data-keycode="KC_INT3" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="¥" title="KC_INT3">
+<span class="keycap-main">¥</span>
+</button>
+<button type="button" data-keycode="KC_BSPACE" class="pk" style="flex-grow:2" aria-pressed="false" aria-label="⌫" title="KC_BSPACE">
+<span class="keycap-main">⌫</span>
+</button>
+</div>
+<div class="picker-row">
+<button type="button" data-keycode="KC_TAB" class="pk" style="flex-grow:1.75" aria-pressed="false" aria-label="⇥" title="KC_TAB">
+<span class="keycap-main">⇥</span>
+</button>
+<button type="button" data-keycode="KC_Q" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="Q" title="KC_Q">
+<span class="keycap-main">Q</span>
+</button>
+<button type="button" data-keycode="KC_W" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="W" title="KC_W">
+<span class="keycap-main">W</span>
+</button>
+<button type="button" data-keycode="KC_E" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="E" title="KC_E">
+<span class="keycap-main">E</span>
+</button>
+<button type="button" data-keycode="KC_R" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="R" title="KC_R">
+<span class="keycap-main">R</span>
+</button>
+<button type="button" data-keycode="KC_T" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="T" title="KC_T">
+<span class="keycap-main">T</span>
+</button>
+<button type="button" data-keycode="KC_Y" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="Y" title="KC_Y">
+<span class="keycap-main">Y</span>
+</button>
+<button type="button" data-keycode="KC_U" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="U" title="KC_U">
+<span class="keycap-main">U</span>
+</button>
+<button type="button" data-keycode="KC_I" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="I" title="KC_I">
+<span class="keycap-main">I</span>
+</button>
+<button type="button" data-keycode="KC_O" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="O" title="KC_O">
+<span class="keycap-main">O</span>
+</button>
+<button type="button" data-keycode="KC_P" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="P" title="KC_P">
+<span class="keycap-main">P</span>
+</button>
+<button type="button" data-keycode="KC_LBRACKET" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="[" title="KC_LBRACKET">
+<span class="keycap-main">[</span>
+</button>
+<button type="button" data-keycode="KC_RBRACKET" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="]" title="KC_RBRACKET">
+<span class="keycap-main">]</span>
+</button>
+<button type="button" data-keycode="KC_ENTER" class="pk" style="flex-grow:2.25" aria-pressed="false" aria-label="⏎" title="KC_ENTER">
+<span class="keycap-main">⏎</span>
+</button>
+</div>
+<div class="picker-row">
+<button type="button" data-keycode="KC_CAPSLOCK" class="pk" style="flex-grow:1.75" aria-pressed="false" aria-label="⇪" title="KC_CAPSLOCK">
+<span class="keycap-main">⇪</span>
+</button>
+<button type="button" data-keycode="KC_A" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="あ" title="KC_A">
+<span class="keycap-main">あ</span>
+</button>
+<button type="button" data-keycode="KC_S" class="pk" style="flex-grow:1" aria-pressed="true" aria-label="S" title="KC_S">
+<span class="keycap-main">S</span>
+</button>
+<button type="button" data-keycode="KC_D" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="D" title="KC_D">
+<span class="keycap-main">D</span>
+</button>
+<button type="button" data-keycode="KC_F" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="F" title="KC_F">
+<span class="keycap-main">F</span>
+</button>
+<button type="button" data-keycode="KC_G" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="G" title="KC_G">
+<span class="keycap-main">G</span>
+</button>
+<button type="button" data-keycode="KC_H" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="H" title="KC_H">
+<span class="keycap-main">H</span>
+</button>
+<button type="button" data-keycode="KC_J" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="J" title="KC_J">
+<span class="keycap-main">J</span>
+</button>
+<button type="button" data-keycode="KC_K" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="K" title="KC_K">
+<span class="keycap-main">K</span>
+</button>
+<button type="button" data-keycode="KC_L" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="L" title="KC_L">
+<span class="keycap-main">L</span>
+</button>
+<button type="button" data-keycode="KC_SCOLON" class="pk" style="flex-grow:1" aria-pressed="false" aria-label=";" title="KC_SCOLON">
+<span class="keycap-main">;</span>
+</button>
+<button type="button" data-keycode="KC_QUOTE" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="&#x27;" title="KC_QUOTE">
+<span class="keycap-main">&#x27;</span>
+</button>
+<button type="button" data-keycode="KC_NONUS_HASH" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="#" title="KC_NONUS_HASH">
+<span class="keycap-main">#</span>
+</button>
+<span style="flex-grow:2.25">
+</span>
+</div>
+<div class="picker-row">
+<span style="flex-grow:2.25">
+</span>
+<button type="button" data-keycode="KC_NONUS_BSLASH" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="\" title="KC_NONUS_BSLASH">
+<span class="keycap-main">\</span>
+</button>
+<button type="button" data-keycode="KC_Z" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="Z" title="KC_Z">
+<span class="keycap-main">Z</span>
+</button>
+<button type="button" data-keycode="KC_X" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="X" title="KC_X">
+<span class="keycap-main">X</span>
+</button>
+<button type="button" data-keycode="KC_C" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="C" title="KC_C">
+<span class="keycap-main">C</span>
+</button>
+<button type="button" data-keycode="KC_V" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="V" title="KC_V">
+<span class="keycap-main">V</span>
+</button>
+<button type="button" data-keycode="KC_B" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="B" title="KC_B">
+<span class="keycap-main">B</span>
+</button>
+<button type="button" data-keycode="KC_N" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="N" title="KC_N">
+<span class="keycap-main">N</span>
+</button>
+<button type="button" data-keycode="KC_M" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="M" title="KC_M">
+<span class="keycap-main">M</span>
+</button>
+<button type="button" data-keycode="KC_COMMA" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="," title="KC_COMMA">
+<span class="keycap-main">,</span>
+</button>
+<button type="button" data-keycode="KC_DOT" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="." title="KC_DOT">
+<span class="keycap-main">.</span>
+</button>
+<button type="button" data-keycode="KC_SLASH" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="/" title="KC_SLASH">
+<span class="keycap-main">/</span>
+</button>
+<button type="button" data-keycode="KC_INT1" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="_" title="KC_INT1">
+<span class="keycap-main">_</span>
+</button>
+<span style="flex-grow:1.75">
+</span>
+</div>
+<div class="picker-row">
+<span style="flex-grow:2.25">
+</span>
+<button type="button" data-keycode="KC_INT5" class="pk" style="flex-grow:1.25" aria-pressed="false" aria-label="無変換" title="KC_INT5">
+<span class="keycap-main">無変換</span>
+</button>
+<button type="button" data-keycode="KC_LANG2" class="pk" style="flex-grow:1.25" aria-pressed="false" aria-label="英数" title="KC_LANG2">
+<span class="keycap-main">英数</span>
+</button>
+<button type="button" data-keycode="KC_SPACE" class="pk" style="flex-grow:4" aria-pressed="false" aria-label="Space" title="KC_SPACE">
+<span class="keycap-main">Space</span>
+</button>
+<button type="button" data-keycode="KC_LANG1" class="pk" style="flex-grow:1.25" aria-pressed="false" aria-label="かな" title="KC_LANG1">
+<span class="keycap-main">かな</span>
+</button>
+<button type="button" data-keycode="KC_INT4" class="pk" style="flex-grow:1.25" aria-pressed="false" aria-label="変換" title="KC_INT4">
+<span class="keycap-main">変換</span>
+</button>
+<button type="button" data-keycode="KC_INT2" class="pk" style="flex-grow:1.25" aria-pressed="false" aria-label="カナ" title="KC_INT2">
+<span class="keycap-main">カナ</span>
+</button>
+<button type="button" data-keycode="KC_GRAVE" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="`" title="KC_GRAVE">
+<span class="keycap-main">`</span>
+</button>
+<button type="button" data-keycode="KC_BSLASH" class="pk" style="flex-grow:1" aria-pressed="false" aria-label="\" title="KC_BSLASH">
+<span class="keycap-main">\</span>
+</button>
+<span style="flex-grow:1.5">
+</span>
+</div>
+</div>
+</div>
+</div>
+<div class="editor-hold">
+<div class="editor-head">
+<h2>長押し</h2>
+<span class="hold-value">⇧⌘</span>
+<button type="button" class="text-btn" data-hold-clear="true">外す</button>
+</div>
+<div class="hold-grid" role="group" aria-label="長押しの修飾キー">
+<button type="button" class="toggle" data-hold="control" aria-pressed="false" aria-label="長押しで control" title="長押しで control" disabled="">⌃</button>
+<button type="button" class="toggle" data-hold="option" aria-pressed="false" aria-label="長押しで option" title="長押しで option" disabled="">⌥</button>
+<button type="button" class="toggle" data-hold="shift" aria-pressed="true" aria-label="長押しで shift" title="長押しで shift">⇧</button>
+<button type="button" class="toggle" data-hold="command" aria-pressed="true" aria-label="長押しで command" title="長押しで command">⌘</button>
+</div>
+<h3 id="hold-layers">レイヤーに移る</h3>
+<div class="hold-grid is-layers" role="group" aria-labelledby="hold-layers">
+<button type="button" class="toggle layer-1" data-hold-layer="1" aria-pressed="false" aria-label="長押しで レイヤー 1" title="レイヤー 1">1</button>
+<button type="button" class="toggle layer-2" data-hold-layer="2" aria-pressed="false" aria-label="長押しで レイヤー 2" title="レイヤー 2">2</button>
+<button type="button" class="toggle layer-3" data-hold-layer="3" aria-pressed="false" aria-label="長押しで レイヤー 3" title="レイヤー 3">3</button>
+<button type="button" class="toggle layer-4" data-hold-layer="4" aria-pressed="false" aria-label="長押しで レイヤー 4" title="レイヤー 4">4</button>
+</div>
+<p class="editor-issue">
+<span class="icon icon-sm" data-icon="warning" data-icon-style="dish" aria-hidden="true">
+<svg xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewBox="0 0 24 24">
+<path fill="currentColor" fill-opacity=".1" stroke="none" d="m18 12-.005 1.949-.016.643-.027.467-.037.378-.048.321-.06.28-.07.248-.082.223-.095.2-.106.181-.12.163-.133.148-.148.133-.163.12-.181.106-.2.095-.223.082-.248.07-.28.06-.321.048-.378.037-.467.027-.643.016L12 18l-1.949-.005-.643-.016-.467-.027-.378-.037-.321-.048-.28-.06-.248-.07-.223-.082-.2-.095-.181-.106-.163-.12-.148-.133-.133-.148-.12-.163-.106-.181-.095-.2-.082-.223-.07-.248-.06-.28-.048-.321-.037-.378-.027-.467-.016-.643L6 12l.005-1.949.016-.643.027-.467.037-.378.048-.321.06-.28.07-.248.082-.223.095-.2.106-.181.12-.163.133-.148.148-.133.163-.12.181-.106.2-.095.223-.082.248-.07.28-.06.321-.048.378-.037.467-.027.643-.016L12 6l1.949.005.643.016.467.027.378.037.321.048.28.06.248.07.223.082.2.095.181.106.163.12.148.133.133.148.12.163.106.181.095.2.082.223.07.248.06.28.048.321.037.378.027.467.016.643Z"/>
+<path fill="none" stroke="currentColor" d="m20.25 12-.007 2.68-.022.884-.037.642-.051.52-.066.441-.082.385-.097.342-.113.306-.129.275-.147.248-.164.225-.183.204-.204.183-.225.164-.248.147-.275.129-.306.113-.342.097-.385.082-.441.066-.52.051-.642.037-.884.022-2.68.007-2.68-.007-.884-.022-.642-.037-.52-.051-.441-.066-.385-.082-.342-.097-.306-.113-.275-.129-.248-.147-.225-.164-.204-.183-.183-.204-.164-.225-.147-.248-.129-.275-.113-.306-.097-.342-.082-.385-.066-.441-.051-.52-.037-.642-.022-.884L3.75 12l.007-2.68.022-.884.037-.642.051-.52.066-.441.082-.385.097-.342.113-.306.129-.275.147-.248.164-.225.183-.204.204-.183.225-.164.248-.147.275-.129.306-.113.342-.097.385-.082.441-.066.52-.051.642-.037.884-.022L12 3.75l2.68.007.884.022.642.037.52.051.441.066.385.082.342.097.306.113.275.129.248.147.225.164.204.183.183.204.164.225.147.248.129.275.113.306.097.342.082.385.066.441.051.52.037.642.022.884Z"/>
+<path fill="none" stroke="currentColor" d="M12 6.5v7"/>
+<path fill="none" stroke="currentColor" d="M12 17z"/>
+</svg>
+</span> Tap Dance 3 が無い</p>
+</div>
+</section>

@@ -22,7 +22,9 @@ export interface ApplyOptions {
 }
 
 /**
- * Apply の状態機械。backup → 差分確認 → 確認 → 書き込みと verify → 結果の順にだけ進む。
+ * Apply の状態機械。full read → backup → 確認 → 書き込みと verify → 結果の順にだけ進む。
+ *
+ * 人が決めるのは確認だけで、確認するまで 1 件も書かない（ADR 0059）。
  *
  * 書き込みを始める前はキャンセルでき、始めた後は「中断」だけを受け付ける。
  * 中断した状態は持ち越さず、full read からやり直させる（ADR 0005 / 0008）。
@@ -30,8 +32,8 @@ export interface ApplyOptions {
  */
 export function useApply({ say, setProgress }: ApplyOptions) {
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState<ApplyStep>("backup");
-  const [backupError, setBackupError] = useState<string | undefined>();
+  const [step, setStep] = useState<ApplyStep>("reading");
+  const [failure, setFailure] = useState<string | undefined>();
   const [state, setState] = useState<ApplyState | undefined>();
   const [roundTrips, setRoundTrips] = useState(0);
   const cancellation = useRef(false);
@@ -47,38 +49,53 @@ export function useApply({ say, setProgress }: ApplyOptions) {
     };
   }
 
-  /** modal を開き、読込済みの実機状態を backup として保存してから差分確認へ進む。 */
-  async function begin(input: {
-    readonly store: WorkspaceFileStore;
-    readonly deviceRead: ReadDeviceResult;
-    readonly gate: ApplyGateWithEvidence;
-  }): Promise<void> {
+  /** dialog を開き、実機の読み込みを待つ段階にする。 */
+  function startReading(): void {
     cancellation.current = false;
     setRoundTrips(0);
     setState(undefined);
-    setBackupError(undefined);
-    setStep("backup");
+    setFailure(undefined);
+    setStep("reading");
     setOpen(true);
+  }
+
+  /** 読み込みを待つ間にやめたか。やめた後に終わった読み込みで dialog を開き直さないために使う。 */
+  function wasCancelled(): boolean {
+    return cancellation.current;
+  }
+
+  /**
+   * 読み込んだ実機の状態から確認へ進む。書けるときは、その前に backup を保存する。
+   * 差分が無いか error があれば、書き込みが起きないので backup を取らずに確認だけを見せる。
+   */
+  async function begin(input: {
+    readonly store: WorkspaceFileStore;
+    readonly deviceRead: ReadDeviceResult;
+    readonly gate: ApplyGateWithEvidence | undefined;
+  }): Promise<void> {
+    startReading();
+    const { gate } = input;
+    if (gate === undefined || gate.fatal.length > 0) {
+      setStep("review");
+      return;
+    }
+    setStep("backup");
     try {
       const backupText = serializeVil(input.deviceRead.document);
       await input.store.writeText(backupPath(), backupText);
       await input.store.writeText(WORKSPACE_LAYOUT.latestBackup, backupText);
     } catch (error) {
-      setBackupError(errorMessage(error));
-      say(errorMessage(error));
+      setFailure(`いまの設定を控えられないため、書き込みへ進まない。${errorMessage(error)}`);
       return;
     }
-    setStep("diff");
+    if (cancellation.current) return;
+    setStep("review");
     try {
-      setState(confirmation(input.gate, input.deviceRead.snapshot));
+      setState(confirmation(gate, input.deviceRead.snapshot));
     } catch (error) {
       setState(undefined);
       say(errorMessage(error));
     }
-  }
-
-  function next(): void {
-    if (step === "diff") setStep("confirm");
   }
 
   /** 確認段階の acknowledge。保存できたら gate を評価し直し、書き込める状態かを決め直す。 */
@@ -112,6 +129,7 @@ export function useApply({ say, setProgress }: ApplyOptions) {
     readonly deviceRead: ReadDeviceResult;
     readonly gate: ApplyGateWithEvidence | undefined;
     readonly reread: () => Promise<void>;
+    readonly onCompleted: () => void;
   }): Promise<void> {
     if (state?.phase !== "awaitingConfirmation" || input.gate === undefined) return;
     try {
@@ -155,16 +173,13 @@ export function useApply({ say, setProgress }: ApplyOptions) {
         if (current.phase === "aborted") break;
       }
       if (current.phase !== "completed") {
-        say("Applyを中断した。再接続後にfull readからやり直してください");
         return;
       }
+      input.onCompleted();
       try {
         await input.reread();
-        say("実機に反映した（電源断後の永続化は未確認）");
       } catch (error) {
-        say(
-          `実機に反映したが、反映後のfull readに失敗した: ${errorMessage(error)}。再接続してfull readからやり直してください`,
-        );
+        setFailure(errorMessage(error));
       }
     } catch (error) {
       say(errorMessage(error));
@@ -173,14 +188,13 @@ export function useApply({ say, setProgress }: ApplyOptions) {
     }
   }
 
-  /** 書き込み中は中断、それ以外は modal を閉じる。 */
+  /** 書き込み中は中断、それ以外は dialog を閉じる。 */
   function cancel(): void {
     cancellation.current = true;
     if (state?.phase === "writing") {
       setState((current) =>
         current?.phase === "writing" ? abortApply(current, "user-cancelled") : current,
       );
-      say("Applyを中断した。進行中のI/Oの完了を待っています");
       return;
     }
     setOpen(false);
@@ -191,17 +205,19 @@ export function useApply({ say, setProgress }: ApplyOptions) {
     setOpen(false);
     setState(undefined);
     setRoundTrips(0);
-    setBackupError(undefined);
+    setFailure(undefined);
   }
 
   return {
     open,
     step,
-    backupError,
+    failure,
     state,
     roundTrips,
+    startReading,
+    wasCancelled,
+    fail: setFailure,
     begin,
-    next,
     acknowledge,
     write,
     cancel,

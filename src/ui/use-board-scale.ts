@@ -17,7 +17,7 @@ export interface BoardScalePreset {
 /** Keymap editorの盤面。狭い窓でも読め、広い窓でも間延びしない幅に収める。 */
 export const KEYMAP_BOARD_SCALE: BoardScalePreset = {
   minUnit: 30,
-  maxUnit: 52,
+  maxUnit: 80,
   minGap: 3,
   gapRatio: 0.09,
 };
@@ -80,13 +80,11 @@ export function useBoardScale(
  * 盤面の台（stage）の幅と高さを実測し、盤面全体が収まる1uのpx倍率を返す。
  *
  * `ref`は大きさが外から決まる要素（grid の行と列で決まる台）へ付ける。盤面自身の大きさで高さが決まる要素を
- * 測ると、倍率が自分の出力へ依存するためである。`reserveRef`の要素（encoder の帯）の高さと、台の padding と
- * 行間は盤面に使えない高さとして引く。帯の高さは倍率に依らない。
+ * 測ると、倍率が自分の出力へ依存するためである。台の padding は盤面に使えない分として引く。
  */
 export function useStageScale(
   metrics: BoardMetrics,
   preset: BoardScalePreset,
-  reserveRef?: React.RefObject<HTMLElement | null>,
 ): {
   readonly ref: React.RefObject<HTMLDivElement | null>;
   readonly scale: BoardScale;
@@ -101,14 +99,9 @@ export function useStageScale(
       const style = window.getComputedStyle(element);
       const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
       const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-      const reserve = reserveRef?.current;
-      const reserved =
-        reserve === null || reserve === undefined
-          ? 0
-          : reserve.offsetHeight + (parseFloat(style.rowGap) || 0);
       const next = {
         width: Math.max(0, element.clientWidth - padX),
-        height: Math.max(0, element.clientHeight - padY - reserved),
+        height: Math.max(0, element.clientHeight - padY),
       };
       setAvailable((current) =>
         current.width === next.width && current.height === next.height ? current : next,
@@ -116,10 +109,9 @@ export function useStageScale(
     };
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    if (reserveRef?.current) observer.observe(reserveRef.current);
     measure();
     return () => observer.disconnect();
-  }, [reserveRef]);
+  }, []);
 
   const unit = fitUnit(metrics, available, { min: preset.minUnit, max: preset.maxUnit });
 

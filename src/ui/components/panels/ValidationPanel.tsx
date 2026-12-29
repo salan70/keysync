@@ -6,7 +6,8 @@ import type { Diagnostic, Severity } from "../../../core/validation/types.ts";
 import type { VilDocument } from "../../../core/vil/types.ts";
 import { keycodeLabel, type WorkspaceLabels } from "../../../workspace/labels.ts";
 import { macKeymapPath } from "../../../workspace/layout.ts";
-import { canJumpTo, groupDiagnostics, SEVERITY_VIEW, subjectLabel } from "../../diagnostics.ts";
+import { canJumpTo, groupDiagnostics, SEVERITY_VIEW } from "../../diagnostics.ts";
+import { subjectLabel } from "../../place-names.ts";
 import { describeDevices, kanataDeviceText } from "../../mac-references.ts";
 import type { MacWorkspaceState } from "../../mac-workspace.ts";
 import { Button } from "../Button.tsx";
@@ -76,9 +77,9 @@ export function ValidationPanel({
     <>
       <section aria-labelledby="diag-title">
         <h3 id="diag-title" className="section-title">
-          診断 {filtered.length} 件
+          {filtered.length} 件
         </h3>
-        <div className="filters" role="group" aria-label="severity で絞り込む">
+        <div className="filters" role="group" aria-label="種類で絞り込む">
           {FILTERS.map(([value, label]) => (
             <button
               key={label}
@@ -91,7 +92,7 @@ export function ValidationPanel({
             </button>
           ))}
         </div>
-        {groups.length === 0 ? <p className="muted">該当する診断は無い。</p> : null}
+        {groups.length === 0 ? <p className="muted">問題は見つかっていない。</p> : null}
         <ul className="diags">
           {groups.map((group) => {
             const [first, ...rest] = group.items;
@@ -116,7 +117,7 @@ export function ValidationPanel({
                           })
                         }
                       >
-                        同じ code の残り {rest.length} 件を{open ? "畳む" : "表示"}
+                        同じ種類の残り {rest.length} 件を{open ? "畳む" : "表示"}
                       </button>
                     </li>
                   )}
@@ -127,8 +128,7 @@ export function ValidationPanel({
           })}
         </ul>
         <p className="hint">
-          Apply を止めるかは Apply 側の判定で決まる。error は常に止め、warning は Apply
-          の確認で承認する。
+          エラーがあると反映できない。警告は、反映の確認で 1 件ずつ承認すると反映できる。
         </p>
       </section>
       {references}

@@ -1,0 +1,252 @@
+/* 下段の編集欄。左で押したときのキー、右で長押しを選ぶ。 */
+@layer features {
+  .editor,
+  .editor-hint {
+    min-width: 0;
+    min-height: 0;
+    padding: var(--space-300) var(--space-400);
+    border-radius: var(--radius-card) 0 0 0;
+    background: var(--color-surface-container);
+  }
+  .editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--layout-hold-width);
+    gap: var(--space-500);
+    overflow: auto;
+  }
+  .editor-hint {
+    display: grid;
+    place-content: center;
+    color: var(--color-on-surface-variant);
+    text-align: center;
+  }
+  .editor-press,
+  .editor-hold {
+    display: grid;
+    align-content: start;
+    gap: var(--space-200);
+    min-width: 0;
+  }
+  /* 左の列だけで足りるときは幅を使い切る（ノブ）。 */
+  .editor-press:only-child {
+    grid-column: 1 / -1;
+  }
+  .editor-hold {
+    padding-inline-start: var(--space-500);
+    border-inline-start: var(--border-width-thin) solid var(--color-surface-variant);
+  }
+  .editor-head {
+    display: flex;
+    gap: var(--space-300);
+    align-items: center;
+    min-height: var(--size-control-height-sm);
+    white-space: nowrap;
+  }
+  .editor-head h2 {
+    font-size: var(--font-size-md);
+  }
+  .editor-hold h3 {
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-regular);
+  }
+  .slots,
+  .toggles {
+    display: flex;
+    gap: var(--space-100);
+  }
+  .slot-chip {
+    min-height: var(--size-control-height-sm);
+    padding: 0 var(--space-300);
+    border: var(--border-width-thick) solid transparent;
+    border-radius: var(--radius-control);
+    background: none;
+  }
+  .slot-chip:hover {
+    background: var(--color-surface);
+  }
+  .slot-chip[aria-checked="true"] {
+    border-color: var(--color-on-surface);
+    background: var(--color-surface);
+  }
+  .toggle {
+    min-width: var(--size-control-height-sm);
+    min-height: var(--size-control-height-sm);
+    padding: 0;
+    border: var(--border-width-thin) solid var(--color-key-edge);
+    border-radius: var(--radius-control);
+    background: var(--layer-bg, var(--color-surface));
+    color: var(--layer-fg, var(--color-on-surface));
+  }
+  .toggle:hover:not(:disabled) {
+    border-color: var(--color-on-surface);
+  }
+  .toggle:disabled {
+    opacity: 0.35;
+  }
+  .toggle[aria-pressed="true"] {
+    border-color: var(--color-on-surface);
+    background: var(--color-on-surface);
+    color: var(--color-surface);
+    font-weight: var(--font-weight-bold);
+  }
+  .text-btn {
+    min-height: var(--size-target-min);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-on-surface-variant);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .text-btn:hover {
+    color: var(--color-on-surface);
+  }
+
+  .picker {
+    display: grid;
+    grid-template-columns: var(--layout-picker-sets) minmax(0, 1fr);
+    gap: var(--space-300);
+    align-items: start;
+  }
+  .picker-sets {
+    display: grid;
+  }
+  .picker-set {
+    min-height: var(--size-target-min);
+    padding: var(--space-50) var(--space-200);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--color-on-surface-variant);
+    text-align: start;
+  }
+  .picker-set:hover {
+    background: var(--color-surface);
+  }
+  .picker-set[aria-selected="true"] {
+    background: var(--color-surface);
+    color: var(--color-on-surface);
+    font-weight: var(--font-weight-bold);
+  }
+  .picker-keys {
+    display: grid;
+    gap: var(--space-100);
+    min-width: 0;
+  }
+  .picker-row {
+    display: flex;
+    gap: var(--space-100);
+    height: var(--layout-picker-row);
+    min-width: 0;
+  }
+  .picker-row > :not(.picker-label) {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .picker-label {
+    flex: none;
+    align-self: center;
+    width: var(--layout-picker-label);
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-xs);
+  }
+  .pk {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    overflow: hidden;
+    border: var(--border-width-thin) solid var(--color-key-edge);
+    border-radius: var(--radius-key-small);
+    background: var(--color-surface);
+  }
+  .pk:hover {
+    border-color: var(--color-on-surface);
+  }
+  .pk .keycap-main {
+    font-size: calc(var(--font-size-code) * var(--fit-scale, 1));
+    font-weight: var(--font-weight-regular);
+  }
+  .pk[aria-pressed="true"] {
+    border-color: var(--color-on-surface);
+    background: var(--color-on-surface);
+    color: var(--color-surface);
+  }
+  .pk[aria-pressed="true"] .keycap-main {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .hold-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-100);
+  }
+  .hold-grid .toggle {
+    min-height: var(--size-control-height-md);
+  }
+  .hold-grid.is-layers {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .hold-grid.is-layers .toggle {
+    min-height: var(--size-control-height-sm);
+  }
+  .hold-value {
+    overflow: hidden;
+    font-weight: var(--font-weight-bold);
+    text-overflow: ellipsis;
+  }
+  .editor-issue {
+    color: var(--color-warning);
+    font-size: var(--font-size-xs);
+  }
+
+  .key-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-300) var(--space-500);
+    align-items: start;
+  }
+  .key-details > p {
+    grid-column: 1 / -1;
+  }
+
+  /* 編集欄とパネルで共通の入力欄。 */
+  .field {
+    display: grid;
+    gap: var(--space-100);
+    min-width: 0;
+  }
+  .field > label {
+    font-weight: var(--font-weight-bold);
+  }
+  .field-row {
+    display: flex;
+    gap: var(--space-200);
+    min-width: 0;
+  }
+  .field input,
+  .num input,
+  .ov-name {
+    min-width: 0;
+    min-height: var(--size-control-height-sm);
+    padding: 0 var(--space-300);
+    border: var(--border-width-thin) solid var(--color-outline);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+  }
+  .field-row input {
+    flex: 1;
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: var(--layout-kv-label) minmax(0, 1fr);
+    gap: var(--space-100) var(--space-300);
+  }
+  .kv dt {
+    color: var(--color-on-surface-variant);
+  }
+  .kv dd {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

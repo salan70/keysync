@@ -8,7 +8,6 @@ const UI_PATH = fileURLToPath(new URL(".", import.meta.url));
 const STYLES_PATH = join(UI_PATH, "styles");
 const TOKENS_PATH = join(STYLES_PATH, "tokens");
 const COLOR_TOKEN_PATH = join(TOKENS_PATH, "color.css");
-const KEYCODE_LABELS_PATH = join(UI_PATH, "keycode-labels.ts");
 
 /**
  * 幾何由来で token 化できない宣言に付ける印。宣言と同じ行のコメント内に含む文字列で判定する
@@ -119,17 +118,13 @@ test("CSSとTSXが参照するcustom propertyはすべてCSSで定義される�
   deepStrictEqual([...new Set(offenders)], []);
 });
 
-test("CSSのclass selectorはTSXのclass名か、keycodeClass()の値から作るkind-*に対応する", () => {
+test("CSSのclass selectorはTSXのclass名に対応する", () => {
   const source = sourceText();
-  const kinds = keycodeClassValues();
-  ok(kinds.length > 0, "keycodeClass()の返り値を読めない");
   const offenders = styleFiles()
     .filter((path) => !path.startsWith(TOKENS_PATH))
     .flatMap((path) =>
       extractClassSelectors(readFileSync(path, "utf8"))
         .filter((className) => {
-          if (className.startsWith("kind-") && kinds.includes(className.slice("kind-".length)))
-            return false;
           return !new RegExp(`(^|[^A-Za-z0-9_-])${escapeRegExp(className)}($|[^A-Za-z0-9_-])`).test(
             source,
           );
@@ -170,14 +165,6 @@ function sourceText(): string {
   return sourceFiles()
     .map((path) => readFileSync(path, "utf8"))
     .join("\n");
-}
-
-/** `keycodeClass()`の本体から返り値の文字列を読む。 */
-function keycodeClassValues(): readonly string[] {
-  const text = readFileSync(KEYCODE_LABELS_PATH, "utf8");
-  const start = text.indexOf("export function keycodeClass");
-  const body = text.slice(start, text.indexOf("\n}\n", start));
-  return [...body.matchAll(/(?:return|\?|:) "([a-z-]+)"/g)].map((found) => found[1]!);
 }
 
 function walk(root: string): readonly string[] {

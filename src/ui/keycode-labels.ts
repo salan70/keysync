@@ -56,7 +56,7 @@ export function keycodeDisplay(
         role: modifierSymbol(lexeme.modifier),
       };
     case "oneShotMod":
-      return { primary: modifierSymbol(lexeme.modifier), role: "one-shot" };
+      return { primary: modifierSymbol(lexeme.modifier), role: "次の 1 打" };
     case "layerSwitch": {
       const primary =
         lexeme.inner === undefined
@@ -93,7 +93,8 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   DELETE: "Del",
   ENTER: "⏎",
   ESCAPE: "Esc",
-  GESC: "Esc\n` ~",
+  ESC: "Esc",
+  GESC: "Esc",
   SPACE: "Space",
   TAB: "⇥",
   CAPSLOCK: "⇪",
@@ -105,7 +106,7 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   RSHIFT: "⇧",
   RALT: "⌥",
   RGUI: "⌘",
-  MUTE: "Mute",
+  MUTE: "消音",
   PSCREEN: "Print\nScreen",
   SCROLLLOCK: "Scroll\nLock",
   PAUSE: "Pause",
@@ -170,59 +171,59 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   LT: "<",
   GT: ">",
   QUES: "?",
-  LANG1: "LANG1",
-  LANG2: "LANG2",
-  INT1: "_\n\\",
-  INT2: "KANA",
-  INT3: "JYEN",
-  INT4: "HENK",
-  INT5: "MHEN",
-  NONUS_HASH: "~\n#",
-  NONUS_BSLASH: "|\n\\",
-  VOLD: "Vol −",
-  VOLU: "Vol +",
-  MPRV: "Prev",
-  MPLY: "Play",
-  MNXT: "Next",
-  MSTP: "Stop",
-  MRWD: "Rew",
-  MFFD: "FF",
-  EJCT: "Eject",
+  LANG1: "かな",
+  LANG2: "英数",
+  INT1: "_",
+  INT2: "カナ",
+  INT3: "¥",
+  INT4: "変換",
+  INT5: "無変換",
+  NONUS_HASH: "#",
+  NONUS_BSLASH: "\\",
+  VOLD: "音量−",
+  VOLU: "音量＋",
+  MPRV: "前の曲",
+  MPLY: "再生",
+  MNXT: "次の曲",
+  MSTP: "停止",
+  MRWD: "巻戻し",
+  MFFD: "早送り",
+  EJCT: "取出し",
   MSEL: "Media\nSelect",
-  BRID: "Bri −",
-  BRIU: "Bri +",
+  BRID: "輝度−",
+  BRIU: "輝度＋",
   MISSION_CONTROL: "Mission\nControl",
   LAUNCHPAD: "Launch\npad",
   ASSISTANT: "Assist",
-  PWR: "Power",
-  SLEP: "Sleep",
-  WAKE: "Wake",
-  CALC: "Calc",
-  MAIL: "Mail",
-  MYCM: "My\nComputer",
-  WSCH: "Web\nSearch",
-  WHOM: "Web\nHome",
-  WBAK: "Web\nBack",
-  WFWD: "Web\nForward",
-  WSTP: "Web\nStop",
-  WREF: "Web\nReload",
-  WFAV: "Web\nFavorites",
-  MS_UP: "Mouse\n↑",
-  MS_DOWN: "Mouse\n↓",
-  MS_LEFT: "Mouse\n←",
-  MS_RIGHT: "Mouse\n→",
-  BTN1: "Click\nLeft",
-  BTN2: "Click\nRight",
-  BTN3: "Click\nMiddle",
-  BTN4: "Button\n4",
-  BTN5: "Button\n5",
-  WH_U: "Wheel\n↑",
-  WH_D: "Wheel\n↓",
-  WH_L: "Wheel\n←",
-  WH_R: "Wheel\n→",
-  ACL0: "Accel\n0",
-  ACL1: "Accel\n1",
-  ACL2: "Accel\n2",
+  PWR: "電源",
+  SLEP: "スリープ",
+  WAKE: "復帰",
+  CALC: "電卓",
+  MAIL: "メール",
+  MYCM: "PC",
+  WSCH: "検索",
+  WHOM: "ホーム",
+  WBAK: "戻る",
+  WFWD: "進む",
+  WSTP: "中止",
+  WREF: "再読込",
+  WFAV: "お気に入り",
+  MS_UP: "マウス↑",
+  MS_DOWN: "マウス↓",
+  MS_LEFT: "マウス←",
+  MS_RIGHT: "マウス→",
+  BTN1: "左クリック",
+  BTN2: "右クリック",
+  BTN3: "中クリック",
+  BTN4: "ボタン4",
+  BTN5: "ボタン5",
+  WH_U: "スクロール↑",
+  WH_D: "スクロール↓",
+  WH_L: "スクロール←",
+  WH_R: "スクロール→",
+  ACL0: "速さ1",
+  ACL1: "速さ2",
+  ACL2: "速さ3",
   CAPS_WORD: "Caps\nWord",
   LEAD: "Leader",
   LOCK: "Lock",
@@ -240,8 +241,6 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
 export function basicLabel(keycode: string): string {
   const canonical = keycode.startsWith("KC_") ? keycode : `KC_${keycode}`;
   const name = canonical.replace(/^KC_/, "");
-  const shifted = shiftedOf(canonical);
-  if (shifted !== undefined) return `${shortLabel(shifted)}\n${shortLabel(canonical)}`;
   const explicit = SHORT_LABELS[name];
   if (explicit !== undefined) return explicit;
   return shortLabel(name);
@@ -286,6 +285,34 @@ export function modifierSymbol(modifier: string): string {
     .join("");
 }
 
+/** `keyText` の結果。keycap の主の文字と、添える短い語。 */
+export interface KeyText {
+  readonly main: string;
+  readonly sub?: string;
+}
+
+/** キー 1 つ分の keycode を 1 行の文字にする。組み合わせの修飾キーは「⌘C」のように前へ付ける。 */
+export function keyText(
+  keycode: string,
+  labels: WorkspaceLabels,
+  table?: ReturnType<typeof createKeycodeTable>,
+): KeyText {
+  const display = keycodeDisplay(keycode, labels, table, { compact: true });
+  const main = display.primary.replace(/\n/g, " ");
+  if (display.role === undefined) {
+    const lexeme = classifyKeycode(keycode);
+    const shiftedLetter =
+      display.name === undefined &&
+      lexeme.kind === "modified" &&
+      PURE_SHIFT_MODIFIERS.has(lexeme.modifier) &&
+      shiftedOf(canonicalKeycode(lexeme.inner)) === undefined;
+    return { main: shiftedLetter ? `⇧${main}` : main };
+  }
+  return classifyKeycode(keycode).kind === "modified"
+    ? { main: `${display.role}${main}` }
+    : { main, sub: display.role };
+}
+
 export function layerActionLabel(action: string): string {
   switch (action) {
     case "momentary":
@@ -293,49 +320,16 @@ export function layerActionLabel(action: string): string {
     case "layerMod":
       return "hold";
     case "toggle":
-      return "toggle";
+      return "切替";
     case "to":
-      return "stay";
+      return "移る";
     case "tapToggle":
-      return "tap-toggle";
+      return "押す・固定";
     case "default":
-      return "default";
+      return "既定";
     case "oneShot":
-      return "one-shot";
+      return "次の 1 打";
     default:
       return action;
-  }
-}
-
-export function describeDisplayKeycode(
-  keycode: string,
-  table?: ReturnType<typeof createKeycodeTable> | undefined,
-): string {
-  return describeKeycode(keycode, table);
-}
-
-/** keycodeの語彙から意味別のclassを決める。盤面とOverviewで同じ分類を使う。 */
-export function keycodeClass(keycode: string): string {
-  const lexeme = classifyKeycode(keycode);
-  switch (lexeme.kind) {
-    case "modified":
-      return "mod";
-    case "modTap":
-    case "oneShotMod":
-      return "mod-tap";
-    case "layerSwitch":
-      return lexeme.inner === undefined ? "layer" : "layer-tap";
-    case "tapDance":
-      return "tapdance";
-    case "custom":
-    case "macro":
-    case "numeric":
-    case "unknown":
-      return "custom";
-    case "none":
-      return "none";
-    case "basic":
-    case "transparent":
-      return "basic";
   }
 }

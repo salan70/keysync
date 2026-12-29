@@ -57,7 +57,7 @@ export function useDevice({ say, setProgress, onStale }: DeviceOptions) {
     if (connection === undefined) return;
     return connection.onDisconnect(() => {
       invalidate();
-      say("deviceが切断された。再接続してfull readからやり直してください");
+      say("Cornix LP の接続が切れた");
     });
     // 購読は接続ごとに張り替える。
   }, [connection]);
@@ -67,7 +67,7 @@ export function useDevice({ say, setProgress, onStale }: DeviceOptions) {
     const adapter = new WebHidAdapter();
     const next = (await adapter.reacquire()) ?? (await adapter.request());
     if (next === undefined) {
-      say("Vial deviceが選択されなかった");
+      say("キーボードが選ばれなかった");
       return undefined;
     }
     invalidate();
@@ -77,7 +77,7 @@ export function useDevice({ say, setProgress, onStale }: DeviceOptions) {
 
   async function connect(): Promise<void> {
     try {
-      if ((await acquire()) !== undefined) say("接続済み");
+      await acquire();
     } catch (error) {
       say(errorMessage(error));
     }

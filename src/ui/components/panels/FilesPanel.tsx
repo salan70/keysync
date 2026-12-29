@@ -5,15 +5,12 @@ import type { KeymapVariantsView } from "../../state/use-keymap-variants.ts";
 import { Button } from "../Button.tsx";
 import { Icon } from "../Icon.tsx";
 
-export const USER_GUIDE_URL =
-  "https://github.com/salan70/keysync/blob/main/docs/user-guide/web-ui.md";
-
 const ICON_STYLE_OPTIONS: readonly { readonly value: IconStyle; readonly label: string }[] = [
   { value: "dish", label: "凹みあり" },
   { value: "flat", label: "凹みなし" },
 ];
 
-/** ファイル。.vil の読込・書出、ディスクからの再読込、表示の設定、利用者ガイド。 */
+/** 保存した配列・読み書き。名前を付けた配列、.vil の読み書き、ファイルの読み直し、アイコンの見た目。 */
 export function FilesPanel({
   cornixReady,
   canReload,
@@ -51,39 +48,22 @@ export function FilesPanel({
     nameProblem === undefined &&
     canSaveVariant(name, hasActiveFile);
   const saveReason = !hasActiveFile
-    ? "適用対象のファイルを読み込めていないため保持できない。"
+    ? "設定を読み込めていないため保存できない。"
     : variantsBlockedReason;
   return (
     <div className="steps">
-      <section className="step">
-        <h3 className="section-title">.vil</h3>
-        <p>
-          読込は目標状態（keymap.yaml）を置き換えて保存する。実機には書き込まない。書出は
-          keysync/generated/ に保存する。
-        </p>
-        <div className="row">
-          <Button size="small" appearance="secondary" disabled={!cornixReady} onClick={onImportVil}>
-            VIL 読込…
-          </Button>
-          <Button size="small" appearance="secondary" disabled={!cornixReady} onClick={onExportVil}>
-            VIL 書出
-          </Button>
-        </div>
-        {cornixReady ? null : <p className="hint">keymap.yaml を読み込めていないため使えない。</p>}
-      </section>
       <section className="step" data-keymap-variants>
-        <h3 className="section-title">保持したキーマップ（{targetLabel}）</h3>
+        <h3 className="section-title">保存した配列（{targetLabel}）</h3>
         <p>
-          現在の内容に名前を付けて保持し、あとで切り替える。切り替えは適用対象のファイルを書き換えるだけで、実機と
-          kanata へは別途適用する。
+          いまの配列に名前を付けて残し、あとで切り替える。切り替えたあと「反映」を押すまで、キーボードは変わらない。
         </p>
         <p className="hint">
           {matched === undefined
-            ? "現在の内容は未保持。"
-            : `現在の内容は ${matched} と一致している。`}
+            ? "いまの配列は、まだ名前を付けていない。"
+            : `いまの配列は「${matched}」と同じ。`}
         </p>
         {variants.length === 0 ? (
-          <p className="hint">保持したものはない。</p>
+          <p className="hint">保存した配列はない。</p>
         ) : (
           <ul className="variant-list">
             {variants.map((variant) => (
@@ -124,7 +104,7 @@ export function FilesPanel({
             void variantsView.save(name).then(() => setName(""));
           }}
         >
-          <label htmlFor="variant-name">名前を付けて保持</label>
+          <label htmlFor="variant-name">名前を付けて保存</label>
           <div className="field-row">
             <input
               id="variant-name"
@@ -134,7 +114,7 @@ export function FilesPanel({
               onChange={(event) => setName(event.target.value)}
             />
             <Button size="small" appearance="secondary" type="submit" disabled={!canSave}>
-              現在の内容を保持
+              保存する
             </Button>
           </div>
         </form>
@@ -145,12 +125,28 @@ export function FilesPanel({
         )}
       </section>
       <section className="step">
-        <h3 className="section-title">ディスクから再読込</h3>
+        <h3 className="section-title">Vial の .vil ファイル</h3>
         <p>
-          外部エディタで変えたファイルを取り込む。保存の競合もここで解ける。未保存の編集は取り込まない。
+          読み込むと、いまの Cornix LP の配列を置き換える。書き出し先は
+          keysync/generated/。どちらもキーボードには書き込まない。
         </p>
+        <div className="row">
+          <Button size="small" appearance="secondary" disabled={!cornixReady} onClick={onImportVil}>
+            .vil を読み込む
+          </Button>
+          <Button size="small" appearance="secondary" disabled={!cornixReady} onClick={onExportVil}>
+            .vil を書き出す
+          </Button>
+        </div>
+        {cornixReady ? null : (
+          <p className="hint">Cornix LP の設定を読み込めていないため使えない。</p>
+        )}
+      </section>
+      <section className="step">
+        <h3 className="section-title">ファイルを読み直す</h3>
+        <p>ほかのエディターや AI で変えたファイルを画面に取り込む。</p>
         <Button size="small" appearance="secondary" disabled={!canReload} onClick={onReload}>
-          再読込
+          読み直す
         </Button>
       </section>
       <section className="step">
@@ -173,13 +169,6 @@ export function FilesPanel({
             </label>
           ))}
         </fieldset>
-      </section>
-      <section className="step">
-        <h3 className="section-title">利用者ガイド</h3>
-        <p>操作、安全な Apply、復旧の手順をまとめている。</p>
-        <a className="link" href={USER_GUIDE_URL} target="_blank" rel="noreferrer">
-          Web UI の使い方（新しいタブで開く）
-        </a>
       </section>
     </div>
   );

@@ -25,12 +25,6 @@ const VIEW_ALLOWANCES: readonly Allowance[] = [
     typeOnly: true,
   },
   {
-    file: "src/ui/components/StatusBar.tsx",
-    target: "src/device/protocol.ts",
-    reason: TYPE_ONLY_PROTOCOL,
-    typeOnly: true,
-  },
-  {
     file: "src/ui/components/Workspace.tsx",
     target: "src/ui/state/use-workspace.ts",
     reason: TYPE_ONLY_HOOK,
