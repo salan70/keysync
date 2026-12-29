@@ -1,7 +1,7 @@
 # 配列セット
 
 配列セットは、すべてのキーボードの配列を 1 つにまとめた正本です。\
-判断は [ADR 0059](../decisions/0059-keymap-profiles.md) にあります。
+判断は [ADR 0060](../decisions/0060-keymap-profiles.md) にあります。
 
 <!-- @code src/workspace/profile-files.ts -->
 

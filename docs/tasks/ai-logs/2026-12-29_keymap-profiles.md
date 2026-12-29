@@ -1,7 +1,7 @@
 # 配列セットとショートカットの名前
 
 AI に配列を相談して反映するまでの土台として、機器をまたぐ配列セットを正本にした。\
-判断は [ADR 0059](../../decisions/0059-keymap-profiles.md)、仕様は [配列セット](../../specs/profile.md) にある。
+判断は [ADR 0060](../../decisions/0060-keymap-profiles.md)、仕様は [配列セット](../../specs/profile.md) にある。
 
 ## 確かめたこと
 

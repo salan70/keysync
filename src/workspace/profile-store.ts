@@ -4,7 +4,7 @@
  * `keysync.yaml` がある workspace では、`keymap.yaml`、`mac-keyboard.<layout>.yaml`、
  * `linux-keyboard.<layout>.yaml` をファイルとして持たない。読み込みのたびに今の配列セットから作り、
  * 書き込みは配列セットへ戻す。GUI、サーバー、CLI は今までの名前のまま読み書きでき、
- * 正本は 1 つに保たれる（ADR 0059）。
+ * 正本は 1 つに保たれる（ADR 0060）。
  *
  * `keysync.yaml` が無い workspace では、下の保存先へそのまま渡す。
  */
