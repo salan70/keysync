@@ -2,7 +2,7 @@
  * ローカルサーバーの workspace ファイル API。
  *
  * Web UI は directory を選ばず、サーバーが開いた workspace をこれで読み書きする（ADR 0038）。
- * 中身は `NodeWorkspaceStore` の 4 操作をそのまま HTTP へ出したもので、足すのは path の
+ * 中身は `openWorkspace` が返す保存先の操作をそのまま HTTP へ出したもので、足すのは path の
  * 制限だけである。
  *
  * HTTP には依存しない。リクエストの防御は `guard.ts`、配線は `main.ts` が持つ。
@@ -10,7 +10,7 @@
 
 import { isKeymapFile, isKeymapVariantFile } from "../workspace/keymap-variants.ts";
 import { LEGACY_WORKSPACE_LAYOUT, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
-import { NodeWorkspaceStore } from "../workspace/node.ts";
+import { openWorkspace } from "../workspace/open.ts";
 import { WORKSPACE_API, type WorkspaceApiResponse } from "./protocol.ts";
 
 /** root 直下で触れてよいファイル。適用対象と保持したキーマップ（ADR 0053）、旧名の Mac 設定。 */
@@ -31,7 +31,7 @@ const MANAGED_DIRECTORIES: ReadonlySet<string> = new Set([
 export function createWorkspaceApi(deps: {
   readonly root: string;
 }): (path: string, body: unknown) => Promise<WorkspaceApiResponse | undefined> {
-  const store = new NodeWorkspaceStore(deps.root);
+  const store = openWorkspace(deps.root);
   return async (path, body) => {
     try {
       switch (path) {

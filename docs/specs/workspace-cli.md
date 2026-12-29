@@ -48,6 +48,9 @@ Macの設定とは独立に編集する（ADR 0042）。仕様は`linux-keymap.m
 適用対象（`keymap.yaml`、`mac-keyboard.<layout>.yaml`）と同じ形式のテキストをそのまま写したものである（ADR 0053）。
 CLI・サーバー・kanataの経路は適用対象だけを読み、保持は「キーマップの保持」の操作でしか触らない。
 
+`keysync.yaml`があるworkspaceでは、`keymap.yaml`と機器ごとの設定ファイルは実体を持たず、配列セットから作る（ADR 0060）。
+仕様は`profile.md`にある。
+
 <!-- @code src/workspace/default-root.ts -->
 
 ## defaultWorkspaceRoot
@@ -220,6 +223,8 @@ kanataの設定ファイルは、記録した時点で効いていた閾値を�
 どちらも`loadWorkspace`の手前で分岐し、適用対象が無くても使える。Macの配列は他のmac系と同じく検出か`--layout`で決める。
 `list`は適用対象のpath、現在の内容と一致する保持の名前（無ければ`null`）、保持の一覧を出す。
 `switch`は現在の内容がどの保持とも一致しなければ書かずに1で終わる。
+
+`keysync profile …`、`keysync actions`、`keysync schema`は配列セットのコマンドで、仕様は`profile.md`の「CLI」にある（ADR 0060）。
 
 exit codeは他のコマンドと揃える。errorが1件でもあれば1、それ以外は0。
 
