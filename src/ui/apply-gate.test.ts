@@ -6,6 +6,7 @@ import { parseDefinition } from "../core/definition/parse.ts";
 import { diffDocuments, type DiffEntry } from "../core/diff/diff.ts";
 import { setKeyAssignment } from "../core/model/edit.ts";
 import { observeCapacities } from "../core/model/keymap-view.ts";
+import { createDiagnostic } from "../core/validation/types.ts";
 import { parseVil } from "../core/vil/parse.ts";
 import { applyRoundTripTotal, buildApplyGate, toWriteTarget } from "./apply-gate.ts";
 
@@ -61,6 +62,7 @@ test("差分が0件ならgateを作らない", () => {
       deviceDefinitionDigest: "abc",
       changed: [],
       acknowledged: [],
+      rules: [],
     }),
     undefined,
   );
@@ -78,6 +80,7 @@ test("実機definitionのdigestがbindingと異なればerrorでApplyを止め�
     deviceDefinitionDigest: "abc",
     changed,
     acknowledged: [],
+    rules: [],
   });
   ok(matched !== undefined);
   strictEqual(
@@ -92,6 +95,7 @@ test("実機definitionのdigestがbindingと異なればerrorでApplyを止め�
     deviceDefinitionDigest: undefined,
     changed,
     acknowledged: [],
+    rules: [],
   });
   ok(mismatched !== undefined);
   strictEqual(mismatched.allowed, false);
@@ -114,6 +118,7 @@ test("write未対応の差分はapply/unsupported-changeとして数える", () 
     deviceDefinitionDigest: "abc",
     changed,
     acknowledged: [],
+    rules: [],
   });
   ok(gate !== undefined);
   const unsupported = gate.fatal.find(
@@ -126,4 +131,27 @@ test("書き込みの往復回数はoperationごとにwriteとverifyの2往復�
   strictEqual(applyRoundTripTotal(undefined), 0);
   strictEqual(applyRoundTripTotal({ phase: "completed", verified: [] }), 0);
   strictEqual(applyRoundTripTotal({ phase: "aborted", reason: "timeout", verified: 1 }), 0);
+});
+
+test("利用者のルールの error は Apply を止め、warning は確認すれば通る", () => {
+  const desired = setKeyAssignment(current, { layer: 0, row: 0, col: 0 }, "KC_B");
+  const input = {
+    document: desired,
+    definition,
+    binding,
+    device,
+    deviceDefinitionDigest: "abc",
+    changed: diffDocuments(current, desired, definition).entries,
+  };
+  const rule = (severity: "error" | "warning") =>
+    createDiagnostic("rules/sample", severity, { kind: "document" }, "違反");
+  const blocked = buildApplyGate({ ...input, acknowledged: [], rules: [rule("error")] });
+  ok(blocked?.fatal.some(({ code }) => code === "rules/sample"));
+  const warned = buildApplyGate({ ...input, acknowledged: [], rules: [rule("warning")] });
+  const all = warned?.evidence.diagnostics.map(({ id }) => id) ?? [];
+  strictEqual(warned?.allowed, false);
+  strictEqual(
+    buildApplyGate({ ...input, acknowledged: all, rules: [rule("warning")] })?.allowed,
+    buildApplyGate({ ...input, acknowledged: all, rules: [] })?.allowed,
+  );
 });

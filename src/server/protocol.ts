@@ -6,6 +6,7 @@
  */
 
 import type { MacKeyboardLayout } from "../core/mac-keymap/types.ts";
+import type { DeviceId } from "../core/profile/positions.ts";
 import type { Diagnostic } from "../core/validation/types.ts";
 
 /** API の path。 */
@@ -117,6 +118,7 @@ export const WORKSPACE_API = {
   mkdir: "/api/workspace/mkdir",
   list: "/api/workspace/list",
   remove: "/api/workspace/remove",
+  lint: "/api/workspace/lint",
 } as const;
 
 /** サーバーが開いている workspace。 */
@@ -149,10 +151,17 @@ export interface WorkspaceListResponse {
   readonly names: readonly string[];
 }
 
+/** `lint` の結果。`rules.ts` が無ければ `devices` は `null`（ADR 0062）。 */
+export interface WorkspaceLintResponse {
+  readonly kind: "lint";
+  readonly devices: Partial<Record<DeviceId, readonly Diagnostic[]>> | null;
+}
+
 export type WorkspaceApiResponse =
   | WorkspaceStatusResponse
   | WorkspaceReadResponse
   | WorkspaceStatResponse
   | WorkspaceDoneResponse
   | WorkspaceListResponse
+  | WorkspaceLintResponse
   | MacApiFailure;

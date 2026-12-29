@@ -104,3 +104,14 @@ test("ファイルの形を JSON Schema で出す", async () => {
   strictEqual(JSON.parse(captured).type, "object");
   strictEqual((await run(undefined, "schema", "unknown")).code, 1);
 });
+
+test("共通との違いが無い機器があっても取り込める", async () => {
+  const root = await mkdtemp(join(tmpdir(), "keysync-profile-"));
+  await copyFile(MAC, join(root, "mac-keyboard.jis.yaml"));
+  await copyFile(
+    join(import.meta.dirname, "../../fixtures/linux-keyboard/desired.yaml"),
+    join(root, "linux-keyboard.jis.yaml"),
+  );
+  strictEqual((await run(root, "profile", "import")).code, 0, captured);
+  strictEqual((await run(root, "profile", "check")).code, 0, captured);
+});

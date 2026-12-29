@@ -29,7 +29,7 @@ import {
 } from "../core/model/key-slots.ts";
 import { isVialKeycode } from "../core/keycode/wire.ts";
 import { buildKeymapView } from "../core/model/keymap-view.ts";
-import type { Diagnostic, Severity } from "../core/validation/types.ts";
+import { summarize, type Diagnostic, type Severity } from "../core/validation/types.ts";
 import { validateKeymap } from "../core/validation/validate.ts";
 import { planWorkspaceInit, writeWorkspacePlan } from "../workspace/bootstrap.ts";
 import type { VilDocument } from "../core/vil/types.ts";
@@ -52,6 +52,7 @@ import { useApply } from "./state/use-apply.ts";
 import { useApplyGate } from "./state/use-apply-gate.ts";
 import { useCursor } from "./state/use-cursor.ts";
 import { useDevice, type DeviceReadContext } from "./state/use-device.ts";
+import { useRules } from "./state/use-rules.ts";
 import { errorMessage, useStatus } from "./state/use-status.ts";
 import { useIconStyle } from "./state/use-icon-style.ts";
 import { useTheme } from "./state/use-theme.ts";
@@ -92,7 +93,6 @@ const NO_DIAGNOSTICS: readonly Diagnostic[] = [];
 const NO_LAYERS: readonly number[] = [];
 const NO_CELLS: ReturnType<typeof cornixCells> = [];
 const EMPTY_LABELS: WorkspaceLabels = { layers: new Map(), keycodes: new Map() };
-const EMPTY_SUMMARY = { error: 0, warning: 0, information: 0 } as const;
 const TARGET_LABEL = { cornix: "Cornix LP", ansi: "Mac ANSI", jis: "Mac JIS" } as const;
 const supportsMac = (keycode: string): boolean => macKeycodeSupport(keycode).ok;
 
@@ -183,17 +183,27 @@ export function App({
     [workspace],
   );
   const labels = isCornix ? (workspace?.labels ?? EMPTY_LABELS) : macLabels;
+  const saves = [ws.keymapSave, ...Object.values(ws.macSaves)];
+  const rules = useRules({
+    workspace,
+    saving: saves.some(({ kind }) => kind === "saving"),
+    unsaved: saves.some(({ kind }) => kind === "error" || kind === "conflict"),
+  });
   const { changed, gate } = useApplyGate({
     cornix,
     deviceRead: device.read,
     deviceDefinitionDigest: device.definitionDigest,
     acknowledged,
+    rules: rules.diagnosticsOf("cornix"),
   });
 
-  const diagnostics = isCornix
-    ? (validation?.diagnostics ?? NO_DIAGNOSTICS)
-    : (macValidation?.diagnostics ?? NO_DIAGNOSTICS);
-  const summary = (isCornix ? validation?.summary : macValidation?.summary) ?? EMPTY_SUMMARY;
+  const validated = (isCornix ? validation : macValidation)?.diagnostics;
+  const violations = rules.diagnosticsOf(macLayout === undefined ? "cornix" : `mac-${macLayout}`);
+  const diagnostics = useMemo(
+    () => (validated === undefined ? NO_DIAGNOSTICS : [...validated, ...violations]),
+    [validated, violations],
+  );
+  const summary = useMemo(() => summarize(diagnostics), [diagnostics]);
   const marks = useMemo(() => boardDiagnosticMarks(diagnostics), [diagnostics]);
   const diffKeys = useMemo(
     () =>
@@ -429,16 +439,19 @@ export function App({
       }
       if (apply.wasCancelled()) return;
     }
+    // 配列を開いた後に rules.ts が変わっていても、今のルールで検査してから確認へ進む。
+    rules.recheck();
     setReadyToReview(true);
   }
 
   useEffect(() => {
-    if (!readyToReview) return;
+    if (!readyToReview || rules.pending) return;
     setReadyToReview(false);
+    if (apply.wasCancelled()) return;
     if (workspace === undefined || device.read === undefined) return;
     if (changed.length === 0) ws.markReflected("cornix");
     void apply.begin({ store: workspace.store, deviceRead: device.read, gate });
-  }, [readyToReview]);
+  }, [readyToReview, rules.pending]);
 
   function readContext(): DeviceReadContext | undefined {
     return workspace === undefined || cornix === undefined
@@ -479,7 +492,7 @@ export function App({
           layout: macLayout,
           ready: macReady !== undefined,
           save: ws.macSaves[macLayout] ?? { kind: "idle" },
-          errors: macValidation?.summary.error ?? 0,
+          errors: summary.error,
         });
 
   /** mod-tap の閾値を保存する。保存できなければ理由を返す（実機パネルと打鍵テストで共有）。 */

@@ -417,6 +417,9 @@ writeは行いません。`verifyMacApply`は、適用後に読み直したフ�
 `fingerprint`は人間の確認と適用を結びつける同一性の指紋で、テキストと診断から作ります。表示用では
 ありません。CLIの`keysync mac apply`は`--confirm <fingerprint>`が一致したときだけ書き込みます。
 
+`rules`に渡した利用者のルールの診断（`rules.md`、ADR 0062）は、desired stateの検証と同じに扱います。
+errorがあれば適用しません。
+
 <!-- @code src/core/mac-keymap/apply.ts -->
 
 ## appliedTappingTermMs

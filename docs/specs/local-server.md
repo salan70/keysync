@@ -119,15 +119,16 @@ Web UIはdirectoryを選ばず、これでサーバーのworkspaceを読み書�
 中身は`openWorkspace`が返す保存先の操作をそのままHTTPへ出したものです。
 配列セットのあるworkspaceでは、保存先の層が今までのファイル名へ変換します（ADR 0060）。
 
-| path                    | 本文             | 行うこと                                     |
-| ----------------------- | ---------------- | -------------------------------------------- |
-| `/api/workspace/status` | `{}`             | workspaceの絶対pathを返す                    |
-| `/api/workspace/read`   | `{path}`         | 中身をbase64で返す。無ければ`null`           |
-| `/api/workspace/stat`   | `{path}`         | 更新時刻とcontent hashを返す。無ければ`null` |
-| `/api/workspace/write`  | `{path, base64}` | 親directoryを作って書く                      |
-| `/api/workspace/mkdir`  | `{path}`         | directoryを作る                              |
-| `/api/workspace/list`   | `{directory}`    | directory直下のファイル名を名前順で返す      |
-| `/api/workspace/remove` | `{path}`         | 保持したキーマップを消す                     |
+| path                    | 本文             | 行うこと                                                                                   |
+| ----------------------- | ---------------- | ------------------------------------------------------------------------------------------ |
+| `/api/workspace/status` | `{}`             | workspaceの絶対pathを返す                                                                  |
+| `/api/workspace/read`   | `{path}`         | 中身をbase64で返す。無ければ`null`                                                         |
+| `/api/workspace/stat`   | `{path}`         | 更新時刻とcontent hashを返す。無ければ`null`                                               |
+| `/api/workspace/write`  | `{path, base64}` | 親directoryを作って書く                                                                    |
+| `/api/workspace/mkdir`  | `{path}`         | directoryを作る                                                                            |
+| `/api/workspace/list`   | `{directory}`    | directory直下のファイル名を名前順で返す                                                    |
+| `/api/workspace/remove` | `{path}`         | 保持したキーマップを消す                                                                   |
+| `/api/workspace/lint`   | `{}`             | 保存済みの配列セットを`rules.ts`で検査し、機器ごとの診断を返す。無ければ`null`（ADR 0062） |
 
 `path`はworkspace rootからの相対pathです。
 `workspacePath`が次を拒否し、`{kind: "failed", message}`を返します。

@@ -44,7 +44,7 @@ const FLOW_TAP_KEY_CODES: ReadonlySet<string> = new Set([
  * Cornix LP で同じ役割のキーと同じ手にする。spacebar と英数は左の親指、かなは右の親指。
  * ここに無いキー（esc や F キーなど）は手が決まらず、kanata の `unknown-hand` の既定（無視）に従う。
  */
-const LEFT_HAND = [
+export const LEFT_HAND: readonly string[] = [
   "grave_accent_and_tilde",
   ..."12345qwertasdfgzxcvb",
   "tab",
@@ -58,7 +58,7 @@ const LEFT_HAND = [
   "japanese_eisuu",
   "non_us_backslash",
 ];
-const RIGHT_HAND = [
+export const RIGHT_HAND: readonly string[] = [
   ..."67890yuiophjklnm",
   "hyphen",
   "equal_sign",

@@ -37,6 +37,15 @@ export interface MacValidationResult {
   readonly summary: DiagnosticSummary;
 }
 
+/** 利用者のルールの診断を、検証の結果に足す。 */
+export function withRules(
+  result: MacValidationResult,
+  rules: readonly Diagnostic[] = [],
+): MacValidationResult {
+  const diagnostics = [...result.diagnostics, ...rules];
+  return { diagnostics, summary: summarize(diagnostics) };
+}
+
 /**
  * desired state を検証する。表現可能性・位置・到達性をまとめて見る。
  */

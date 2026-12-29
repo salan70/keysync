@@ -151,6 +151,7 @@ reduced motion では動かさない。
 <!-- @code src/ui/state/use-workspace.ts -->
 <!-- @code src/ui/state/use-cursor.ts -->
 <!-- @code src/ui/state/use-device.ts -->
+<!-- @code src/ui/state/use-rules.ts -->
 <!-- @code src/ui/state/use-apply-gate.ts -->
 <!-- @code src/ui/state/use-apply.ts -->
 <!-- @code src/ui/state/use-theme.ts -->
@@ -168,6 +169,7 @@ hook の間の受け渡しは `App` が引数と callback で行う。
 | `useWorkspace` | workspace、Cornix と Mac の目標状態、表示名、acknowledge、ファイルごとの保存キューと保存状態、変更の履歴、最後に反映した内容、復旧 |
 | `useCursor`    | 編集対象と、対象ごとの layer、選択、編集欄で変える枠（押す、2 回押す、押してから長押し）                                           |
 | `useDevice`    | WebHID の接続、最後の full read の結果、definition の digest、往復回数、読込の進捗                                                 |
+| `useRules`     | 保存した配列を利用者のルールで検査した診断（ADR 0062）                                                                             |
 | `useApplyGate` | 実機の現在状態と目標状態の差分、Apply gate                                                                                         |
 | `useApply`     | 「反映」の段階、Core の `ApplyState`、書き込みの往復回数、中断の要求                                                               |
 | `useTheme`     | テーマの選択                                                                                                                       |
@@ -178,6 +180,11 @@ hook の間の受け渡しは `App` が引数と callback で行う。
 実機の切断、再接続、読み直しの開始では `useDevice` が `onStale` を呼び、`App` が「反映」の途中状態を捨てる。
 Mac の layer 番号空間は Vial と別なので、編集対象を切り替えても互いの layer と選択を上書きしない。
 layer を切り替えても選択中の位置は保ち、同じ位置を layer ごとに続けて割り当てられるようにする。
+
+`useRules` は、保存が終わるたびにサーバーへ検査を頼む。
+結果が届くまでは前の診断を残す。
+Cornix LP の「反映」では検査し直し、その結果が届いてから確認へ進む。
+検査できないときと、保存できていないときは error にして反映を止める。
 
 変更の履歴は対象ごとに 100 件まで持ち、workspace を読み直すと消える。
 「元に戻す」は直前の目標状態を保存し直し、変わったキーの layer へ移ってそのキーを選ぶ。

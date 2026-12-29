@@ -12,9 +12,12 @@ import {
   verifyLinuxApply,
   type LinuxApplyPlan,
 } from "../core/linux-keymap/apply.ts";
+import type { MacKeyboardLayout } from "../core/mac-keymap/types.ts";
 import type { LinuxKeymapDocument } from "../core/linux-keymap/types.ts";
+import { deviceRules } from "../rules/run.ts";
 import { backupPath, generatedPath } from "../workspace/layout.ts";
 import { NodeWorkspaceStore } from "../workspace/node.ts";
+import type { ProfileWorkspace } from "../workspace/profile-files.ts";
 import type { KeydHost, KeydResult } from "./keyd.ts";
 
 /** 生成物の置き場所。workspace からの相対 path。 */
@@ -23,12 +26,15 @@ export const KEYD_GENERATED = generatedPath("keyd.conf");
 /** 適用の対象。 */
 export interface LinuxApplyTarget {
   readonly root: string;
+  readonly layout: MacKeyboardLayout;
   /** workspace からの相対 path。 */
   readonly path: string;
   readonly document: LinuxKeymapDocument;
   /** 書き込み先。通常は `KEYD_CONFIG_PATH`。 */
   readonly config: string;
   readonly host: KeydHost;
+  /** `document` を作った配列セット。省くと、今使っている配列セットをルールで検査する。 */
+  readonly profile?: ProfileWorkspace;
 }
 
 /** 計画フェーズの結果。`invalid` は error があり、生成物を書いていない。 */
@@ -59,7 +65,12 @@ export interface LinuxApplied {
  */
 export async function planLinuxApplyAt(target: LinuxApplyTarget): Promise<LinuxApplyPlanning> {
   const current = await readOptional(target.config);
-  const plan = planLinuxApply(current, target.document, target.path);
+  const plan = planLinuxApply(
+    current,
+    target.document,
+    target.path,
+    await deviceRules(target.root, `linux-${target.layout}`, target.profile),
+  );
   if (plan.validation.summary.error > 0) return { kind: "invalid", plan };
   await new NodeWorkspaceStore(target.root).writeText(KEYD_GENERATED, plan.text);
   const check = await target.host.check(join(target.root, KEYD_GENERATED));

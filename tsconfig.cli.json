@@ -3,6 +3,7 @@
   "compilerOptions": { "lib": ["es2023"], "types": ["node"] },
   "include": [
     "src/architecture/**/*.ts",
+    "src/rules/**/*.ts",
     "src/cli/**/*.ts",
     "src/server/**/*.ts",
     "src/device/mock.ts",
