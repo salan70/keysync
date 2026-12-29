@@ -58,6 +58,7 @@ Web UIからMacの設定を適用するには、`karabiner.json`を書き`karabi
   CLIをnpm publishしない判断は変えない
 - 公開中のPagesサイトはdeployが止まり、以後更新されない。サイトの非公開化はrepository
   Settingsの操作なので、コード変更には含めない
+- 2026-12-29の追記: GitHub Pagesを停止し、公開中だったサイトを閉じた
 - Web UIの利用にもcloneとNix環境が要る。Macへ適用するために既に必要なので、本人の運用では
   負担は増えない
 - 起動のたびにbuildするため、開くまで数秒待つ
