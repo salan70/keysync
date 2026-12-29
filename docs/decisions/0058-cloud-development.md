@@ -41,4 +41,7 @@
   `core.hooksPath` を設定した clone には触れない。
 - `check-push.sh` は、フックを入れた clone からの push だけを見る。\
   main の削除は、pre-commit がフックを起動しないため止められない。
+- 2026-12-29 の追記: フックを通らない push に備え、main の強制 push と削除を GitHub のブランチ保護でも禁じた。\
+  管理者も対象に含む。\
+  main へ直接 push する運用は変えないので、pull request と status check は必須にしていない。
 - 監査が落ちるのは、変更ではなく脆弱性の公表がきっかけになる。
