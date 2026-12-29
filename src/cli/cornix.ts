@@ -40,7 +40,8 @@ import {
   WORKSPACE_LAYOUT,
 } from "../workspace/layout.ts";
 import { openWorkspace } from "../workspace/open.ts";
-import { activeProfileName } from "../workspace/profile-files.ts";
+import { activeProfileName, type ProfileWorkspace } from "../workspace/profile-files.ts";
+import { renderView } from "../workspace/profile-store.ts";
 import { CORNIX_LP_V112_SETTINGS } from "../workspace/settings.ts";
 import type { WorkspaceFileStore } from "../workspace/types.ts";
 import type { ParsedArgs } from "./main.ts";
@@ -201,10 +202,20 @@ export async function applyCornix(
   };
 }
 
-/** workspace の `keymap.yaml`（配列セットなら、そこから作ったもの）を目標状態として読む。 */
-export async function readCornixDesired(root: string): Promise<CornixDesired> {
+/**
+ * workspace の `keymap.yaml`（配列セットなら、そこから作ったもの）を目標状態として読む。
+ *
+ * `profile` を渡すと、使っているものの代わりにその配列セットを目標にする。
+ */
+export async function readCornixDesired(
+  root: string,
+  profile?: ProfileWorkspace,
+): Promise<CornixDesired> {
   const store = openWorkspace(root);
-  const text = await store.readText(WORKSPACE_LAYOUT.keymap);
+  const text =
+    profile === undefined
+      ? await store.readText(WORKSPACE_LAYOUT.keymap)
+      : renderView(profile, "cornix");
   if (text === undefined) throw new Error(`${WORKSPACE_LAYOUT.keymap} が見つからない`);
   const { document, binding } = parseKeymapYaml(text);
   const definition = parseDefinition(
@@ -213,7 +224,8 @@ export async function readCornixDesired(root: string): Promise<CornixDesired> {
   const acknowledged = parseAcknowledgements(
     await store.readText(WORKSPACE_LAYOUT.acknowledgements),
   );
-  return { document, definition, binding, acknowledged, rules: await deviceRules(root, "cornix") };
+  const rules = await deviceRules(root, "cornix", profile);
+  return { document, definition, binding, acknowledged, rules };
 }
 
 function diffFrom(read: DeviceReadResult, desired: CornixDesired): KeymapDiff {
@@ -247,7 +259,8 @@ async function acknowledge(store: WorkspaceFileStore, ids: readonly string[]): P
   return 0;
 }
 
-function describePlanning({ read, diff, gate }: CornixPlanning, desired: CornixDesired) {
+/** 計画の表示。差分と、error と warning の診断を含む。 */
+export function describePlanning({ read, diff, gate }: CornixPlanning, desired: CornixDesired) {
   return {
     keyboardUid: read.keyboardUid,
     changed: diff.changedCount,

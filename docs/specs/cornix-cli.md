@@ -33,7 +33,8 @@ fingerprint は実機の値、目標の値、検証の結果から決まり、�
 
 ## ほかのコマンドから使う関数
 
-- `readCornixDesired` は目標状態を読み、[利用者のルール](./rules.md) の診断を添えます。
+- `readCornixDesired` は目標状態を読み、[利用者のルール](./rules.md) の診断を添えます。\
+  配列セットを渡すと、使っているものの代わりにそれを目標にします。
 - `withCornixSession` は機器を開き、渡した処理が終わると必ず閉じます。
 - `planCornix` は実機を全部読み、差分、gate、計画を返します。書けない理由があれば `plan` はありません。
 - `saveCornixBackup` は `keysync/backups/<時刻>.vil` と `latest.vil` へ控えます。`applyCornix` の前に呼びます。

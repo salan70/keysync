@@ -2,7 +2,8 @@
  * 配列セットの切り替え（ADR 0063）。
  *
  * このマシンのキーボードへ反映し、確かめてから `keysync.yaml` の指定を変える。反映に失敗したら
- * 元の設定へ戻し、指定は変えない。反映の手順は `mac apply`、`linux apply` と同じものを通る。
+ * 元の設定へ戻し、指定は変えない。反映の手順は `mac apply`、`linux apply`、
+ * `cornix apply` と同じものを通る。
  */
 
 import { webcrypto } from "node:crypto";
@@ -19,6 +20,8 @@ import {
   type KanataHost,
   writeFileAtomic,
 } from "../kanata/node.ts";
+import { openNodeHid } from "../device/node-hid.ts";
+import type { HidDeviceLike, VialSession } from "../device/protocol.ts";
 import { defaultKarabinerConfigPath } from "../karabiner/node.ts";
 import { applyLinuxPlan, planLinuxApplyAt } from "../linux/apply-service.ts";
 import { createKeydHost, KEYD_CONFIG_PATH, type KeydHost } from "../linux/keyd.ts";
@@ -33,12 +36,23 @@ import {
   setActiveProfile,
 } from "../workspace/profile-files.ts";
 import { renderView } from "../workspace/profile-store.ts";
+import {
+  applyCornix,
+  type CornixDesired,
+  type CornixPlanning,
+  describePlanning,
+  planCornix,
+  readCornixDesired,
+  saveCornixBackup,
+  withCornixSession,
+} from "./cornix.ts";
 import type { ParsedArgs } from "./main.ts";
 
-/** テストから実物の kanata、keyd、OS の判定を外すための注入口。 */
+/** テストから実物の kanata、keyd、Cornix LP、OS の判定を外すための注入口。 */
 export interface UseDeps {
   readonly kanataHost?: KanataHost;
   readonly keydHost?: KeydHost;
+  readonly openCornix?: () => Promise<HidDeviceLike>;
   readonly platform?: NodeJS.Platform;
 }
 
@@ -48,7 +62,7 @@ interface Outcome {
   readonly detail: object;
 }
 
-/** このマシンのキーボード 1 種類への反映。作った時点では OS の設定に触れていない。 */
+/** 機器 1 台への反映。作った時点では、OS の設定にも実機にも書いていない。 */
 interface HostPlan {
   readonly device: DeviceId;
   /** 計画の表示。差分と診断を含む。 */
@@ -75,15 +89,49 @@ export async function useCommand(
     throw new Error("keysync.yaml が無い。keysync profile import で今の設定から作る");
   }
   const next = await loadProfileWorkspace(store, name);
-  const host = await planHost(root, next, args, deps);
-  const others = await otherDevices(store, from, next, host?.device);
-  const header = { workspace: root, from, to: name, target: host?.summary ?? null, others };
-  if (host?.blocked !== undefined) {
+  const platform = deps.platform ?? process.platform;
+  const cornix = await openCornix(next, platform, deps);
+  const run = async (session?: VialSession): Promise<number> => {
+    // Cornix LP は途中で切れると戻せないことがある。先に済ませられるものを済ませてから書く。
+    const plans = [
+      await planHost(root, next, platform, args, deps),
+      session === undefined ? undefined : await planCornixAt(root, next, session),
+    ].filter((plan) => plan !== undefined);
+    return await switchTo({ store, args, from, next, plans, skipped: cornix.reason });
+  };
+  const { device } = cornix;
+  return device === undefined ? await run() : await withCornixSession(async () => device, run);
+}
+
+/** 計画を示し、確認されていれば順に反映して、最後に指定を変える。 */
+async function switchTo({
+  store,
+  args,
+  from,
+  next,
+  plans,
+  skipped,
+}: {
+  readonly store: NodeWorkspaceStore;
+  readonly args: ParsedArgs;
+  readonly from: string;
+  readonly next: ProfileWorkspace;
+  readonly plans: readonly HostPlan[];
+  /** Cornix LP へつなげない理由。 */
+  readonly skipped: string | undefined;
+}): Promise<number> {
+  const { name } = next;
+  const others = await otherDevices(store, from, next, plans, skipped);
+  const targets = plans.map(({ summary }) => summary);
+  const header = { workspace: store.root, from, to: name, targets, others };
+  const blocked = plans.flatMap((plan) => plan.blocked ?? []);
+  if (blocked.length > 0) {
     print(header);
-    throw new Error(`${host.blocked}。${from} のまま変えていない`);
+    throw new Error(`${blocked.join("。")}。${from} のまま変えていない`);
   }
 
-  const fingerprint = await fingerprintOf([from, name, host?.identity ?? null, others]);
+  const identity = plans.map((plan) => plan.identity);
+  const fingerprint = await fingerprintOf([from, name, identity, others]);
   if (args.confirm === undefined) {
     print({ ...header, fingerprint, confirm: confirmCommand(name, args, fingerprint) });
     return 0;
@@ -94,37 +142,117 @@ export async function useCommand(
     );
   }
 
-  const applied = await host?.apply();
-  if (host !== undefined && applied?.ok === false) {
-    const restored = await host.restore();
-    print({ ...header, active: from, applied: applied.detail, restored });
-    console.error(failure(from, restored));
-    return 1;
+  const applied: ({ readonly device: DeviceId } & Outcome)[] = [];
+  const started: HostPlan[] = [];
+  const restoreAll = async () => {
+    const restored = [];
+    for (const plan of started.reverse()) {
+      restored.push({ device: plan.device, ...(await attempt(() => plan.restore())) });
+    }
+    console.error(
+      restored.every(({ ok }) => ok)
+        ? `keysync: 切り替えに失敗したため、元の設定へ戻した。使う配列セットは ${from} のまま`
+        : `keysync: 切り替えに失敗し、元の設定へ戻せない機器が残った。使う配列セットは ${from} のまま。keysync use ${from} で反映し直す`,
+    );
+    return restored;
+  };
+  for (const plan of plans) {
+    started.push(plan);
+    const outcome = await attempt(() => plan.apply());
+    applied.push({ device: plan.device, ...outcome });
+    if (!outcome.ok) {
+      print({ ...header, active: from, applied, restored: await restoreAll() });
+      return 1;
+    }
   }
   try {
     await setActiveProfile(store, name);
   } catch (error) {
-    if (host !== undefined) console.error(failure(from, await host.restore()));
+    await restoreAll();
     throw error;
   }
-  print({ ...header, active: name, applied: applied?.detail ?? null });
+  print({ ...header, active: name, applied });
   return 0;
 }
 
-function failure(from: string, restored: Outcome): string {
-  return restored.ok
-    ? `keysync: 切り替えに失敗したため、元の設定へ戻した。使う配列セットは ${from} のまま`
-    : `keysync: 切り替えに失敗し、元の設定へも戻せなかった。使う配列セットは ${from} のまま。keysync use ${from} で反映し直す`;
+/** 途中の例外も失敗として扱い、残りの機器を戻す処理へ進める。 */
+async function attempt(run: () => Promise<Outcome>): Promise<Outcome> {
+  try {
+    return await run();
+  } catch (error) {
+    return { ok: false, detail: { reason: messageOf(error) } };
+  }
 }
 
-/** このマシンで反映できる機器の計画。配列セットに対象の機器が無ければ `undefined`。 */
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Cornix LP へつなぐ。つなげないときは理由を返し、ほかの機器だけを切り替えられるようにする。
+ *
+ * CLI からの接続は macOS だけで使える（ADR 0064）。
+ */
+async function openCornix(
+  { devices }: ProfileWorkspace,
+  platform: NodeJS.Platform,
+  deps: UseDeps,
+): Promise<{ readonly device?: HidDeviceLike; readonly reason?: string }> {
+  if (devices.cornix === undefined) return {};
+  if (platform !== "darwin") return { reason: "CLI からの書き込みは macOS だけで使える" };
+  try {
+    return { device: await (deps.openCornix ?? openNodeHid)() };
+  } catch (error) {
+    return { reason: messageOf(error) };
+  }
+}
+
+async function planCornixAt(
+  root: string,
+  workspace: ProfileWorkspace,
+  session: VialSession,
+): Promise<HostPlan> {
+  const desired = await readCornixDesired(root, workspace);
+  const planning = await planCornix(session, desired);
+  const { plan, diff, read } = planning;
+  const write = async (target: CornixDesired, next: CornixPlanning): Promise<Outcome> => {
+    if (next.diff.entries.length === 0) return { ok: true, detail: { unchanged: true } };
+    if (next.plan === undefined) {
+      return { ok: false, detail: { reason: "error か未承認の warning がある" } };
+    }
+    const result = await applyCornix(session, next.plan, next.plan.fingerprint, target);
+    return { ok: result.kind === "completed" && result.remaining === 0, detail: result };
+  };
+  return {
+    device: "cornix",
+    summary: { device: "cornix", ...describePlanning(planning, desired) },
+    identity: ["cornix", read.keyboardUid, plan?.fingerprint ?? null],
+    ...(diff.entries.length > 0 && plan === undefined
+      ? {
+          blocked:
+            "Cornix LP の配列に error か未承認の warning がある（warning は確かめてから keysync cornix acknowledge <id> で承認する）",
+        }
+      : {}),
+    async apply() {
+      const backup = await saveCornixBackup(new NodeWorkspaceStore(root), read.document);
+      const { ok, detail } = await write(desired, planning);
+      return { ok, detail: { backup, ...detail } };
+    },
+    async restore() {
+      const before = { ...desired, document: read.document, rules: [] };
+      return await write(before, await planCornix(session, before));
+    },
+  };
+}
+
+/** このマシンのキーボードの計画。配列セットに対象の機器が無ければ `undefined`。 */
 async function planHost(
   root: string,
   workspace: ProfileWorkspace,
+  platform: NodeJS.Platform,
   args: ParsedArgs,
   deps: UseDeps,
 ): Promise<HostPlan | undefined> {
-  const platform = deps.platform ?? process.platform;
   if (platform === "darwin") return await planMac(root, workspace, args, deps);
   if (platform === "linux") return await planLinux(root, workspace, args, deps);
   return undefined;
@@ -281,17 +409,19 @@ async function otherDevices(
   store: NodeWorkspaceStore,
   from: string,
   next: ProfileWorkspace,
-  applied: DeviceId | undefined,
-): Promise<readonly { readonly device: DeviceId; readonly changed: boolean | null }[]> {
+  plans: readonly HostPlan[],
+  skipped: string | undefined,
+): Promise<readonly object[]> {
   // 今の配列セットが壊れていても、別の配列セットへは移れるようにする。
   const current = await loadProfileWorkspace(store, from).catch(() => undefined);
   return presentDevices(next.devices)
-    .filter((device) => device !== applied)
+    .filter((device) => !plans.some((plan) => plan.device === device))
     .map((device) => {
       const after = renderView(next, device);
       return {
         device,
         changed: current === undefined ? null : renderView(current, device) !== after,
+        ...(device === "cornix" && skipped !== undefined ? { reason: skipped } : {}),
       };
     });
 }

@@ -60,7 +60,8 @@ just keysync use <名前> --confirm <fingerprint>  # 反映して切り替える
 
 反映するのは、実行したマシンのキーボードだけです。\
 Mac と Linux の両方で使っているときは、それぞれで実行します。\
-Cornix LP へは、切り替えた後に Web UI から反映します。
+Mac につないだ Cornix LP には、まとめて反映します。\
+つないでいなければ飛ばすので、あとでつないで `just keysync cornix apply` を実行します。
 
 ## 配列のルール
 
