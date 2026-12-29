@@ -33,7 +33,7 @@ import { summarize, type Diagnostic, type Severity } from "../core/validation/ty
 import { validateKeymap } from "../core/validation/validate.ts";
 import { planWorkspaceInit, writeWorkspacePlan } from "../workspace/bootstrap.ts";
 import type { VilDocument } from "../core/vil/types.ts";
-import type { WorkspaceLabels } from "../workspace/labels.ts";
+import { withActionLabels, type WorkspaceLabels } from "../workspace/labels.ts";
 import { macKeymapPath, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
 import {
   editComboField,
@@ -45,6 +45,7 @@ import { cellSubjectKey, cornixCells, layerEntrances, macCells } from "./board-c
 import { firstChange } from "./changed-key.ts";
 import { boardDiagnosticMarks, boardSubjectKey, diagnosticSelection } from "./diagnostics.ts";
 import { keyText } from "./keycode-labels.ts";
+import { inheritedFrom, shortcutsOf, type Shortcut } from "./shortcuts.ts";
 import { macLayerNumbers, nextMacLayer } from "./mac-board.ts";
 import { buildOverviewModel } from "./overview-model.ts";
 import { chooseSaveCandidate } from "./save-state.ts";
@@ -91,6 +92,7 @@ import {
 const NO_ACKNOWLEDGEMENTS: readonly string[] = [];
 const NO_DIAGNOSTICS: readonly Diagnostic[] = [];
 const NO_LAYERS: readonly number[] = [];
+const NO_SHORTCUTS: readonly Shortcut[] = [];
 const NO_CELLS: ReturnType<typeof cornixCells> = [];
 const EMPTY_LABELS: WorkspaceLabels = { layers: new Map(), keycodes: new Map() };
 const TARGET_LABEL = { cornix: "Cornix LP", ansi: "Mac ANSI", jis: "Mac JIS" } as const;
@@ -177,12 +179,25 @@ export function App({
     () => (cornix === undefined ? undefined : buildOverviewModel(cornix.document)),
     [cornix],
   );
+  const savedLabels = workspace?.labels;
+  const actions = workspace?.actions;
+  const shortcuts = useMemo(
+    () => (actions === undefined ? NO_SHORTCUTS : shortcutsOf(actions)),
+    [actions],
+  );
+  const namedLabels = useMemo(
+    () =>
+      savedLabels === undefined || actions === undefined
+        ? EMPTY_LABELS
+        : withActionLabels(savedLabels, actions),
+    [savedLabels, actions],
+  );
   // Vial の layer 名を Mac の layer 番号空間へ誤適用しないため、layer 名だけ剥がす。
   const macLabels = useMemo<WorkspaceLabels>(
-    () => ({ layers: new Map(), keycodes: workspace?.labels.keycodes ?? new Map() }),
-    [workspace],
+    () => ({ layers: new Map(), keycodes: namedLabels.keycodes }),
+    [namedLabels],
   );
-  const labels = isCornix ? (workspace?.labels ?? EMPTY_LABELS) : macLabels;
+  const labels = isCornix ? namedLabels : macLabels;
   const saves = [ws.keymapSave, ...Object.values(ws.macSaves)];
   const rules = useRules({
     workspace,
@@ -315,7 +330,7 @@ export function App({
       return;
     }
     const current = selected.slots[cursor.slot];
-    const next = pickKey(current, keycode, supports);
+    const next = pickKey(inheritedFrom(current, shortcuts), keycode, supports);
     if (next !== current) changeSlots({ ...selected.slots, [cursor.slot]: next });
   }
 
@@ -774,6 +789,7 @@ export function App({
                   }
                   layer={layer}
                   allLayers={allLayers}
+                  shortcuts={shortcuts}
                   labels={labels}
                   table={isCornix ? table : undefined}
                   canFallThrough={layer > 0 && supports("KC_TRNS")}
@@ -786,7 +802,9 @@ export function App({
                   }
                   onRaw={assignRaw}
                   onName={
-                    isCornix && selected.keycode !== undefined
+                    isCornix &&
+                    selected.keycode !== undefined &&
+                    !shortcuts.some(({ keycode }) => keycode === selected.keycode)
                       ? (name) => ws.editLabel(selected.keycode ?? "", name)
                       : undefined
                   }
@@ -829,7 +847,7 @@ export function App({
               cornix !== undefined ? (
                 <BehaviorsPanel
                   document={cornix.document}
-                  labels={workspace.labels}
+                  labels={labels}
                   onTapDance={(index, field, value) =>
                     behavior(editTapDanceField(cornix.document, index, field, value))
                   }
@@ -855,7 +873,7 @@ export function App({
                     cornix === undefined ? (
                       <p>keymap.yaml を読み込めていないため、参照は出せない。</p>
                     ) : (
-                      <CornixReferences document={cornix.document} labels={workspace.labels} />
+                      <CornixReferences document={cornix.document} labels={labels} />
                     )
                   ) : macLayout !== undefined && macState !== undefined ? (
                     <MacReferences layout={macLayout} mac={macState} diagnostics={diagnostics} />

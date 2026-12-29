@@ -12,6 +12,7 @@ import { checkActiveRules } from "../rules/run.ts";
 import { isKeymapFile, isKeymapVariantFile } from "../workspace/keymap-variants.ts";
 import { LEGACY_WORKSPACE_LAYOUT, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
 import { openWorkspace } from "../workspace/open.ts";
+import { PROFILE_LAYOUT } from "../workspace/profile-files.ts";
 import { WORKSPACE_API, type WorkspaceApiResponse } from "./protocol.ts";
 
 /** root 直下で触れてよいファイル。適用対象と保持したキーマップ（ADR 0053）、旧名の Mac 設定。 */
@@ -39,7 +40,7 @@ export function createWorkspaceApi(deps: {
         case WORKSPACE_API.status:
           return { kind: "workspace", root: deps.root };
         case WORKSPACE_API.read: {
-          const bytes = await store.readBytes(workspacePath(body));
+          const bytes = await store.readBytes(readablePath(body));
           return {
             kind: "file",
             base64: bytes === undefined ? null : Buffer.from(bytes).toString("base64"),
@@ -98,6 +99,12 @@ export function workspacePath(body: unknown): string {
   const allowed = segments.length === 1 ? isRootFile(path) : MANAGED_DIRECTORIES.has(top ?? "");
   if (!allowed) throw new Error(`workspace の配置の外は扱わない: ${path}`);
   return path;
+}
+
+/** 読むだけのファイルも含めた path。ショートカットの定義は Web UI から書き換えない。 */
+function readablePath(body: unknown): string {
+  const path = stringField(body, "path");
+  return path === PROFILE_LAYOUT.actions ? path : workspacePath(body);
 }
 
 /**

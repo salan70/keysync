@@ -131,6 +131,7 @@ Web UIはdirectoryを選ばず、これでサーバーのworkspaceを読み書�
 | `/api/workspace/lint`   | `{}`             | 保存済みの配列セットを`rules.ts`で検査し、機器ごとの診断を返す。無ければ`null`（ADR 0062） |
 
 `path`はworkspace rootからの相対pathです。
+ショートカットの定義（`actions.yaml`）は`read`だけが受け付け、書き込みは拒否します。
 `workspacePath`が次を拒否し、`{kind: "failed", message}`を返します。
 
 - `..`、`.`、空の区切り、`\`を含むpath

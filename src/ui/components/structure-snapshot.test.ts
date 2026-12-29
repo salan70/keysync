@@ -228,6 +228,7 @@ const editor = (props: Partial<Parameters<typeof c.KeyEditor.KeyEditor>[0]>): Re
     supportsSlots: () => true,
     layer: 0,
     allLayers: [0, 1, 2, 3, 4],
+    shortcuts: [],
     labels,
     table,
     canFallThrough: false,

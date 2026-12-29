@@ -40,3 +40,7 @@ Fixtureは、parse、round-trip、analysis、renderingを検証するための�
 - `karabiner-baseline.json`: `karabiner.json`の合成fixture。`global`と`Default profile`に加えて
   desiredとは食い違う内容のCornix所有profileを持つ。所有profile以外へ触らないこと、
   `selected`を変更しないこと、構造diffがmanipulator単位で出ることの検証に使う。
+
+## `profile/`
+
+- `actions.yaml`: 名前を付けたショートカットの合成例。`just shoot` の workspace に置き、編集欄の「ショートカット」を撮る。

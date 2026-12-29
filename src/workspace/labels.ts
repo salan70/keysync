@@ -1,5 +1,8 @@
 /** `keysync/labels.yaml` の表示用 metadata。Apply の入力には含めない。 */
 
+import { encodeSend } from "../core/profile/key-value.ts";
+import type { Actions } from "../core/profile/schema.ts";
+
 export interface WorkspaceLabels {
   readonly layers: ReadonlyMap<number, string>;
   /** raw keycode 式から表示名への完全一致 alias。 */
@@ -106,6 +109,15 @@ export function updateLayerLabel(
  */
 export function keycodeLabel(labels: WorkspaceLabels, keycode: string): string | undefined {
   return labels.keycodes.get(keycode);
+}
+
+/** ショートカットの名前を表示名に重ねる。同じ keycode では、`labels.yaml` の名前より優先する。 */
+export function withActionLabels(labels: WorkspaceLabels, actions: Actions): WorkspaceLabels {
+  const shortcuts = Object.values(actions.actions).map((action): [string, string] => [
+    encodeSend(action.send),
+    action.label,
+  ]);
+  return { ...labels, keycodes: new Map([...labels.keycodes, ...shortcuts]) };
 }
 
 function quote(value: string): string {

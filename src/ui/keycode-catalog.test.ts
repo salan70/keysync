@@ -3,6 +3,7 @@ import test from "node:test";
 import { isVialKeycode } from "../core/keycode/wire.ts";
 import { macKeycodeSupport } from "../core/mac-keymap/kanata/generate.ts";
 import { isKnownKeycode } from "../core/validation/keycode-vocabulary.ts";
+import type { Shortcut } from "./shortcuts.ts";
 import { KEY_SET_MAX_ROWS, keySets, type KeySet } from "./keycode-catalog.ts";
 
 const onMac = (keycode: string): boolean => macKeycodeSupport(keycode).ok;
@@ -60,4 +61,27 @@ test("レイヤーの種類は、渡された layer 番号を操作ごとに並�
     "OSL(1)",
     "OSL(2)",
   ]);
+});
+
+const shortcut = (keycode: string): Shortcut => ({ keycode, label: keycode, description: "" });
+
+test("ショートカットは、あるときだけ「文字」の次に出し、保存先で使えないものは除く", () => {
+  assert.ok(!everything.some((set) => set.id === "shortcuts"));
+  const sets = keySets([0], onMac, [shortcut("LGUI(KC_C)"), shortcut("TD(0)")]);
+  assert.equal(sets[1]?.id, "shortcuts");
+  assert.deepEqual(keycodesOf([sets[1]]), ["LGUI(KC_C)"]);
+  assert.ok(!keySets([0], onMac, [shortcut("TD(0)")]).some((set) => set.id === "shortcuts"));
+});
+
+test("ショートカットは、数が増えても行数の上限と並び順を守り、列の幅をそろえる", () => {
+  for (const count of [1, 4, 5, 20, 21, 60]) {
+    const keycodes = Array.from({ length: count }, (_, index) => `USER${index}`);
+    const set = keySets([], () => true, keycodes.map(shortcut))[1]!;
+    assert.deepEqual(keycodesOf([set]), keycodes);
+    assert.ok(set.rows.length <= KEY_SET_MAX_ROWS);
+    const widths = set.rows.map((row) =>
+      row.entries.reduce((total, entry) => total + (entry.u ?? 1), 0),
+    );
+    assert.equal(new Set(widths).size, 1);
+  }
 });

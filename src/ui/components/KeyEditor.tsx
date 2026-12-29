@@ -9,10 +9,11 @@ import {
   type KeyHold,
   type KeySlots,
 } from "../../core/model/key-slots.ts";
-import type { WorkspaceLabels } from "../../workspace/labels.ts";
+import { EMPTY_LABELS, type WorkspaceLabels } from "../../workspace/labels.ts";
 import { holdText, type BoardCell } from "../board-cells.ts";
 import { keySets } from "../keycode-catalog.ts";
 import { keyText } from "../keycode-labels.ts";
+import { inheritedFrom, type Shortcut } from "../shortcuts.ts";
 import type { SlotId } from "../types.ts";
 import { keepFocus } from "../keep-focus.ts";
 import { focusBoard } from "./Board.tsx";
@@ -53,6 +54,7 @@ export function KeyEditor({
   supportsSlots,
   layer,
   allLayers,
+  shortcuts,
   labels,
   table,
   canFallThrough,
@@ -78,6 +80,8 @@ export function KeyEditor({
   /** いまのレイヤー。長押しの行き先に並べるが、選べない。 */
   readonly layer: number;
   readonly allLayers: readonly number[];
+  /** 名前を付けたショートカット。 */
+  readonly shortcuts: readonly Shortcut[];
   readonly labels: WorkspaceLabels;
   readonly table: ReturnType<typeof createKeycodeTable> | undefined;
   /** 「下のレイヤーと同じ」を選べるか。 */
@@ -96,7 +100,7 @@ export function KeyEditor({
   const [detailsOf, setDetailsOf] = useState<string | undefined>();
   const { slots } = cell;
   const current = slots[slot];
-  const sets = keySets(allLayers, supports);
+  const sets = keySets(allLayers, supports, shortcuts);
   const set = sets.find((candidate) => candidate.id === setId) ?? sets[0];
   const details = detailsOf === cell.id;
   const text = (keycode: string | undefined): string => {
@@ -242,7 +246,21 @@ export function KeyEditor({
                     <span className="picker-label">{row.label}</span>
                   )}
                   {row.entries.map((entry, index) =>
-                    "keycode" in entry ? (
+                    "keycode" in entry && entry.shortcut !== undefined ? (
+                      <button
+                        key={entry.keycode}
+                        type="button"
+                        data-keycode={entry.keycode}
+                        className="pk is-shortcut"
+                        style={{ flexGrow: 1 }}
+                        aria-pressed={current === entry.keycode}
+                        title={`${entry.shortcut.description}（${keyText(entry.keycode, EMPTY_LABELS, table).main}）`}
+                        onClick={() => assign(entry.keycode)}
+                      >
+                        <span className="shortcut-name">{entry.shortcut.label}</span>
+                        <small>{keyText(entry.keycode, EMPTY_LABELS, table).main}</small>
+                      </button>
+                    ) : "keycode" in entry ? (
                       <button
                         key={entry.keycode}
                         type="button"
@@ -252,7 +270,11 @@ export function KeyEditor({
                         aria-pressed={current === entry.keycode}
                         aria-label={text(entry.keycode)}
                         title={entry.keycode}
-                        onClick={() => assign(pickKey(current, entry.keycode, supports))}
+                        onClick={() =>
+                          assign(
+                            pickKey(inheritedFrom(current, shortcuts), entry.keycode, supports),
+                          )
+                        }
                       >
                         <FitText className="keycap-main">
                           {set.id === "layers"
