@@ -4,6 +4,8 @@
     width: min(var(--layout-panel-width), calc(100vw - var(--layout-panel-margin)));
     max-width: none;
     max-height: min(var(--layout-panel-height), calc(100vh - var(--layout-panel-margin)));
+    /* 上の端をそろえ、タブを替えて中身の高さが変わっても見出しを動かさない。 */
+    margin-block: max(var(--layout-panel-margin) / 2, (100vh - var(--layout-panel-height)) / 2) auto;
     padding: 0;
     overflow: hidden;
     border: 0;
@@ -21,6 +23,7 @@
     width: 100vw;
     height: 100vh;
     max-height: none;
+    margin-block: 0;
     border: 0;
     border-radius: 0;
   }
@@ -75,6 +78,7 @@
     min-width: 0;
     padding: var(--space-500);
     overflow-y: auto;
+    scrollbar-gutter: stable;
   }
   .sheet-tools {
     display: flex;

@@ -100,8 +100,9 @@ export function useStageScale(
       const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
       const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
       const next = {
-        width: Math.max(0, element.clientWidth - padX),
-        height: Math.max(0, element.clientHeight - padY),
+        // 倍率が決まる前の盤面が出すスクロールバーを引かないよう、外側の大きさで測る。
+        width: Math.max(0, element.offsetWidth - padX),
+        height: Math.max(0, element.offsetHeight - padY),
       };
       setAvailable((current) =>
         current.width === next.width && current.height === next.height ? current : next,

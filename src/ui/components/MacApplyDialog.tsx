@@ -6,7 +6,7 @@ import { describeSlots } from "../board-cells.ts";
 import { LAYOUT_LABEL } from "../mac-apply-gate.ts";
 import { macKeycapLabel } from "../mac-keycap-labels.ts";
 import type { MacApplyOutcome, MacApplyStopped, MacApplyView } from "../state/use-mac-apply.ts";
-import { ChangeRow, ReflectDialog } from "./ApplyDialog.tsx";
+import { ChangeRow, CloseButton, ReflectDialog, WriteButton } from "./ApplyDialog.tsx";
 import { Button } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
 
@@ -49,20 +49,18 @@ export function MacApplyDialog({
       busy={busy}
       onCancel={busy ? undefined : onClose}
       footer={
-        <>
-          {view.phase === "review" && !upToDate ? (
-            <>
+        busy || (view.phase === "review" && !upToDate) ? (
+          <>
+            {busy ? null : (
               <Button appearance="quiet" onClick={onClose}>
                 やめる
               </Button>
-              <Button data-write onClick={onApply}>
-                反映する
-              </Button>
-            </>
-          ) : busy ? null : (
-            <Button onClick={onClose}>閉じる</Button>
-          )}
-        </>
+            )}
+            <WriteButton onWrite={busy ? undefined : onApply} />
+          </>
+        ) : (
+          <CloseButton onClose={onClose} />
+        )
       }
     >
       {busy ? <progress aria-label="進み具合" /> : null}

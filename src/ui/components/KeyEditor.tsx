@@ -14,6 +14,8 @@ import { holdText, type BoardCell } from "../board-cells.ts";
 import { keySets } from "../keycode-catalog.ts";
 import { keyText } from "../keycode-labels.ts";
 import type { SlotId } from "../types.ts";
+import { keepFocus } from "../keep-focus.ts";
+import { focusBoard } from "./Board.tsx";
 import { FitText } from "./FitText.tsx";
 import { Icon } from "./Icon.tsx";
 import { KeyDetails } from "./KeyDetails.tsx";
@@ -49,7 +51,7 @@ export function KeyEditor({
   holdable,
   supports,
   supportsSlots,
-  layers,
+  layer,
   allLayers,
   labels,
   table,
@@ -73,8 +75,8 @@ export function KeyEditor({
   readonly supports: (keycode: string) => boolean;
   /** 枠の組み合わせを保存できるか。 */
   readonly supportsSlots: (slots: KeySlots) => boolean;
-  /** 長押しで移れるレイヤー。 */
-  readonly layers: readonly number[];
+  /** いまのレイヤー。長押しの行き先に並べるが、選べない。 */
+  readonly layer: number;
   readonly allLayers: readonly number[];
   readonly labels: WorkspaceLabels;
   readonly table: ReturnType<typeof createKeycodeTable> | undefined;
@@ -116,6 +118,7 @@ export function KeyEditor({
     <section
       className="editor"
       aria-label={`${cell.place}の編集`}
+      onMouseDown={keepFocus}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.preventDefault();
@@ -146,32 +149,7 @@ export function KeyEditor({
               </button>
             ))}
           </div>
-          <div className="toggles" role="group" aria-label="組み合わせる修飾キー">
-            {MODIFIERS.map((modifier) => {
-              const next =
-                current === undefined ? undefined : toggleKeyModifier(current, modifier, supports);
-              const { symbol, name } = MODIFIER_VIEW[modifier];
-              return (
-                <button
-                  key={modifier}
-                  type="button"
-                  className="toggle"
-                  aria-pressed={held.includes(modifier)}
-                  aria-label={`${name} を組み合わせる`}
-                  title={`${name} を組み合わせる`}
-                  disabled={next === undefined || !supportsSlots({ ...slots, [slot]: next })}
-                  onClick={() => assign(next)}
-                >
-                  {symbol}
-                </button>
-              );
-            })}
-          </div>
-          {current === undefined ? null : (
-            <button type="button" className="text-btn" onClick={() => assign(undefined)}>
-              {slot === "tap" ? "なしにする" : "外す"}
-            </button>
-          )}
+          <span className="spacer" />
           {!canFallThrough || slot !== "tap" || current === "KC_TRNS" ? null : (
             <button
               type="button"
@@ -193,14 +171,43 @@ export function KeyEditor({
               刻印どおりに戻す
             </button>
           )}
-          <span className="spacer" />
+          {current === undefined ? null : (
+            <button type="button" className="text-btn" onClick={() => assign(undefined)}>
+              {slot === "tap" ? "なしにする" : "外す"}
+            </button>
+          )}
+          <div className="toggles" role="group" aria-label="組み合わせる修飾キー">
+            {MODIFIERS.map((modifier) => {
+              const next =
+                current === undefined ? undefined : toggleKeyModifier(current, modifier, supports);
+              const { symbol, name } = MODIFIER_VIEW[modifier];
+              return (
+                <button
+                  key={modifier}
+                  type="button"
+                  className="toggle"
+                  aria-pressed={held.includes(modifier)}
+                  aria-label={`${name} を組み合わせる`}
+                  title={`${name} を組み合わせる`}
+                  disabled={next === undefined || !supportsSlots({ ...slots, [slot]: next })}
+                  onClick={() => assign(next)}
+                >
+                  {symbol}
+                </button>
+              );
+            })}
+          </div>
           <button
             type="button"
-            className="text-btn"
-            aria-expanded={details}
-            onClick={() => setDetailsOf(details ? undefined : cell.id)}
+            className="slot-chip"
+            aria-pressed={details}
+            data-details
+            onClick={() => {
+              setDetailsOf(details ? undefined : cell.id);
+              if (details) focusBoard();
+            }}
           >
-            {details ? "キーを選ぶ" : "詳細"}
+            詳細
           </button>
         </div>
         {details ? (
@@ -267,7 +274,8 @@ export function KeyEditor({
         <HoldSection
           slots={slots}
           labels={labels}
-          layers={layers}
+          layer={layer}
+          layers={allLayers.filter((number) => number > 0)}
           supportsSlots={supportsSlots}
           issue={issue}
           onChange={onChange}
@@ -280,6 +288,7 @@ export function KeyEditor({
 function HoldSection({
   slots,
   labels,
+  layer: current,
   layers,
   supportsSlots,
   issue,
@@ -287,6 +296,7 @@ function HoldSection({
 }: {
   readonly slots: KeySlots;
   readonly labels: WorkspaceLabels;
+  readonly layer: number;
   readonly layers: readonly number[];
   readonly supportsSlots: (slots: KeySlots) => boolean;
   readonly issue: string | undefined;
@@ -353,8 +363,8 @@ function HoldSection({
                   data-hold-layer={layer}
                   aria-pressed={checked}
                   aria-label={`長押しで ${holdText(next, labels, true)}`}
-                  title={holdText(next, labels, true)}
-                  disabled={!allowed(next)}
+                  title={layer === current ? "いまのレイヤー" : holdText(next, labels, true)}
+                  disabled={layer === current || !allowed(next)}
                   onClick={() => set(checked ? undefined : next)}
                 >
                   {layer}

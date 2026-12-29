@@ -5,14 +5,18 @@
 :root {
   /* 骨格。編集欄の高さは固定し、開いても盤面の位置と大きさを変えない。 */
   --layout-app-min-height: 36rem;
-  --layout-thumbs-width: 8.75rem;
+  --layout-thumbs-width: 9.75rem;
   --layout-editor-height: 17rem;
   --layout-hold-width: 13.5rem;
   --layout-picker-sets: 6.5rem;
   --layout-picker-label: 5rem;
   --layout-picker-row: 2.125rem;
   --layout-menu-width: 18rem;
-  --layout-toast-width: 34rem;
+  --layout-notice-width: 34rem;
+  --layout-notice-top: 4.25rem;
+  --layout-reflect-min: 7rem;
+  --layout-apply-top: 9rem;
+  --layout-apply-body-min: 5rem;
 
   /* 画面中央のパネルと 「反映」の modal。 */
   --layout-panel-width: 68rem;

@@ -40,6 +40,7 @@ export function KeyDetails({
           <input
             id="key-raw"
             data-keymap-editor
+            autoFocus
             value={raw}
             placeholder="KC_A"
             spellCheck={false}

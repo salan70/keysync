@@ -47,6 +47,11 @@
     box-shadow: 0 var(--border-width-thick) 0 var(--color-key-shadow);
     line-height: var(--font-line-height-tight);
     text-align: center;
+    transition: translate var(--duration-80) var(--easing-out);
+  }
+  /* 本物のキーのように、押している間だけ影の分を沈める。 */
+  .key:active {
+    translate: 0 var(--border-width-thick);
   }
   .key:hover {
     border-color: var(--color-on-surface);
