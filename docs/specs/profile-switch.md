@@ -29,7 +29,7 @@ OS の設定と `keysync.yaml` は変えません。
 次のときは、fingerprint を出さずに 1 で終わります。
 
 - 切り替え先のセットが無い、または読めない
-- 配列に error がある
+- 配列に error がある。切り替え先のセットを[ルール](./rules.md)で検査した違反も含む
 - kanata か keyd が見つからない、または設定の検査が通らない
 
 <!-- @code src/cli/use.ts -->

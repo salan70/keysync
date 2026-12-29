@@ -49,6 +49,20 @@ just keysync use <名前> --confirm <fingerprint>  # 反映して切り替える
 Mac と Linux の両方で使っているときは、それぞれで実行します。\
 Cornix LP へは、切り替えた後に Web UI から反映します。
 
+## 配列のルール
+
+「エンターと Delete は左右の別の手に置く」のような自分の条件を決め、配列が外れたら知らせるようにできます。\
+先に `just keysync profile import` で配列セットを作ります。
+
+| コマンド                   | 内容                             |
+| -------------------------- | -------------------------------- |
+| `just keysync lint --init` | ルールの見本 `rules.ts` を作る   |
+| `just keysync lint`        | 今の配列セットをルールで検査する |
+
+Web UI でも、変更を保存するたびに検査します。\
+`error` のルールに違反している間は、キーボードへ反映できません。\
+ルールの書き方は [配列のルール](../specs/rules.md) にあります。
+
 ## 配列の画像
 
 `just keysync image` は、使っているレイヤーをすべて描いた画像と、それを並べた `README.md` を workspace の `images/` に作ります。\

@@ -132,10 +132,11 @@ async function planHost(
 
 async function planMac(
   root: string,
-  { profile, actions, devices }: ProfileWorkspace,
+  workspace: ProfileWorkspace,
   args: ParsedArgs,
   deps: UseDeps,
 ): Promise<HostPlan | undefined> {
+  const { profile, actions, devices } = workspace;
   if (devices["mac-ansi"] === undefined && devices["mac-jis"] === undefined) return undefined;
   const layout = layoutArg(args) ?? (await detectBuiltInLayout());
   if (layout === undefined) {
@@ -149,6 +150,7 @@ async function planMac(
   const compiled = compileMac(profile, actions, id, device);
   const target = {
     root,
+    profile: workspace,
     layout,
     path: macKeymapPath(layout),
     document: compiled.document,
@@ -178,10 +180,11 @@ async function planMac(
 
 async function planLinux(
   root: string,
-  { profile, actions, devices }: ProfileWorkspace,
+  workspace: ProfileWorkspace,
   args: ParsedArgs,
   deps: UseDeps,
 ): Promise<HostPlan | undefined> {
+  const { profile, actions, devices } = workspace;
   const present = (["ansi", "jis"] as const).filter(
     (layout) => devices[`linux-${layout}`] !== undefined,
   );
@@ -198,6 +201,8 @@ async function planLinux(
   const compiled = compileLinux(profile, actions, id, device);
   const target = {
     root,
+    profile: workspace,
+    layout,
     path: linuxKeymapPath(layout),
     document: compiled.document,
     config,

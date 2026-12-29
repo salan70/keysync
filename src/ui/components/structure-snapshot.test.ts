@@ -76,6 +76,7 @@ const builtGate = buildApplyGate({
   deviceDefinitionDigest: "abc",
   changed,
   acknowledged: [],
+  rules: [],
 });
 if (builtGate === undefined) throw new Error("fixture の差分から Apply gate を作れない");
 const gate: ApplyGateWithEvidence = builtGate;

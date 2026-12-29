@@ -9,6 +9,7 @@ import {
   WORKSPACE_API,
   type MacApiFailure,
   type WorkspaceDoneResponse,
+  type WorkspaceLintResponse,
   type WorkspaceListResponse,
   type WorkspaceReadResponse,
   type WorkspaceStatResponse,
@@ -123,6 +124,16 @@ export async function openServerWorkspace(fetcher: Fetch = fetch): Promise<Opene
     case "rejected":
       return { kind: "failed", message: status.reason };
   }
+}
+
+/** サーバーが保存先のファイルを利用者のルールで検査した結果。`rules.ts` が無ければ `null`。 */
+export async function lintServerWorkspace(
+  fetcher: Fetch = fetch,
+): Promise<WorkspaceLintResponse["devices"]> {
+  return settle(
+    await post<WorkspaceLintResponse | MacApiFailure>(fetcher, WORKSPACE_API.lint, {}),
+    "lint",
+  ).devices;
 }
 
 /** 期待した応答だけを通し、それ以外は理由を持った例外にする。 */

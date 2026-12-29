@@ -32,7 +32,7 @@ export const DEFAULT_TAP_DANCE_TERM_MS = 200;
 const KEY_PREFIX = "KC_";
 
 /** `KC_A` → `a`。別名と shift 済みの keycode は、同じ意味を 2 通りに書けないよう除く。 */
-const KEY_NAMES: readonly string[] = [...BASIC_KEYCODES]
+export const KEY_NAMES: readonly string[] = [...BASIC_KEYCODES]
   .filter(
     (keycode) =>
       keycode.startsWith(KEY_PREFIX) &&

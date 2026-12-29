@@ -16,7 +16,11 @@ import { EMPTY_ACTIONS } from "../core/profile/schema.ts";
 import type { KanataHost, KanataReload, KanataResult } from "../kanata/node.ts";
 import type { KeydHost, KeydResult } from "../linux/keyd.ts";
 import { NodeWorkspaceStore } from "../workspace/node.ts";
-import { saveProfileAs, writeImportedWorkspace } from "../workspace/profile-files.ts";
+import {
+  saveProfileAs,
+  setActiveProfile,
+  writeImportedWorkspace,
+} from "../workspace/profile-files.ts";
 import { main } from "./main.ts";
 import { useCommand, type UseDeps } from "./use.ts";
 
@@ -286,4 +290,24 @@ test("今の配列セットが壊れていても、別の配列セットへ移�
   deepStrictEqual(out.others, [{ device: "linux-jis", changed: null }]);
   strictEqual((await use(fixture, deps, "trial", out.fingerprint)).code, 0);
   strictEqual(await active(fixture), "trial");
+});
+
+test("ルールは、今のセットではなく切り替え先のセットに当てる", async () => {
+  const fixture = await workspace();
+  await writeFile(
+    join(fixture.root, "rules.ts"),
+    `import { assigned, defineRules } from "keysync/rules";
+export default defineRules([
+  { name: "q", severity: "error", check: assigned(["q"], { layer: "base" }) },
+]);`,
+  );
+  const deps: UseDeps = { platform: "darwin", kanataHost: kanata() };
+  await rejects(use(fixture, deps, "trial"), /error がある/);
+  strictEqual(await active(fixture), "main");
+
+  // 違反のあるセットを使っていても、違反の無いセットへは移れる。
+  await setActiveProfile(new NodeWorkspaceStore(fixture.root), "trial");
+  const { out } = await use(fixture, deps, "main");
+  strictEqual((await use(fixture, deps, "main", out.fingerprint)).code, 0);
+  strictEqual(await active(fixture), "main");
 });
