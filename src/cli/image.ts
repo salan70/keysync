@@ -9,7 +9,6 @@ import { parseDefinition } from "../core/definition/parse.ts";
 import { parseKeymapYaml } from "../core/keymap-yaml/parse.ts";
 import { createKeycodeTable } from "../core/keycode/table.ts";
 import { buildKeymapView } from "../core/model/keymap-view.ts";
-import { encodeSend } from "../core/profile/key-value.ts";
 import { DEVICE_IDS, type DeviceId } from "../core/profile/positions.ts";
 import type { MacKeymapDocument } from "../core/mac-keymap/types.ts";
 import { analyzeReachability } from "../core/validation/reachability.ts";
@@ -17,7 +16,12 @@ import { drawKeymap, type KeymapPicture } from "../image/keymap-image.ts";
 import { createLettering, type Lettering } from "../image/lettering.ts";
 import { IMAGE_THEMES, imageColors } from "../image/theme.ts";
 import { cornixCells, macCells } from "../ui/board-cells.ts";
-import { EMPTY_LABELS, parseLabelsYaml, type WorkspaceLabels } from "../workspace/labels.ts";
+import {
+  EMPTY_LABELS,
+  parseLabelsYaml,
+  withActionLabels,
+  type WorkspaceLabels,
+} from "../workspace/labels.ts";
 import { readDefinitionBinding, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
 import { readLinuxKeymapFor } from "../workspace/linux-keymap-file.ts";
 import { readMacKeymapFor } from "../workspace/mac-keymap-file.ts";
@@ -120,14 +124,7 @@ async function imageLabels(store: WorkspaceFileStore): Promise<WorkspaceLabels> 
     // 取り込みが補った名前は番号と同じ情報しか持たない。
     name === `layer${layer}` ? [] : [[layer, name]],
   );
-  const shortcuts = Object.values(actions.actions).map((action): [string, string] => [
-    encodeSend(action.send),
-    action.label,
-  ]);
-  return {
-    layers: new Map([...labels.layers, ...layers]),
-    keycodes: new Map([...labels.keycodes, ...shortcuts]),
-  };
+  return withActionLabels({ ...labels, layers: new Map([...labels.layers, ...layers]) }, actions);
 }
 
 async function readPicture(

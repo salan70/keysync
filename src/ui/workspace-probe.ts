@@ -12,6 +12,8 @@ import {
   type BindingMigration,
   type LayoutMigration,
 } from "../workspace/bootstrap.ts";
+import type { Actions } from "../core/profile/schema.ts";
+import { readActions } from "../workspace/profile-files.ts";
 import { readDefinitionBinding, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
 import { EMPTY_LABELS, parseLabelsYaml, type WorkspaceLabels } from "../workspace/labels.ts";
 import type { WorkspaceConflictToken, WorkspaceFileStore } from "../workspace/types.ts";
@@ -41,6 +43,8 @@ export interface WorkspaceModel {
   readonly cornix: CornixWorkspaceState;
   readonly labels: WorkspaceLabels;
   readonly labelsToken: WorkspaceConflictToken | undefined;
+  /** 名前を付けたショートカット。Web UI からは変えない。 */
+  readonly actions: Actions;
   readonly acknowledged: readonly string[];
   readonly mac: MacWorkspaceByLayout;
 }
@@ -78,6 +82,7 @@ export async function probeStore(store: UiWorkspaceStore): Promise<WorkspaceProb
         cornix: await probeCornix(store),
         labels: labelsText === undefined ? EMPTY_LABELS : parseLabelsYaml(labelsText),
         labelsToken: (await store.stat(WORKSPACE_LAYOUT.labels)) ?? undefined,
+        actions: await readActions(store),
         acknowledged: parseAcknowledgements(
           await store.readText(WORKSPACE_LAYOUT.acknowledgements),
         ),

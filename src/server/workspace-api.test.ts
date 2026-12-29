@@ -130,3 +130,15 @@ function safe(run: () => unknown): unknown {
     return error instanceof Error ? error.message : error;
   }
 }
+
+test("ショートカットの定義は読めるが、書けない", async () => {
+  const { root, api } = await setup();
+  await writeFile(join(root, "actions.yaml"), "x");
+  const base64 = Buffer.from("x").toString("base64");
+  deepStrictEqual(await api(WORKSPACE_API.read, { path: "actions.yaml" }), {
+    kind: "file",
+    base64,
+  });
+  const written = await api(WORKSPACE_API.write, { path: "actions.yaml", base64 });
+  strictEqual(written?.kind, "failed");
+});

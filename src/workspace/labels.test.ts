@@ -7,6 +7,7 @@ import {
   parseLabelsYaml,
   serializeLabelsYaml,
   updateLayerLabel,
+  withActionLabels,
 } from "./labels.ts";
 
 test("labels@1はlayer名だけのlegacy形式として読み込める", () => {
@@ -95,4 +96,26 @@ test("layer名は重複を許し、他の表示名を変更しない", () => {
       [1, "Base"],
     ],
   );
+});
+
+test("ショートカットの名前は、同じ keycode の表示名より優先し、layer 名は変えない", () => {
+  const labels = {
+    layers: new Map([[0, "基本"]]),
+    keycodes: new Map([
+      ["KC_F13", "古い名前"],
+      ["KC_A", "あ"],
+    ]),
+  };
+  const named = withActionLabels(labels, {
+    schema: "keysync/actions@1",
+    actions: { terminal: { label: "端末", description: "端末を出す", send: { key: "f13" } } },
+  });
+  deepStrictEqual(
+    [...named.keycodes],
+    [
+      ["KC_F13", "端末"],
+      ["KC_A", "あ"],
+    ],
+  );
+  deepStrictEqual(named.layers, labels.layers);
 });

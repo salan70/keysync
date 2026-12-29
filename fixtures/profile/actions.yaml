@@ -1,0 +1,27 @@
+schema: keysync/actions@1
+actions:
+  clipboard_history:
+    label: クリップボード履歴
+    description: クリップボードの履歴を開く
+    app: Raycast
+    send: { key: v, mods: [cmd, shift] }
+  emoji_picker:
+    label: 絵文字
+    description: 絵文字の一覧を開く
+    app: macOS
+    send: { key: space, mods: [ctrl, cmd] }
+  screenshot_area:
+    label: 範囲を撮る
+    description: 範囲を選んでスクリーンショットを撮る
+    app: macOS
+    send: { key: "4", mods: [cmd, shift] }
+  launcher:
+    label: ランチャー
+    description: ランチャーを開く
+    app: Raycast
+    send: { key: space, mods: [opt] }
+  terminal:
+    label: 端末
+    description: 端末を前に出す
+    app: Ghostty
+    send: { key: f13 }
