@@ -38,7 +38,7 @@ just ui                                  # clone したリポジトリで Web UI
 ## 設計方針
 
 - Vial 表現から独立した Semantic Model を持ちます。
-- Git 管理する目標設定（desired state）として `keymap.yaml` を使います。
+- Git 管理する目標設定（desired state）として、機器をまたぐ配列セットか、機器ごとの `keymap.yaml` などを使います。
 - Web UI と CLI で同一の Core を共有します。
 - 実機書き込みはバックアップと検証を伴い、人間の明示操作に限定します。
 - AI は設定編集や検証を行えますが、実機へ直接書き込む権限を持ちません。

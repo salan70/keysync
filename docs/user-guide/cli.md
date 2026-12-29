@@ -20,6 +20,20 @@ CLI は Cornix LP へ書き込みません。
 | `just keysync keymaps switch <名前>`                     | 保持した設定を `keymap.yaml` に書き戻す。いまの設定が未保持なら止まる  |
 | `just keysync keymaps delete <名前>`                     | 保持した設定を消す                                                     |
 
+## 配列セット
+
+Cornix LP、Mac、Linux の配列を、名前を付けた 1 つのファイルにまとめて持てます。\
+取り込んだあとも、Web UI とほかのコマンドは今までどおり使えます。
+
+| コマンド                           | 内容                                                            |
+| ---------------------------------- | --------------------------------------------------------------- |
+| `just keysync profile import`      | 今の設定ファイルから配列セットを作る（`--name` で名前を付ける） |
+| `just keysync profile list`        | 配列セットの一覧を出す                                          |
+| `just keysync profile save <名前>` | 今の配列セットを別の名前で保存する（`--overwrite` で上書き）    |
+| `just keysync profile check`       | 配列セットの形と参照を検査する                                  |
+| `just keysync actions`             | 名前を付けたショートカットと、割り当て先の一覧を出す            |
+| `just keysync schema <種類>`       | ファイルの形を JSON Schema で出す。エディタの補完と AI が使う   |
+
 ## Mac
 
 普段の反映は Web UI で行います。
