@@ -63,3 +63,29 @@ function matches(slot: Hold, name: string, qmk: string): boolean {
   if ("key" in slot || "qmk" in slot) return canonicalKeycode(encodeSend(slot)) === qmk;
   return false;
 }
+
+/** `actions.yaml` に無いショートカットを参照している場所。1 件を 1 行の説明で返す。 */
+export function missingActions(profile: Profile, actions: Actions): readonly string[] {
+  const sections = [
+    { at: "keys", keys: profile.keys },
+    ...Object.entries(profile.devices).map(([device, section]) => ({
+      at: `devices.${device}.keys`,
+      keys: section?.keys ?? {},
+    })),
+  ];
+  return sections.flatMap(({ at, keys }) =>
+    Object.entries(keys).flatMap(([layer, assignments]) =>
+      Object.entries(assignments).flatMap(([position, value]) =>
+        value === undefined
+          ? []
+          : gestures(value).flatMap(([, slot]) =>
+              "action" in slot && !Object.hasOwn(actions.actions, slot.action)
+                ? [
+                    `${at}.${layer}.${position}: ショートカット ${slot.action} が actions.yaml に無い`,
+                  ]
+                : [],
+            ),
+      ),
+    ),
+  );
+}

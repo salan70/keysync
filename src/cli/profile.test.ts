@@ -8,13 +8,19 @@ import { main } from "./main.ts";
 const CORNIX = join(import.meta.dirname, "../../fixtures/cornix-lp");
 const MAC = join(import.meta.dirname, "../../fixtures/mac-keyboard/desired.yaml");
 
-async function run(root: string, ...argv: string[]): Promise<{ code: number; text: string }> {
+async function run(
+  root: string | undefined,
+  ...argv: string[]
+): Promise<{ code: number; text: string }> {
   const lines: string[] = [];
   const { log, error } = console;
   console.log = (text: string) => lines.push(text);
   console.error = (text: string) => lines.push(text);
   try {
-    return { code: await main([...argv, "--workspace", root], {}), text: "" };
+    return {
+      code: await main([...argv, ...(root === undefined ? [] : ["--workspace", root])], {}),
+      text: "",
+    };
   } finally {
     console.log = log;
     console.error = error;
@@ -83,10 +89,18 @@ test("取り込み、検査、別名保存、ショートカットの一覧が�
   const broken = JSON.parse(captured).profiles.find((entry: { ok: boolean }) => !entry.ok);
   strictEqual(broken.name, "trial");
   match(broken.errors[0], /profiles\/trial\.yaml: keys\.base\.q\.key/);
+
+  await writeFile(
+    trial,
+    (await readFile(trial, "utf8")).replace("{ key: qq }", "{ action: missing }"),
+  );
+  strictEqual((await run(root, "profile", "check")).code, 1);
+  match(captured, /keys\.base\.q: ショートカット missing が actions\.yaml に無い/);
 });
 
 test("ファイルの形を JSON Schema で出す", async () => {
-  strictEqual((await run("/nonexistent", "schema", "profile")).code, 0);
+  // workspace が無くても使える。
+  strictEqual((await run(undefined, "schema", "profile")).code, 0);
   strictEqual(JSON.parse(captured).type, "object");
-  strictEqual((await run("/nonexistent", "schema", "unknown")).code, 1);
+  strictEqual((await run(undefined, "schema", "unknown")).code, 1);
 });

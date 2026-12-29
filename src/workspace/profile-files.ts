@@ -9,6 +9,7 @@
  * ```
  */
 
+import { missingActions } from "../core/profile/actions.ts";
 import type { DeviceId } from "../core/profile/positions.ts";
 import { DEVICE_IDS } from "../core/profile/positions.ts";
 import {
@@ -79,9 +80,14 @@ export async function loadProfileWorkspace(
   const text = await store.readText(path);
   if (text === undefined) throw new ProfileFileError(`${path} が見つからない`);
   const [actions, devices] = await Promise.all([readActions(store), readDevices(store)]);
+  const profile = parseProfileFile<Profile>(path, text, profileSchema);
+  const missing = missingActions(profile, actions);
+  if (missing.length > 0) {
+    throw new ProfileFileError(missing.map((message) => `${path}: ${message}`).join("\n"));
+  }
   return {
     name: current,
-    profile: parseProfileFile<Profile>(path, text, profileSchema),
+    profile,
     actions,
     devices,
   };

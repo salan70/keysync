@@ -129,6 +129,7 @@ export async function main(argv = process.argv.slice(2), deps: CliDeps = {}): Pr
   }
   const args = parseArgs(rest);
   try {
+    if (command === "schema") return schemaCommand(args);
     // 既定は全サブコマンドで同じ `$KEYSYNC_WORKSPACE`。未設定なら止める（ADR 0039）。
     const root =
       args.workspace === undefined ? defaultWorkspaceRoot() : resolve(String(args.workspace));
@@ -141,7 +142,6 @@ export async function main(argv = process.argv.slice(2), deps: CliDeps = {}): Pr
     if (command === "migrate") return await migrate(root);
     if (command === "profile") return await profileCommand(root, args);
     if (command === "actions") return await actionsCommand(root, args);
-    if (command === "schema") return schemaCommand(args);
     if (command === "keymaps") return await keymaps(root, { kind: "cornix" }, args);
     const workspace = await loadWorkspace(root);
     switch (command) {
