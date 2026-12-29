@@ -67,6 +67,11 @@
     border-radius: var(--radius-control);
     background: none;
     overflow: hidden;
+  }
+  /* 狭い画面では最後の枠から縮め、「押す」と「2 回押す」の中身を先に見せる。 */
+  .slots > .slot-chip:last-child:not(:first-child) {
+    flex-shrink: 1000;
+    min-width: 6em;
     text-overflow: ellipsis;
   }
   .slot-chip:hover {
