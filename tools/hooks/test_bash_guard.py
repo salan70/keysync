@@ -102,6 +102,7 @@ class DeviceGuardTest(unittest.TestCase):
             "just mac --layout=ansi apply",
             "just linux apply",
             "just keysync mac apply",
+            "just keysync use trial",
             "pnpm run keysync -- mac apply",
             "pnpm exec tsx src/cli/main.ts linux apply",
             "node src/cli/main.ts mac service restart",

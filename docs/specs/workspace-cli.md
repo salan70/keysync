@@ -225,6 +225,7 @@ kanataの設定ファイルは、記録した時点で効いていた閾値を�
 `switch`は現在の内容がどの保持とも一致しなければ書かずに1で終わる。
 
 `keysync profile …`、`keysync actions`、`keysync schema`は配列セットのコマンドで、仕様は`profile.md`の「CLI」にある（ADR 0060）。
+`keysync use <name>`は配列セットを切り替え、仕様は`profile-switch.md`にある（ADR 0063）。
 `keysync image`は配列の画像を作り、仕様は`keymap-image.md`にある（ADR 0061）。
 
 exit codeは他のコマンドと揃える。errorが1件でもあれば1、それ以外は0。

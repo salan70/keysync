@@ -9,6 +9,7 @@
  * ```
  */
 
+import { parseDocument } from "yaml";
 import { missingActions } from "../core/profile/actions.ts";
 import type { DeviceId } from "../core/profile/positions.ts";
 import { DEVICE_IDS } from "../core/profile/positions.ts";
@@ -99,6 +100,24 @@ export async function loadProfileWorkspace(
 /** 今使っている配列セットの名前。配列セットを使っていない workspace では `undefined`。 */
 export async function activeProfileName(store: Reader): Promise<string | undefined> {
   return (await readWorkspaceFile(store))?.profile;
+}
+
+/**
+ * 今使う配列セットを `name` に変える。ほかの項目とコメントは残す。
+ *
+ * 反映が済んだ後に呼ぶ。先に書くと、反映に失敗したとき指定だけが変わる（ADR 0063）。
+ */
+export async function setActiveProfile(
+  store: Pick<WorkspaceFileStore, "readText" | "writeText">,
+  name: string,
+): Promise<void> {
+  profilePath(name);
+  if ((await activeProfileName(store)) === name) return;
+  const text = await store.readText(PROFILE_LAYOUT.workspace);
+  if (text === undefined) throw new ProfileFileError(`${PROFILE_LAYOUT.workspace} が無い`);
+  const document = parseDocument(text);
+  document.set("profile", name);
+  await store.writeText(PROFILE_LAYOUT.workspace, document.toString({ lineWidth: 0 }));
 }
 
 /** 画像の見せ方。`keysync.yaml` に無ければ既定の値。 */

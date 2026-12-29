@@ -19,6 +19,7 @@ CLI_HEADS = {"just", "pnpm", "npm", "npx", "tsx", "keysync", "main.ts"}
 CLI_WRITES = (
     ("mac", "apply"),
     ("linux", "apply"),
+    ("use",),
     ("mac", "service", "install"),
     ("mac", "service", "restart"),
 )
