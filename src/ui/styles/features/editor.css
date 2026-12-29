@@ -188,6 +188,31 @@
     font-weight: var(--font-weight-bold);
   }
 
+  /* 幅が足りないときは、送るキーを次の行へ送って隠し、名前を優先する。送るキーは title にも出す。 */
+  .pk.is-shortcut {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
+    justify-content: space-between;
+  }
+  .pk.is-shortcut > * {
+    padding-inline: var(--space-200);
+    line-height: var(--layout-picker-row);
+  }
+  .shortcut-name {
+    overflow: hidden;
+    max-width: 100%;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk.is-shortcut small {
+    color: var(--color-on-surface-variant);
+    font-size: var(--font-size-xs);
+  }
+  .pk.is-shortcut[aria-pressed="true"] small {
+    color: inherit;
+  }
+
   .hold-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

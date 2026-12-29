@@ -36,6 +36,11 @@ const SHOTS: readonly {
   return [
     { name: `${name}-keymap`, target, clicks: [] },
     { name: `${name}-editor`, target, clicks: [`[data-key="${key}"]`] },
+    {
+      name: `${name}-shortcuts`,
+      target,
+      clicks: [`[data-key="${key}"]`, "#set-shortcuts", '[data-keycode="SGUI(KC_V)"]'],
+    },
     ...panels.map((panel) => ({
       name: `${name}-${panel}`,
       target,
@@ -163,6 +168,7 @@ async function serve(root: string): Promise<{ origin: string; close: () => void 
     join(FIXTURES, "mac-keyboard", "desired.yaml"),
     join(root, "mac-keyboard.jis.yaml"),
   );
+  await copyFile(join(FIXTURES, "profile", "actions.yaml"), join(root, "actions.yaml"));
   const workspace = createWorkspaceApi({ root });
   const mac = createMacApi({
     root,

@@ -1,8 +1,12 @@
+import type { Shortcut } from "./shortcuts.ts";
+
 /** 編集欄に並べる 1 個の keycode。表示名は `keyText` に委譲する。 */
 export interface PickerKey {
   readonly keycode: string;
   /** 行の中での幅。省略時は 1u。 */
   readonly u?: number;
+  /** 名前で選ぶショートカット。無ければ単独のキー。 */
+  readonly shortcut?: Shortcut;
 }
 
 /** keycode を置かない空き。 */
@@ -164,6 +168,23 @@ const SPECIAL_ROWS: readonly PickerRow[] = [
   { label: "言語・国際", entries: keys(...range("LANG", 3, 9), ...range("INT", 6, 9)) },
 ];
 
+/** ショートカットを 1 行に並べる数。行数の上限を超えるときだけ増やす。 */
+const SHORTCUTS_PER_ROW = 4;
+
+/** 名前の長さで幅が変わらないよう、最後の行も空きで埋めてそろえる。 */
+function shortcutRows(shortcuts: readonly Shortcut[]): readonly PickerRow[] {
+  const perRow = Math.max(SHORTCUTS_PER_ROW, Math.ceil(shortcuts.length / KEY_SET_MAX_ROWS));
+  return Array.from({ length: Math.ceil(shortcuts.length / perRow) }, (_, index) => {
+    const row = shortcuts.slice(index * perRow, (index + 1) * perRow);
+    return {
+      entries: [
+        ...row.map((shortcut) => ({ keycode: shortcut.keycode, shortcut })),
+        ...Array.from({ length: perRow - row.length }, () => spacer(1)),
+      ],
+    };
+  });
+}
+
 /**
  * 編集欄に出すキーの種類。`supports` が拒む keycode は出さず、何も残らない行と種類も出さない。
  *
@@ -172,9 +193,15 @@ const SPECIAL_ROWS: readonly PickerRow[] = [
 export function keySets(
   layers: readonly number[],
   supports: (keycode: string) => boolean,
+  shortcuts: readonly Shortcut[] = [],
 ): readonly KeySet[] {
   const all: readonly KeySet[] = [
     { id: "letters", label: "文字", rows: LETTER_ROWS },
+    {
+      id: "shortcuts",
+      label: "ショートカット",
+      rows: shortcutRows(shortcuts.filter(({ keycode }) => supports(keycode))),
+    },
     { id: "symbols", label: "記号・数字", rows: SYMBOL_ROWS },
     { id: "functions", label: "F キー・移動", rows: FUNCTION_ROWS },
     { id: "media", label: "メディア", rows: MEDIA_ROWS },
