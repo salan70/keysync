@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { serializeKeymapYaml } from "../../core/keymap-yaml/serialize.ts";
 import { serializeMacKeymapYaml } from "../../core/mac-keymap/serialize.ts";
 import type { MacKeyboardLayout, MacKeymapDocument } from "../../core/mac-keymap/types.ts";
@@ -24,6 +24,7 @@ import { pickVilText } from "../browser-files.ts";
 import { initialMacKeymapYaml } from "../mac-workspace.ts";
 import { saveFailureState, type SaveState } from "../save-state.ts";
 import { openServerWorkspace } from "../server-workspace.ts";
+import type { TargetKey } from "../types.ts";
 import {
   probeStore,
   type UiWorkspaceStore,
@@ -31,6 +32,17 @@ import {
   type WorkspaceModel,
 } from "../workspace-probe.ts";
 import { errorMessage } from "./use-status.ts";
+
+/** 元に戻すために覚えておく変更の数。 */
+const HISTORY_LIMIT = 100;
+
+/** 対象ごとの、変更する前の目標状態。最後が直前。 */
+interface EditHistory {
+  readonly cornix: readonly VilDocument[];
+  readonly ansi: readonly MacKeymapDocument[];
+  readonly jis: readonly MacKeymapDocument[];
+}
+const NO_HISTORY: EditHistory = { cornix: [], ansi: [], jis: [] };
 
 type CornixReady = Extract<WorkspaceModel["cornix"], { kind: "ready" }>;
 
@@ -60,6 +72,9 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
   const [keymapSave, setKeymapSave] = useState<SaveState>({ kind: "idle" });
   const [labelsSave, setLabelsSave] = useState<SaveState>({ kind: "idle" });
   const [macSaves, setMacSaves] = useState<Partial<Record<MacKeyboardLayout, SaveState>>>({});
+  const [history, setHistory] = useState<EditHistory>(NO_HISTORY);
+  /** 最後に反映したとき（無ければ開いたとき）の内容。今の内容と比べ、反映前の変更があるかを決める。 */
+  const [reflected, setReflected] = useState<Partial<Record<TargetKey, string>>>({});
   const generation = useRef(0);
   const keymapQueue = useRef<SaveQueue | undefined>(undefined);
   const labelsQueue = useRef<SaveQueue | undefined>(undefined);
@@ -82,12 +97,10 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
             onSaved: () => {
               if (stale()) return;
               setKeymapSave({ kind: "saved" });
-              say("keymap.yamlへ保存した");
             },
             onError: (error) => {
               if (stale()) return;
               setKeymapSave(saveFailureState(error));
-              say(errorMessage(error));
             },
           })
         : undefined;
@@ -98,12 +111,10 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
       onSaved: () => {
         if (stale()) return;
         setLabelsSave({ kind: "saved" });
-        say(`${WORKSPACE_LAYOUT.labels}へ保存した`);
       },
       onError: (error) => {
         if (stale()) return;
         setLabelsSave(saveFailureState(error));
-        say(errorMessage(error));
       },
     });
     setKeymapSave({ kind: "idle" });
@@ -120,29 +131,32 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
         onSaved: () => {
           if (stale()) return;
           setMacSaves((saves) => ({ ...saves, [layout]: { kind: "saved" } }));
-          say(`${state.path}へ保存した`);
         },
         onError: (error) => {
           if (stale()) return;
           setMacSaves((saves) => ({ ...saves, [layout]: saveFailureState(error) }));
-          say(errorMessage(error));
         },
       });
     }
     setWorkspace(model);
+    setHistory(NO_HISTORY);
+    // 読み直しと切り替えでは前の印を残し、変わった内容を「反映前」として見せる。
+    setReflected((current) =>
+      preserveTarget ? { ...contents(model), ...current } : contents(model),
+    );
     onAdoptRef.current(model, preserveTarget);
   }
 
   async function adoptStore(
     store: UiWorkspaceStore,
-    okStatus: string,
+    okStatus: string | undefined,
     preserveTarget = false,
   ): Promise<void> {
     const probe = await probeStore(store);
     if (probe.kind === "ready") {
       setIssue(undefined);
       adoptWorkspace(probe.model, preserveTarget);
-      say(okStatus);
+      if (okStatus !== undefined) say(okStatus);
       return;
     }
     generation.current++;
@@ -165,7 +179,7 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
         return;
       }
       setConnection({ kind: "opened" });
-      await adoptStore(opened.store, "workspaceを開いた");
+      await adoptStore(opened.store, undefined);
     } catch (error) {
       setConnection({ kind: "failed", message: errorMessage(error) });
     }
@@ -183,7 +197,7 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
       return;
     }
     try {
-      await adoptStore(store, "workspaceを再読み込みした", true);
+      await adoptStore(store, "ファイルを読み直した", true);
     } catch (error) {
       say(errorMessage(error));
     }
@@ -211,9 +225,39 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
     }
   }
 
+  function remember(target: TargetKey, document: VilDocument | MacKeymapDocument): void {
+    setHistory((current) => ({
+      ...current,
+      [target]: [...current[target], document].slice(-HISTORY_LIMIT),
+    }));
+  }
+
+  /** 直前の変更を取り消して保存し、戻した先を返す。 */
+  function undo(target: TargetKey): VilDocument | MacKeymapDocument | undefined {
+    const previous = history[target].at(-1);
+    if (previous === undefined) return undefined;
+    setHistory((current) => ({ ...current, [target]: current[target].slice(0, -1) }));
+    if (target === "cornix") writeCornix(previous as VilDocument);
+    else writeMac(target, previous as MacKeymapDocument);
+    return previous;
+  }
+
+  /** 今の内容を反映済みとして覚える。 */
+  function markReflected(target: TargetKey): void {
+    if (workspace === undefined) return;
+    const text = contents(workspace)[target];
+    if (text !== undefined) setReflected((current) => ({ ...current, [target]: text }));
+  }
+
   /** Cornix の目標状態を置き換え、`keymap.yaml` の保存キューへ積む。 */
   function saveCornix(document: VilDocument | undefined = cornix?.document): void {
     if (workspace === undefined || cornix === undefined || document === undefined) return;
+    if (document !== cornix.document) remember("cornix", cornix.document);
+    writeCornix(document);
+  }
+
+  function writeCornix(document: VilDocument): void {
+    if (workspace === undefined || cornix === undefined) return;
     setWorkspace({ ...workspace, cornix: { ...cornix, document } });
     setKeymapSave({ kind: "saving" });
     keymapQueue.current?.enqueue(serializeKeymapYaml(document, cornix.binding));
@@ -260,6 +304,13 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
     if (workspace === undefined) return;
     const state = workspace.mac[layout];
     if (state.kind !== "ready") return;
+    if (document !== state.document) remember(layout, state.document);
+    writeMac(layout, document);
+  }
+
+  function writeMac(layout: MacKeyboardLayout, document: MacKeymapDocument): void {
+    const state = workspace?.mac[layout];
+    if (workspace === undefined || state?.kind !== "ready") return;
     setWorkspace({ ...workspace, mac: { ...workspace.mac, [layout]: { ...state, document } } });
     setMacSaves((saves) => ({ ...saves, [layout]: { kind: "saving" } }));
     macQueues.current[layout]?.enqueue(serializeMacKeymapYaml(document));
@@ -322,8 +373,10 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
     try {
       const text = await workspace.store.readText(WORKSPACE_LAYOUT.latestBackup);
       if (text === undefined) throw new Error("最新のbackupが見つからない");
-      setWorkspace({ ...workspace, cornix: { ...cornix, document: parseVil(text) } });
-      say("最新backupをdesiredへ読み込んだ。内容を確認してApplyまたは保存してください");
+      const document = parseVil(text);
+      remember("cornix", cornix.document);
+      setWorkspace({ ...workspace, cornix: { ...cornix, document } });
+      say("直前の控えを読み込んだ。まだ保存も反映もしていない。「反映」で書き戻せる");
     } catch (error) {
       say(errorMessage(error));
     }
@@ -333,7 +386,7 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
     if (cornix === undefined) return;
     try {
       saveCornix(parseBrowserVil(await pickVilText()));
-      say(".vilをdesiredへ読み込んだ。validationとdiffを確認してください");
+      say(".vil を読み込んだ");
     } catch (error) {
       say(errorMessage(error));
     }
@@ -400,15 +453,22 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
         diagnostics.length === 0
           ? ""
           : `（warning ${summary.warning}件・information ${summary.information}件）`;
-      say(`${path}へ書き出した${rest}。適用は「kanata へ適用」で行う`);
+      say(`${path}へ書き出した${rest}`);
     } catch (error) {
       say(errorMessage(error));
     }
   }
 
+  const current = useMemo(() => (workspace === undefined ? {} : contents(workspace)), [workspace]);
+
   return {
     workspace,
     cornix,
+    canUndo: (target: TargetKey): boolean => history[target].length > 0,
+    undo,
+    /** 最後に反映してから（反映していなければ開いてから）内容が変わったか。 */
+    isPending: (target: TargetKey): boolean => current[target] !== reflected[target],
+    markReflected,
     issue,
     connection,
     keymapSave,
@@ -434,5 +494,17 @@ export function useWorkspace({ say, onAdopt }: WorkspaceOptions) {
     exportSvg,
     exportPdf,
     exportKanata,
+  };
+}
+
+/** 対象ごとの、保存する形の全文。読み込めていない対象は含めない。 */
+function contents(model: WorkspaceModel): Partial<Record<TargetKey, string>> {
+  const { cornix, mac } = model;
+  return {
+    ...(cornix.kind === "ready"
+      ? { cornix: serializeKeymapYaml(cornix.document, cornix.binding) }
+      : {}),
+    ...(mac.ansi.kind === "ready" ? { ansi: serializeMacKeymapYaml(mac.ansi.document) } : {}),
+    ...(mac.jis.kind === "ready" ? { jis: serializeMacKeymapYaml(mac.jis.document) } : {}),
   };
 }

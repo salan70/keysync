@@ -18,7 +18,7 @@ export function WorkspaceGate({
 }: {
   readonly connection: WorkspaceConnection;
   readonly issue: WorkspaceIssue | undefined;
-  readonly message: string;
+  readonly message: string | undefined;
   readonly onReload: () => void;
 }): React.JSX.Element {
   const view = GATE_VIEW[connection.kind];
@@ -100,7 +100,7 @@ export function CornixRecovery({
           を作る。実機には書き込まない。
         </p>
         <p className="muted">
-          Mac キーボードの設定は、header の編集対象から選べばこのまま編集できる。
+          Mac キーボードの設定は、上のキーボードの切り替えで選べばこのまま編集できる。
         </p>
         <div className="row">
           <Button disabled={busy} onClick={onInitialize}>

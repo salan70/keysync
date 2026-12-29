@@ -247,8 +247,8 @@ keycode 1個をkanataへ落とせるかを返します。落とせない場合�
 
 **判定を書き写しません。** 実際のloweringを1キーのprobeで走らせ、error診断が出たかどうかで
 決めます。「落とせるか」の正は生成器の閉じたswitchと各wrapperの表現可能性で、
-判定を別に持つと必ず乖離するためです（ADR 0025）。Browser UIがkeycode pickerのcellを
-無効化するのにこの関数を使っても、定義元は1つのまま保たれます。
+判定を別に持つと必ず乖離するためです（ADR 0025）。Browser UIが編集欄に並べるkeycodeを
+選ぶのにこの関数を使っても、定義元は1つのまま保たれます。
 
 位置とlayerに依存しない判定だけを返します。書かれていないlayerを指す`MO(n)`のように
 document全体を見ないと決まらないものは`validateMacKeymap`の担当です。

@@ -18,8 +18,7 @@
 
 @import "./features/shell.css";
 @import "./features/board.css";
-@import "./features/picker.css";
-@import "./features/inspector.css";
+@import "./features/editor.css";
 @import "./features/panel.css";
 @import "./features/apply.css";
 @import "./features/typing.css";

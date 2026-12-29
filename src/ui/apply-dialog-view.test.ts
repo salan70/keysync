@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import { test } from "node:test";
 import type { ApplyPlan, ApplyState, WriteOperation } from "../core/apply/plan.ts";
 import type { DiffEntry } from "../core/diff/diff.ts";
@@ -34,51 +34,83 @@ const plan = { operations: [operation, operation] } as unknown as ApplyPlan;
 
 function input(overrides: Partial<ApplyDialogInput>): ApplyDialogInput {
   return {
-    step: "backup",
-    backupError: undefined,
+    step: "review",
+    failure: undefined,
+    progress: undefined,
     state: undefined,
     changed: [keyEntry, notation],
     gate: undefined,
     labels: EMPTY_LABELS,
     acknowledged: [],
-    backupRoundTrips: 12,
     roundTrips: 0,
     roundTripTotal: 0,
+    device: undefined,
+    desired: undefined,
     ...overrides,
   };
 }
 
-test("書き込み前は step で段を決め、backup の段だけ保存済みの行を出さない", () => {
-  const backup = buildApplyDialogView(input({ backupError: "disk full" }));
-  strictEqual(backup.stepIndex, 0);
-  strictEqual(backup.backup, undefined);
-  deepStrictEqual(backup.body, { kind: "backup", error: "disk full" });
-
-  const diff = buildApplyDialogView(input({ step: "diff" }));
-  strictEqual(diff.stepIndex, 1);
-  deepStrictEqual(diff.backup, { roundTrips: 12, latestPath: diff.backup?.latestPath ?? "" });
-  ok(diff.backup?.latestPath.endsWith("latest.vil"));
+test("読み込みと控えの段階は、進み具合か止まった理由だけを出す", () => {
+  const reading = buildApplyDialogView(
+    input({ step: "reading", progress: { count: 3, total: 10, label: "keymap" } }),
+  );
+  deepStrictEqual(reading.body, {
+    kind: "preparing",
+    step: "reading",
+    progress: { count: 3, total: 10 },
+    failure: undefined,
+  });
+  strictEqual(reading.canWrite, false);
+  const backup = buildApplyDialogView(input({ step: "backup", failure: "disk full" }));
+  if (backup.body.kind !== "preparing") throw new Error("preparing ではない");
+  strictEqual(backup.body.failure, "disk full");
 });
 
-test("差分確認は表記だけの差を行にせず件数にする", () => {
-  const view = buildApplyDialogView(input({ step: "diff" }));
-  if (view.body.kind !== "diff") throw new Error("diff ではない");
-  strictEqual(view.body.changedCount, 2);
+test("確認は表記だけの差を行にせず件数にする", () => {
+  const view = buildApplyDialogView(input({}));
+  if (view.body.kind !== "review") throw new Error("review ではない");
+  strictEqual(view.changedCount, 2);
   strictEqual(view.body.notationOnlyCount, 1);
-  strictEqual(view.body.rows.length, 1);
   deepStrictEqual(
-    { ...view.body.rows[0]!, key: undefined },
-    {
-      key: undefined,
-      changeLabel: "変更",
-      changeClassName: "tag tag-change",
-      subject: view.body.rows[0]!.subject,
-      beforeText: "A",
-      beforeRaw: "KC_A",
-      afterText: "B",
-      afterRaw: "KC_B",
-    },
+    view.body.rows.map(({ key: _, ...row }) => row),
+    [
+      {
+        changeLabel: "変更",
+        subject: "レイヤー 0、左手 2 段目、外から 3 番目",
+        beforeText: "A",
+        beforeRaw: "KC_A",
+        afterText: "B",
+        afterRaw: "KC_B",
+      },
+    ],
   );
+});
+
+test("2 回押しの変更は中身を言葉にし、使っているキーの位置を添える", () => {
+  const entry: DiffEntry = {
+    subject: { kind: "tapDance", index: 0 },
+    change: "changed",
+    before: "a",
+    after: "b",
+    beforeBehavior: "",
+    afterBehavior: "",
+  };
+  const view = buildApplyDialogView(
+    input({
+      changed: [entry],
+      device: { tapDance: [["KC_A", "KC_NO", "KC_NO", "KC_NO", 200]] },
+      desired: {
+        tapDance: [["KC_A", "KC_LGUI", "KC_B", "KC_NO", 200]],
+        layout: [[["KC_Q", "TD(0)"]]],
+        encoderLayout: [],
+      },
+    }),
+  );
+  if (view.body.kind !== "review") throw new Error("review ではない");
+  const [row] = view.body.rows;
+  strictEqual(row?.subject, "レイヤー 0、左手 1 段目、外から 2 番目（TD(0)）");
+  strictEqual(row?.beforeText, "A");
+  strictEqual(row?.afterText, "A、長押し ⌘、2 回押す B");
 });
 
 test("確認の段階は warning だけを承認の対象にし、書き込めるのは gate が開いて確認待ちのときだけ", () => {
@@ -106,46 +138,41 @@ test("確認の段階は warning だけを承認の対象にし、書き込め�
   } as unknown as ApplyGateWithEvidence;
   const waiting: ApplyState = { phase: "awaitingConfirmation", plan };
   const view = buildApplyDialogView(
-    input({ step: "confirm", state: waiting, gate, acknowledged: ["w1"] }),
+    input({ step: "review", state: waiting, gate, acknowledged: ["w1"] }),
   );
-  strictEqual(view.stepIndex, 2);
   strictEqual(view.canWrite, true);
-  if (view.body.kind !== "confirm") throw new Error("confirm ではない");
+  if (view.body.kind !== "review") throw new Error("review ではない");
   deepStrictEqual(
     view.body.warnings.map(({ id, acknowledged }) => ({ id, acknowledged })),
     [{ id: "w1", acknowledged: true }],
   );
-  strictEqual(buildApplyDialogView(input({ step: "confirm", state: waiting })).canWrite, false);
+  strictEqual(buildApplyDialogView(input({ step: "review", state: waiting })).canWrite, false);
 });
 
-test("書き込み中は verify 済み・実行中・待機を operation ごとに出し、Core の phase が step より優先する", () => {
+test("書き込み中は件数と今の 1 件を出し、Core の phase が step より優先する", () => {
   const view = buildApplyDialogView(
     input({
-      step: "diff",
       state: { phase: "writing", plan, cursor: 1, verified: [operation] },
       roundTrips: 3,
       roundTripTotal: 4,
     }),
   );
-  strictEqual(view.stepIndex, 3);
-  strictEqual(view.writing, true);
-  if (view.body.kind !== "writing") throw new Error("writing ではない");
-  strictEqual(view.body.verifiedCount, 1);
-  strictEqual(view.body.operationCount, 2);
-  deepStrictEqual(
-    view.body.rows.map((row) => row.status),
-    ["done", "active"],
-  );
-  strictEqual(view.body.rows[0]!.target, "layer 0 / row 1 col 2");
+  deepStrictEqual(view.body, {
+    kind: "writing",
+    verifiedCount: 1,
+    operationCount: 2,
+    roundTrips: 3,
+    roundTripTotal: 4,
+    current: "レイヤー 0、左手 2 段目、外から 3 番目",
+  });
+  strictEqual(view.canWrite, false);
 });
 
-test("完了と中断は結果の段で、中断は理由を文にする", () => {
+test("完了は読み直しの失敗を、中断は理由を文にする", () => {
   const completed = buildApplyDialogView(
-    input({ state: { phase: "completed", verified: [operation] } }),
+    input({ state: { phase: "completed", verified: [operation] }, failure: "timeout" }),
   );
-  strictEqual(completed.stepIndex, 4);
-  strictEqual(completed.finished, true);
-  deepStrictEqual(completed.body, { kind: "completed", verifiedCount: 1 });
+  deepStrictEqual(completed.body, { kind: "completed", verifiedCount: 1, failure: "timeout" });
 
   const aborted = buildApplyDialogView(
     input({ state: { phase: "aborted", reason: "disconnected", verified: 2 } }),

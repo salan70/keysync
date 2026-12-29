@@ -72,32 +72,6 @@ export function canJumpTo(subject: DiagnosticSubject): boolean {
   );
 }
 
-/** 診断と差分の対象を文言にする。 */
-export function subjectLabel(subject: DiagnosticSubject): string {
-  switch (subject.kind) {
-    case "key":
-      return `layer ${subject.layer} / row ${subject.row} col ${subject.col}`;
-    case "encoder":
-      return `layer ${subject.layer} / encoder ${subject.index} ${subject.direction === "ccw" ? "左回し" : "右回し"}`;
-    case "layer":
-      return `layer ${subject.layer}`;
-    case "document":
-      return "文書全体";
-    case "tapDance":
-      return `Tap Dance ${subject.index}`;
-    case "combo":
-      return `Combo ${subject.index}`;
-    case "macro":
-      return `Macro ${subject.index}`;
-    case "setting":
-      return `settings / qsid ${subject.qsid}`;
-    case "field":
-      return subject.name;
-    case "macKey":
-      return `Mac layer ${subject.layer} / ${subject.keyCode}`;
-  }
-}
-
 /**
  * 盤面へ印を付けるための、診断の対象の鍵。key と encoder と Mac のキーだけを返す。
  * 同じ位置に複数あるときは error を優先する。information は盤面へ出さない。

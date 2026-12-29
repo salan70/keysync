@@ -21,19 +21,28 @@ import { createWorkspaceApi } from "../src/server/workspace-api.ts";
 
 const FIXTURES = resolve(import.meta.dirname, "..", "fixtures");
 
-const TARGETS = { cornix: "Cornix LP", "mac-jis": "Mac JIS" } as const;
-const PANELS = [
-  "keymap",
-  "overview",
-  "behaviors",
-  "validation",
-  "device",
-  "typing",
-  "files",
-] as const;
-const SHOTS = Object.entries(TARGETS).flatMap(([target, label]) =>
-  PANELS.map((panel) => ({ name: `${target}-${panel}`, label, panel })),
-);
+/** キーボードごとの、編集欄を撮るときに選ぶキーと、「⋯」から開く画面。 */
+const TARGETS = {
+  cornix: { key: "1,2", panels: ["overview", "behaviors", "validation", "device", "files"] },
+  "mac-jis": { key: "s", panels: ["validation", "device", "typing", "files"] },
+} as const;
+const SHOTS: readonly {
+  readonly name: string;
+  readonly target: string;
+  /** 開くまでに押すもの。 */
+  readonly clicks: readonly string[];
+}[] = Object.entries(TARGETS).flatMap(([name, { key, panels }]) => {
+  const target = name.replace("mac-", "");
+  return [
+    { name: `${name}-keymap`, target, clicks: [] },
+    { name: `${name}-editor`, target, clicks: [`[data-key="${key}"]`] },
+    ...panels.map((panel) => ({
+      name: `${name}-${panel}`,
+      target,
+      clicks: ["[data-more]", `[data-panel="${panel}"]`],
+    })),
+  ];
+});
 
 /** 使う分だけの Playwright の型。依存に入れないため、型もここに置く。 */
 interface Page {
@@ -41,7 +50,6 @@ interface Page {
   on(event: "pageerror", listener: (error: Error) => void): void;
   locator(selector: string): {
     click(): Promise<void>;
-    getAttribute(name: string): Promise<string | null>;
   };
   evaluate(script: string): Promise<unknown>;
   screenshot(options: { path: string; animations: "disabled" }): Promise<unknown>;
@@ -118,21 +126,16 @@ async function main(): Promise<void> {
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       await page.goto(server.origin);
-      await page.locator(`.targets [role="radio"]:has-text("${shot.label}")`).click();
-      const entry = page.locator(`[data-panel="${shot.panel}"]`);
-      if ((await entry.getAttribute("aria-disabled")) === "true") {
-        console.log(`${shot.name}: この対象では使えない画面なので撮らない`);
-      } else {
-        await entry.click();
-        // キーの文字は font の読み込み前に測られるので、読み込み後に測り直させる。
-        await page.evaluate(`document.fonts.ready.then(() => {
-          window.dispatchEvent(new Event("resize"));
-          return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-        })`);
-        const path = join(out, `${shot.name}-${theme}.png`);
-        await page.screenshot({ path, animations: "disabled" });
-        console.log(path);
-      }
+      await page.locator(`[data-target="${shot.target}"]`).click();
+      for (const selector of shot.clicks) await page.locator(selector).click();
+      // キーの文字は font の読み込み前に測られるので、読み込み後に測り直させる。
+      await page.evaluate(`document.fonts.ready.then(() => {
+        window.dispatchEvent(new Event("resize"));
+        return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      })`);
+      const path = join(out, `${shot.name}-${theme}.png`);
+      await page.screenshot({ path, animations: "disabled" });
+      console.log(path);
       if (errors.length > 0) throw new Error(`${shot.name} の画面でエラー: ${errors.join(" / ")}`);
       await page.close();
     }

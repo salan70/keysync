@@ -39,6 +39,9 @@
   --color-success: #2e731d;
   --color-warning: #795d1c;
   --color-error: #a23b1b;
+
+  /* KeySync が足した色。4 つ目のレイヤーの緑で、24 役割には無い。 */
+  --color-layer-4: #cdebdd;
 }
 
 :root[data-theme="dark"] {
@@ -72,34 +75,29 @@
   --color-success: #5fdb3f;
   --color-warning: #e5b23d;
   --color-error: #f7a289;
+
+  /* KeySync が足した色。4 つ目のレイヤーの緑で、24 役割には無い。 */
+  --color-layer-4: #1f5a43;
 }
 
 /*
- * KeySync 固有の派生 token。上の 24 役割だけから作り、hex を増やさない。
- * keycode の種類は強調色（primary / secondary / tertiary）の container で塗り分ける。
- * 良し悪しの色（success / warning / error）は種類にも layer にも使わない。
- * 種類は keycap の文字（役割名、modifier 記号、layer 名）でも読めるため、色は補助の手がかりにとどまる。
+ * KeySync 固有の派生 token。上の役割だけから作り、hex を増やさない。
+ * 面の色はレイヤーだけに使う。縮小図と、そのレイヤーへ移るキーに同じ色を付けて対応を見せる。
+ * 良し悪しの色（success / warning / error）はレイヤーに使わない。
+ * レイヤーは番号と名前でも読めるため、色は補助の手がかりにとどまる。
  */
 :root {
-  --color-key-basic: var(--color-surface);
-  --color-on-key-basic: var(--color-on-surface);
-  --color-key-mod: var(--color-secondary-container);
-  --color-on-key-mod: var(--color-on-secondary-container);
-  --color-key-layer: var(--color-tertiary-container);
-  --color-on-key-layer: var(--color-on-tertiary-container);
-  --color-key-tapdance: var(--color-primary-container);
-  --color-on-key-tapdance: var(--color-on-primary-container);
-  --color-key-custom: var(--color-surface-variant);
-  --color-on-key-custom: var(--color-on-surface);
-  --color-key-edge: color-mix(in srgb, var(--color-on-surface) 14%, transparent);
+  --color-layer-1: var(--color-secondary-container);
+  --color-layer-2: var(--color-tertiary-container);
+  --color-layer-3: var(--color-primary-container);
+  --color-on-layer: var(--color-on-secondary-container);
+  --color-key-edge: color-mix(in srgb, var(--color-on-surface) 16%, transparent);
   --color-key-shadow: color-mix(in srgb, var(--color-on-surface) 12%, transparent);
-  --color-key-shadow-strong: color-mix(in srgb, var(--color-on-surface) 24%, transparent);
 
-  /* 実機との差分の印。良し悪しではないので強調色の青を使い、形（点）でも示す。 */
+  /* 反映前の変更の印。良し悪しではないので強調色の青を使い、形（点）でも示す。 */
   --color-diff-dot: var(--color-secondary);
 
-  /* 盤面の台の点描と、modal の背後を覆う幕。 */
-  --color-stage-dot: color-mix(in srgb, var(--color-on-surface) 10%, transparent);
+  /* modal の背後を覆う幕と影。 */
   --color-scrim: color-mix(in srgb, var(--color-on-primary) 45%, transparent);
   --color-shadow: color-mix(in srgb, var(--color-on-primary) 28%, transparent);
 }

@@ -1,7 +1,7 @@
 /* workspace の入口と、読み込めなかった対象の復旧。 */
 @layer features {
   .gate {
-    grid-area: desk;
+    flex: 1;
     display: grid;
     align-content: center;
     justify-items: center;
@@ -9,10 +9,6 @@
     min-height: 0;
     padding: var(--space-600);
     overflow-y: auto;
-    background:
-      linear-gradient(135deg, var(--color-primary-container), transparent 40%),
-      linear-gradient(315deg, var(--color-secondary-container), transparent 45%),
-      var(--color-background);
   }
   .gate-card {
     display: grid;
@@ -20,9 +16,6 @@
     justify-items: start;
     max-width: var(--layout-gate-width);
     padding: var(--space-1000);
-    border: var(--border-width-thick) solid var(--color-on-surface);
-    border-radius: var(--radius-gate);
-    background: var(--color-surface);
   }
   .gate-card h1 {
     font-size: var(--typography-title-font-size);
@@ -39,10 +32,6 @@
     border: var(--border-width-thick) solid var(--color-warning);
     border-radius: var(--radius-card);
     background: var(--color-surface);
-  }
-  .center > .recovery {
-    grid-row: 1 / -1;
-    max-width: none;
   }
   .recovery h2 {
     color: var(--color-warning);

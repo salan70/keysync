@@ -113,26 +113,6 @@ export function buildApplyGate(input: {
   );
 }
 
-/**
- * Apply を開始できない理由。開始できるときは `undefined`。
- *
- * 理由は画面にそのまま出すため、利用者が次に取る行動が分かる文にする。
- */
-export function applyBlockedReason(input: {
-  readonly cornixReady: boolean;
-  readonly connected: boolean;
-  readonly read: boolean;
-  readonly changedCount: number;
-  readonly fatalCount: number;
-}): string | undefined {
-  if (!input.cornixReady) return "keymap.yaml を読み込めていない";
-  if (!input.connected) return "実機に接続していない";
-  if (!input.read) return "この接続で実機を読み込んでいない";
-  if (input.changedCount === 0) return "実機との差分が 0 件";
-  if (input.fatalCount > 0) return `error が ${input.fatalCount} 件あるため Apply できない`;
-  return undefined;
-}
-
 /** 書き込みの往復回数の総数。1 operation は write と verify の 2 往復。 */
 export function applyRoundTripTotal(state: ApplyState | undefined): number {
   if (state?.phase === "writing") return state.plan.operations.length * 2;

@@ -1,44 +1,45 @@
 import type { ApplyState, WriteOperation } from "../core/apply/plan.ts";
 import type { DiffEntry } from "../core/diff/diff.ts";
+import { readSlots } from "../core/model/key-slots.ts";
 import type { ApplyGateWithEvidence } from "../core/validation/gate.ts";
-import { keycodeLabel, type WorkspaceLabels } from "../workspace/labels.ts";
-import { WORKSPACE_LAYOUT } from "../workspace/layout.ts";
+import type { VilDocument, VilTapDanceEntry } from "../core/vil/types.ts";
+import type { RoundTripProgress } from "../device/protocol.ts";
+import type { WorkspaceLabels } from "../workspace/labels.ts";
 import { abortReasonLabel } from "./apply-gate.ts";
-import { subjectLabel } from "./diagnostics.ts";
+import { describeSlots } from "./board-cells.ts";
+import { subjectLabel } from "./place-names.ts";
 
 /** 書き込みを始める前の段階。書き込み以降は Core の `ApplyState` の phase で決まる。 */
-export type ApplyStep = "backup" | "diff" | "confirm";
+export type ApplyStep = "reading" | "backup" | "review";
 
-/** modal の段階の名前。`ApplyDialogView.stepIndex` はこの並びの添字。 */
-export const APPLY_STEP_LABELS = ["backup", "差分確認", "確認", "書き込み", "結果"] as const;
-
-const CHANGE_VIEW: Readonly<
-  Record<DiffEntry["change"], { readonly label: string; readonly className: string }>
-> = {
-  added: { label: "追加", className: "tag tag-add" },
-  changed: { label: "変更", className: "tag tag-change" },
-  removed: { label: "削除", className: "tag tag-remove" },
-  notationOnly: { label: "表記", className: "tag" },
+const CHANGE_LABEL: Readonly<Record<DiffEntry["change"], string>> = {
+  added: "追加",
+  changed: "変更",
+  removed: "削除",
+  notationOnly: "表記",
 };
 
 /** `buildApplyDialogView` の入力。接続層が hook の値から集める。 */
 export interface ApplyDialogInput {
   readonly step: ApplyStep;
-  readonly backupError: string | undefined;
+  /** 読み込みかバックアップで止まった理由。反映後の読み直しに失敗した理由もここに入る。 */
+  readonly failure: string | undefined;
+  readonly progress: RoundTripProgress | undefined;
   readonly state: ApplyState | undefined;
   readonly changed: readonly DiffEntry[];
   readonly gate: ApplyGateWithEvidence | undefined;
   readonly labels: WorkspaceLabels;
   readonly acknowledged: readonly string[];
-  readonly backupRoundTrips: number;
   readonly roundTrips: number;
   readonly roundTripTotal: number;
+  /** 実機と目標状態。2 回押しの中身を読むのに使う。 */
+  readonly device: Pick<VilDocument, "tapDance"> | undefined;
+  readonly desired: Pick<VilDocument, "tapDance" | "layout" | "encoderLayout"> | undefined;
 }
 
 export interface ApplyDiffRowView {
   readonly key: string;
   readonly changeLabel: string;
-  readonly changeClassName: string;
   readonly subject: string;
   readonly beforeText: string;
   readonly beforeRaw: string;
@@ -60,24 +61,17 @@ export interface ApplyWarningView {
   readonly acknowledged: boolean;
 }
 
-export interface ApplyWriteRowView {
-  readonly key: string;
-  readonly status: "done" | "active" | "pending";
-  readonly target: string;
-  readonly description: string;
-}
-
 export type ApplyBodyView =
-  | { readonly kind: "backup"; readonly error: string | undefined }
   | {
-      readonly kind: "diff";
-      readonly changedCount: number;
-      readonly rows: readonly ApplyDiffRowView[];
-      readonly notationOnlyCount: number;
-      readonly fatal: readonly ApplyFatalView[];
+      readonly kind: "preparing";
+      readonly step: "reading" | "backup";
+      readonly progress: { readonly count: number; readonly total: number | undefined } | undefined;
+      readonly failure: string | undefined;
     }
   | {
-      readonly kind: "confirm";
+      readonly kind: "review";
+      readonly rows: readonly ApplyDiffRowView[];
+      readonly notationOnlyCount: number;
       readonly warnings: readonly ApplyWarningView[];
       readonly fatal: readonly ApplyFatalView[];
     }
@@ -87,130 +81,94 @@ export type ApplyBodyView =
       readonly operationCount: number;
       readonly roundTrips: number;
       readonly roundTripTotal: number;
-      readonly rows: readonly ApplyWriteRowView[];
+      /** いま書いて確かめている 1 件。 */
+      readonly current: string | undefined;
     }
-  | { readonly kind: "completed"; readonly verifiedCount: number }
+  | {
+      readonly kind: "completed";
+      readonly verifiedCount: number;
+      readonly failure: string | undefined;
+    }
   | { readonly kind: "aborted"; readonly verifiedCount: number; readonly reason: string };
 
-/** Apply の modal が描くものをすべて値にした形。描画は `ApplyDialog` が受け持つ。 */
+/** 「反映」の dialog が描くものをすべて値にした形。描画は `ApplyDialog` が受け持つ。 */
 export interface ApplyDialogView {
-  /** `APPLY_STEP_LABELS` の添字。 */
-  readonly stepIndex: number;
-  readonly writing: boolean;
-  readonly finished: boolean;
   readonly canWrite: boolean;
   readonly changedCount: number;
-  /** backup を保存し終えたあとの段で出す行。 */
-  readonly backup: { readonly roundTrips: number; readonly latestPath: string } | undefined;
   readonly body: ApplyBodyView;
 }
 
 /**
- * Apply modal の表示値を作る。段階は Core の `ApplyState` を優先し、書き込み前だけ `step` で決める。
+ * 「反映」の dialog の表示値を作る。段階は Core の `ApplyState` を優先し、書き込み前だけ `step` で決める。
  */
 export function buildApplyDialogView(input: ApplyDialogInput): ApplyDialogView {
   const { state, gate, changed } = input;
-  const stepIndex =
-    state?.phase === "writing"
-      ? 3
-      : state?.phase === "completed" || state?.phase === "aborted"
-        ? 4
-        : input.step === "backup"
-          ? 0
-          : input.step === "diff"
-            ? 1
-            : 2;
-  const fatal: readonly ApplyFatalView[] = (gate?.fatal ?? []).map(({ id, code, message }) => ({
-    id,
-    code,
-    message,
-  }));
   return {
-    stepIndex,
-    writing: state?.phase === "writing",
-    finished: stepIndex === 4,
-    canWrite: gate?.allowed === true && state?.phase === "awaitingConfirmation",
+    canWrite:
+      gate?.allowed === true && state?.phase === "awaitingConfirmation" && input.step === "review",
     changedCount: changed.length,
-    backup:
-      stepIndex >= 1
-        ? { roundTrips: input.backupRoundTrips, latestPath: WORKSPACE_LAYOUT.latestBackup }
-        : undefined,
-    body: buildBody(input, stepIndex, fatal),
+    body: buildBody(input),
   };
 }
 
-function buildBody(
-  input: ApplyDialogInput,
-  stepIndex: number,
-  fatal: readonly ApplyFatalView[],
-): ApplyBodyView {
-  const { state, gate, changed, labels } = input;
-  if (stepIndex === 3 && state?.phase === "writing") {
+function buildBody(input: ApplyDialogInput): ApplyBodyView {
+  const { state, gate, changed, labels, step } = input;
+  if (state?.phase === "writing") {
+    const operation = state.plan.operations[state.verified.length];
     return {
       kind: "writing",
       verifiedCount: state.verified.length,
       operationCount: state.plan.operations.length,
       roundTrips: input.roundTrips,
       roundTripTotal: input.roundTripTotal,
-      rows: state.plan.operations.map((operation, index) => ({
-        key: `${operation.target.kind}-${index}`,
-        status:
-          index < state.verified.length
-            ? "done"
-            : index === state.verified.length
-              ? "active"
-              : "pending",
-        target: targetLabel(operation),
-        description: operationDescription(operation, changed, labels),
-      })),
+      current: operation === undefined ? undefined : targetLabel(operation),
     };
   }
-  if (stepIndex === 4 && state?.phase === "aborted") {
+  if (state?.phase === "aborted") {
     return {
       kind: "aborted",
       verifiedCount: state.verified,
       reason: abortReasonLabel(state.reason),
     };
   }
-  if (stepIndex === 4 && state?.phase === "completed") {
-    return { kind: "completed", verifiedCount: state.verified.length };
+  if (state?.phase === "completed") {
+    return { kind: "completed", verifiedCount: state.verified.length, failure: input.failure };
   }
-  if (stepIndex === 1) {
+  if (step !== "review") {
+    const { progress } = input;
     return {
-      kind: "diff",
-      changedCount: changed.length,
-      rows: changed
-        .filter((entry) => entry.change !== "notationOnly")
-        .map((entry, index) => ({
-          key: `${subjectLabel(entry.subject)}-${index}`,
-          changeLabel: CHANGE_VIEW[entry.change].label,
-          changeClassName: CHANGE_VIEW[entry.change].className,
-          subject: subjectLabel(entry.subject),
-          beforeText: labeledBehavior(entry.subject, entry.before, entry.beforeBehavior, labels),
-          beforeRaw: entry.before,
-          afterText: labeledBehavior(entry.subject, entry.after, entry.afterBehavior, labels),
-          afterRaw: entry.after,
-        })),
-      notationOnlyCount: changed.filter((entry) => entry.change === "notationOnly").length,
-      fatal,
+      kind: "preparing",
+      step,
+      progress:
+        progress === undefined ? undefined : { count: progress.count, total: progress.total },
+      failure: input.failure,
     };
   }
-  if (stepIndex === 2) {
-    return {
-      kind: "confirm",
-      warnings: (gate?.evidence.diagnostics ?? [])
-        .filter((diagnostic) => diagnostic.severity === "warning")
-        .map((diagnostic) => ({
-          id: diagnostic.id,
-          message: diagnostic.message,
-          code: diagnostic.code,
-          subject: subjectLabel(diagnostic.subject),
-          acknowledged: input.acknowledged.includes(diagnostic.id),
-        })),
-      fatal,
-    };
-  }
-  return { kind: "backup", error: input.backupError };
+  return {
+    kind: "review",
+    rows: changed
+      .filter((entry) => entry.change !== "notationOnly")
+      .map((entry, index) => ({
+        key: `${subjectLabel(entry.subject)}-${index}`,
+        changeLabel: CHANGE_LABEL[entry.change],
+        subject: rowSubject(entry.subject, input.desired),
+        beforeText: behaviorText(entry, "before", input.device?.tapDance, labels),
+        beforeRaw: entry.before,
+        afterText: behaviorText(entry, "after", input.desired?.tapDance, labels),
+        afterRaw: entry.after,
+      })),
+    notationOnlyCount: changed.filter((entry) => entry.change === "notationOnly").length,
+    warnings: (gate?.evidence.diagnostics ?? [])
+      .filter((diagnostic) => diagnostic.severity === "warning")
+      .map((diagnostic) => ({
+        id: diagnostic.id,
+        message: diagnostic.message,
+        code: diagnostic.code,
+        subject: subjectLabel(diagnostic.subject),
+        acknowledged: input.acknowledged.includes(diagnostic.id),
+      })),
+    fatal: (gate?.fatal ?? []).map(({ id, code, message }) => ({ id, code, message })),
+  };
 }
 
 /** 警告 1 件の承認を切り替えた承認済み id の一覧。 */
@@ -222,62 +180,41 @@ export function toggleAcknowledged(
   return checked ? [...acknowledged, id] : acknowledged.filter((candidate) => candidate !== id);
 }
 
-function labeledBehavior(
-  subject: DiffEntry["subject"],
-  raw: string,
-  behavior: string,
+/** 差分の片側を、編集欄と同じ言葉にする。キーと 2 回押し以外は Core の説明を使う。 */
+function behaviorText(
+  entry: DiffEntry,
+  side: "before" | "after",
+  tapDances: readonly VilTapDanceEntry[] | undefined,
   labels: WorkspaceLabels,
 ): string {
-  if (subject.kind !== "key" && subject.kind !== "encoder") return behavior;
-  const name = raw === "" ? undefined : keycodeLabel(labels, raw);
-  return name === undefined ? behavior : `${name} — ${behavior}`;
+  const raw = entry[side];
+  const { subject } = entry;
+  if ((subject.kind === "key" || subject.kind === "encoder") && raw !== "") {
+    return describeSlots(readSlots(raw, tapDances), labels);
+  }
+  if (subject.kind === "tapDance" && tapDances?.[subject.index] !== undefined) {
+    return describeSlots(readSlots(`TD(${subject.index})`, tapDances), labels);
+  }
+  return side === "before" ? entry.beforeBehavior : entry.afterBehavior;
 }
 
-function operationDescription(
-  operation: WriteOperation,
-  changed: readonly DiffEntry[],
-  labels: WorkspaceLabels,
-): string {
-  const entry = changed.find((candidate) => subjectMatchesTarget(candidate.subject, operation));
-  return entry === undefined
-    ? operation.after.join(", ")
-    : labeledBehavior(entry.subject, entry.after, entry.afterBehavior, labels);
-}
-
-function subjectMatchesTarget(subject: DiffEntry["subject"], operation: WriteOperation): boolean {
-  const target = operation.target;
-  if (target.kind === "key")
-    return (
-      subject.kind === "key" &&
-      subject.layer === target.layer &&
-      subject.row === target.row &&
-      subject.col === target.col
-    );
-  if (target.kind === "encoder")
-    return (
-      subject.kind === "encoder" &&
-      subject.layer === target.layer &&
-      subject.index === target.index &&
-      (target.direction === 0 ? subject.direction === "ccw" : subject.direction === "cw")
-    );
-  if (target.kind === "tapDance")
-    return subject.kind === "tapDance" && subject.index === target.index;
-  if (target.kind === "combo") return subject.kind === "combo" && subject.index === target.index;
-  return subject.kind === "setting" && subject.qsid === target.qsid;
+/** 2 回押しの行には、それを使うキーの位置を添える。番号だけではどのキーの変更か分からないためである。 */
+function rowSubject(subject: DiffEntry["subject"], desired: ApplyDialogInput["desired"]): string {
+  if (subject.kind !== "tapDance" || desired === undefined) return subjectLabel(subject);
+  const keycode = `TD(${subject.index})`;
+  for (const [layer, rows] of desired.layout.entries())
+    for (const [row, cols] of rows.entries()) {
+      const col = cols.indexOf(keycode);
+      if (col >= 0) return `${subjectLabel({ kind: "key", layer, row, col })}（${keycode}）`;
+    }
+  return subjectLabel(subject);
 }
 
 function targetLabel(operation: WriteOperation): string {
-  const target = operation.target;
-  switch (target.kind) {
-    case "key":
-      return `layer ${target.layer} / row ${target.row} col ${target.col}`;
-    case "encoder":
-      return `layer ${target.layer} / encoder ${target.index} ${target.direction === 0 ? "左回し" : "右回し"}`;
-    case "tapDance":
-      return `Tap Dance ${target.index}`;
-    case "combo":
-      return `Combo ${target.index}`;
-    case "setting":
-      return `settings / qsid ${target.qsid}`;
-  }
+  const { target } = operation;
+  return subjectLabel(
+    target.kind === "encoder"
+      ? { ...target, direction: target.direction === 0 ? "ccw" : "cw" }
+      : target,
+  );
 }

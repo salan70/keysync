@@ -1,9 +1,14 @@
 import { useState } from "react";
-import type { PickTarget } from "../keycode-compose.ts";
-import { targetKeyOf, type EditTarget, type Selection, type TargetKey } from "../types.ts";
+import {
+  targetKeyOf,
+  type EditTarget,
+  type Selection,
+  type SlotId,
+  type TargetKey,
+} from "../types.ts";
 
 /**
- * 編集の現在地。編集対象と、対象ごとの layer・選択・picker の適用先を持つ。
+ * 編集の現在地。編集対象と、対象ごとの layer・選択、編集欄で変えている枠を持つ。
  *
  * Mac の layer 番号空間は Vial と別なので、対象を切り替えても互いの現在地を上書きしない（ADR 0025）。
  */
@@ -16,8 +21,8 @@ export function useCursor(): {
   readonly setLayerOf: (key: TargetKey, layer: number) => void;
   readonly selection: Selection | undefined;
   readonly setSelection: (selection: Selection | undefined) => void;
-  readonly pickTarget: PickTarget;
-  readonly setPickTarget: (target: PickTarget) => void;
+  readonly slot: SlotId;
+  readonly setSlot: (slot: SlotId) => void;
 } {
   const [target, setTarget] = useState<EditTarget>({ kind: "cornix" });
   const [layers, setLayers] = useState<Readonly<Record<TargetKey, number>>>({
@@ -30,11 +35,7 @@ export function useCursor(): {
     ansi: undefined,
     jis: undefined,
   });
-  const [pickTargets, setPickTargets] = useState<Readonly<Record<TargetKey, PickTarget>>>({
-    cornix: "whole",
-    ansi: "whole",
-    jis: "whole",
-  });
+  const [slot, setSlot] = useState<SlotId>("tap");
   const key = targetKeyOf(target);
 
   function setLayerOf(targetKey: TargetKey, layer: number): void {
@@ -43,14 +44,21 @@ export function useCursor(): {
 
   return {
     target,
-    setTarget,
+    setTarget: (next) => {
+      setTarget(next);
+      setSlot("tap");
+    },
     key,
     layer: layers[key],
     setLayer: (layer) => setLayerOf(key, layer),
     setLayerOf,
     selection: selections[key],
-    setSelection: (selection) => setSelections((current) => ({ ...current, [key]: selection })),
-    pickTarget: pickTargets[key],
-    setPickTarget: (pickTarget) => setPickTargets((current) => ({ ...current, [key]: pickTarget })),
+    // 選び直したら「押す」に戻す。前のキーの枠のまま文字を打って、2 回押しを変えてしまわないためである。
+    setSelection: (selection) => {
+      setSelections((current) => ({ ...current, [key]: selection }));
+      setSlot("tap");
+    },
+    slot,
+    setSlot,
   };
 }

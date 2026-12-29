@@ -7,11 +7,18 @@ import { Icon } from "../Icon.tsx";
 
 type Tab = "tapDance" | "combo" | "settings";
 
-const TAP_DANCE_FIELDS = ["tap", "hold", "double tap", "hold after tap", "timeout（ms）"] as const;
-const COMBO_FIELDS = ["入力 1", "入力 2", "入力 3", "入力 4", "出力"] as const;
+const TAP_DANCE_FIELDS = [
+  "押す",
+  "長押し",
+  "2 回押す",
+  "押してから長押し",
+  "判定時間（ms）",
+] as const;
+const COMBO_FIELDS = ["キー 1", "キー 2", "キー 3", "キー 4", "出すキー"] as const;
 
 /**
- * 動作定義。Tap Dance、Combo、Settings を編集する。
+ * 同時押し（Combo）、2 回押し（Tap Dance）、判定時間などの設定を keycode で直接編集する。
+ * 2 回押しはふだん盤面の編集欄で変えるので、ここは判定時間と細かい値を変えるときに使う。
  *
  * 値は Enter か focus を外したときに保存する。範囲外の値は保存せず、欄の下に理由を出す。
  * Settings は qsid 辞書の名前で出し、辞書に無い qsid は raw 表記を残す。
@@ -30,19 +37,19 @@ export function BehaviorsPanel({
   readonly onCombo: (index: number, field: number, value: string) => string | undefined;
   readonly onSetting: (qsid: number, value: string) => string | undefined;
 }): React.JSX.Element {
-  const [tab, setTab] = useState<Tab>("tapDance");
-  const [showEmptyCombos, setShowEmptyCombos] = useState(false);
+  const [tab, setTab] = useState<Tab>("combo");
+  const [showEmpty, setShowEmpty] = useState(false);
   const usage = collectReferenceUsage(document);
   const usedCombos = document.combo.filter((entry) => entry[4] !== "KC_NO").length;
   const tabs: readonly (readonly [Tab, string])[] = [
-    ["tapDance", `Tap Dance（使用中 ${usage.tapDance.size} / ${document.tapDance.length}）`],
-    ["combo", `Combo（出力あり ${usedCombos} / ${document.combo.length}）`],
-    ["settings", `Settings（${Object.keys(document.settings).length}）`],
+    ["combo", `同時押し ${usedCombos}`],
+    ["tapDance", `2 回押し ${usage.tapDance.size}`],
+    ["settings", "判定時間などの設定"],
   ];
 
   return (
     <>
-      <div className="tabs" role="tablist" aria-label="動作定義">
+      <div className="tabs" role="tablist" aria-label="種類">
         {tabs.map(([id, label]) => (
           <button
             key={id}
@@ -58,6 +65,16 @@ export function BehaviorsPanel({
           </button>
         ))}
       </div>
+      {tab === "settings" ? null : (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={showEmpty}
+            onChange={(event) => setShowEmpty(event.target.checked)}
+          />
+          使っていない枠も出す
+        </label>
+      )}
       {tab === "tapDance" ? (
         <div
           className="behaviors"
@@ -67,6 +84,7 @@ export function BehaviorsPanel({
         >
           {document.tapDance.map((entry, index) => {
             const count = usage.tapDance.get(index) ?? 0;
+            if (count === 0 && !showEmpty) return null;
             return (
               <section key={index} className={count > 0 ? "td is-used" : "td"}>
                 <h3>
@@ -100,20 +118,12 @@ export function BehaviorsPanel({
       ) : null}
       {tab === "combo" ? (
         <div role="tabpanel" id="behavior-panel-combo" aria-labelledby="behavior-tab-combo">
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={showEmptyCombos}
-              onChange={(event) => setShowEmptyCombos(event.target.checked)}
-            />
-            出力が KC_NO の Combo も表示（{document.combo.length - usedCombos} 件）
-          </label>
           <div className="behaviors">
             {document.combo.map((entry, index) =>
-              !showEmptyCombos && entry[4] === "KC_NO" ? null : (
+              !showEmpty && entry[4] === "KC_NO" ? null : (
                 <section key={index} className={entry[4] === "KC_NO" ? "td" : "td is-used"}>
                   <h3>
-                    <code>Combo {index}</code>
+                    <code>{index}</code>
                     {entry[4] === "KC_NO" ? <span className="tag">空</span> : null}
                   </h3>
                   <div className="td-fields">
@@ -133,9 +143,7 @@ export function BehaviorsPanel({
               ),
             )}
           </div>
-          {!showEmptyCombos && usedCombos === 0 ? (
-            <p className="muted">出力が設定された Combo は無い。</p>
-          ) : null}
+          {!showEmpty && usedCombos === 0 ? <p className="muted">同時押しはまだ無い。</p> : null}
         </div>
       ) : null}
       {tab === "settings" ? (

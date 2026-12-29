@@ -1,13 +1,12 @@
-/* 左端の入口から開く、画面中央のパネル。全体マップ、動作定義、検証、実機と適用、ファイル。 */
+/* 「⋯」から開く、画面中央のパネル。 */
 @layer features {
   .sheet {
     width: min(var(--layout-panel-width), calc(100vw - var(--layout-panel-margin)));
-    height: min(var(--layout-panel-height), calc(100vh - var(--layout-panel-margin)));
     max-width: none;
-    max-height: none;
+    max-height: min(var(--layout-panel-height), calc(100vh - var(--layout-panel-margin)));
     padding: 0;
     overflow: hidden;
-    border: var(--border-width-thick) solid var(--color-on-surface);
+    border: 0;
     border-radius: var(--radius-card);
     background: var(--color-surface);
     color: var(--color-on-surface);
@@ -21,6 +20,7 @@
   .sheet.is-full {
     width: 100vw;
     height: 100vh;
+    max-height: none;
     border: 0;
     border-radius: 0;
   }
@@ -38,9 +38,10 @@
     flex-wrap: wrap;
     gap: var(--space-200);
     align-items: center;
-    padding: var(--space-300) var(--space-400);
-    background: var(--tone);
-    color: var(--on-tone);
+    padding: var(--space-400) var(--space-500) var(--space-100);
+  }
+  .sheet-head h2:focus-visible {
+    outline: none;
   }
   .sheet-head h2 {
     display: flex;
@@ -55,14 +56,13 @@
   .sheet-btn {
     min-height: var(--size-control-height-sm);
     padding: 0 var(--space-300);
-    border: var(--border-width-thick) solid currentColor;
-    border-radius: var(--radius-pill);
+    border: 0;
+    border-radius: var(--radius-control);
     background: none;
-    font-weight: var(--font-weight-bold);
     white-space: nowrap;
   }
-  .sheet-btn[aria-pressed="true"] {
-    background: color-mix(in srgb, var(--on-tone) 14%, transparent);
+  .sheet-btn:hover {
+    background: var(--color-surface-container);
   }
   .sheet-btn kbd {
     margin-inline-start: var(--space-100);
@@ -112,25 +112,22 @@
     background: var(--color-surface);
   }
 
-  /* ---------- 全体マップ ---------- */
+  /* ---------- 全レイヤーの一覧 ---------- */
 
   .ov-grid {
     display: grid;
-    gap: var(--space-300);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--layout-card-min)), 1fr));
+    gap: var(--space-500);
     min-width: 0;
   }
   .ov-card {
     display: grid;
+    align-content: start;
     gap: var(--space-200);
     min-width: 0;
-    padding: var(--space-300);
-    border-radius: var(--radius-tile);
-    background: var(--tone-soft);
-    color: var(--on-tone-soft);
   }
   .ov-head {
     display: flex;
-    flex-wrap: wrap;
     gap: var(--space-200);
     align-items: center;
   }
@@ -139,17 +136,13 @@
     min-width: var(--size-layer-badge);
     height: var(--size-control-height-sm);
     place-items: center;
-    border-radius: var(--radius-icon);
-    background: var(--tone);
-    color: var(--on-tone);
+    border-radius: var(--radius-control);
+    background: var(--layer-bg, var(--color-surface-container));
+    color: var(--layer-fg, var(--color-on-surface));
     font-weight: var(--font-weight-bold);
   }
   .ov-name {
     flex: 1;
-    color: var(--color-on-surface);
-  }
-  .ov-summary {
-    font-size: var(--font-size-xs);
   }
   .ov-board-host {
     min-width: 0;
@@ -158,7 +151,6 @@
     position: relative;
     margin-inline: auto;
   }
-  /* mini 盤面のキー。枠の太さを必ず指定する（太さ未指定の border-style は太い黒枠になる）。 */
   .mini {
     position: absolute;
     display: grid;
@@ -166,57 +158,24 @@
     overflow: hidden;
     border: var(--border-width-thin) solid var(--color-key-edge);
     border-radius: var(--radius-mini);
-    background: var(--key-bg, var(--color-surface));
-    color: var(--key-fg, var(--color-on-surface));
+    background: var(--layer-bg, var(--color-surface));
+    color: var(--layer-fg, var(--color-on-surface));
     line-height: 1;
-    white-space: nowrap;
   }
-  .mini.kind-none {
+  .mini.is-empty,
+  .mini.is-transparent {
     border-style: dashed;
+    color: var(--color-on-surface-variant);
   }
   .mini .keycap-main {
     font-weight: var(--font-weight-regular);
-    white-space: nowrap;
-  }
-  .mini.is-hot {
-    z-index: 2;
-    outline: var(--border-width-thick) solid var(--color-on-surface);
-    outline-offset: var(--border-width-thin);
-  }
-  .ov-encoders {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-100) var(--space-300);
-    font-size: var(--font-size-xs);
-  }
-  .ov-refs {
-    display: grid;
-    gap: var(--space-50);
-  }
-  .ov-refs button,
-  .ov-refs span {
-    display: block;
-    width: 100%;
-    padding: var(--space-50) var(--space-200);
-    border: 0;
-    border-radius: var(--radius-control);
-    background: var(--color-surface);
-    color: var(--color-on-surface);
-    text-align: start;
-  }
-  .ov-td {
-    display: grid;
-    gap: var(--space-100);
-    padding: var(--space-300);
-    border-radius: var(--radius-tile);
-    background: var(--color-primary-container);
-    color: var(--color-on-primary-container);
   }
 
-  /* ---------- 動作定義 ---------- */
+  /* ---------- 同時押し・2 回押し・判定時間 ---------- */
 
   .tabs {
     display: flex;
+    justify-self: start;
     flex-wrap: wrap;
     gap: var(--space-100);
     padding: var(--space-100);
@@ -249,10 +208,6 @@
     border: var(--border-width-thick) solid var(--color-surface-variant);
     border-radius: var(--radius-tile);
   }
-  .td.is-used {
-    border-color: var(--color-tertiary);
-    background: color-mix(in srgb, var(--color-tertiary-container) 55%, var(--color-surface));
-  }
   .td h3 {
     display: flex;
     gap: var(--space-200);
@@ -281,7 +236,7 @@
     font-weight: var(--font-weight-bold);
   }
 
-  /* ---------- 検証 ---------- */
+  /* ---------- 検査の結果 ---------- */
 
   .diags {
     display: grid;
@@ -323,12 +278,12 @@
     overflow-wrap: anywhere;
   }
 
-  /* ---------- 実機と適用、ファイル ---------- */
+  /* ---------- 接続・バックアップ、読み書き ---------- */
 
   .steps {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(var(--layout-step-min), 1fr));
-    gap: var(--space-300);
+    gap: var(--space-600);
   }
   .step {
     display: grid;
@@ -336,32 +291,6 @@
     justify-items: start;
     gap: var(--space-200);
     min-width: 0;
-    padding: var(--space-400);
-    border: var(--border-width-thick) solid var(--color-surface-variant);
-    border-radius: var(--radius-tile);
-  }
-  .step.is-current {
-    border-color: var(--color-secondary);
-    background: color-mix(in srgb, var(--color-secondary-container) 45%, var(--color-surface));
-  }
-  .step.is-info {
-    background: var(--color-secondary-container);
-    color: var(--color-on-secondary-container);
-  }
-  .step-no {
-    display: inline-grid;
-    flex: none;
-    width: var(--size-step-no);
-    height: var(--size-step-no);
-    place-items: center;
-    border-radius: var(--radius-full);
-    background: var(--color-on-surface);
-    color: var(--color-surface);
-    font-size: var(--font-size-code);
-  }
-  .step.is-done .step-no {
-    background: var(--color-success);
-    color: var(--color-surface);
   }
   .step progress,
   .apply progress {
@@ -372,7 +301,47 @@
   .step .kv {
     width: 100%;
   }
-  /* 保持したキーマップ。名前は省略記号で収め、操作は折り返さない。 */
+  .seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-100);
+    padding: var(--space-100);
+    border-radius: var(--radius-tile);
+    background: var(--color-surface-container);
+  }
+  .seg.is-two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .seg legend {
+    margin-bottom: var(--space-150);
+    padding: 0;
+    font-weight: var(--font-weight-bold);
+  }
+  .seg label {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    padding: var(--space-150) var(--space-200);
+    border: var(--border-width-thick) solid transparent;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+  }
+  .seg input {
+    position: absolute;
+    opacity: 0;
+  }
+  .seg label:has(input:focus-visible) {
+    outline: var(--border-width-thick) solid var(--color-focus);
+    outline-offset: var(--space-50);
+  }
+  .seg label.is-on {
+    border-color: var(--color-on-surface);
+    background: var(--color-surface);
+  }
+  .seg-label {
+    font-weight: var(--font-weight-bold);
+  }
+  /* 保存した配列。名前は省略記号で収め、操作は折り返さない。 */
   .variant-list {
     display: grid;
     gap: var(--space-100);
@@ -399,20 +368,6 @@
   }
   .step .variant-form {
     width: 100%;
-  }
-  .diff-mini {
-    display: grid;
-    gap: var(--space-50);
-    width: 100%;
-  }
-  .diff-mini li {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: var(--space-300);
-    padding: var(--space-50) var(--space-200);
-    border-radius: var(--radius-control);
-    background: var(--color-surface-container);
   }
   .fatal-list {
     display: grid;

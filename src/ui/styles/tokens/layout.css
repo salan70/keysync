@@ -3,19 +3,22 @@
  * 値は uiux-numa d2900ee の experiments/cornix-workbench board-desk のモックから写した。
  */
 :root {
-  /* 骨格。1024 × 768 でも横スクロールを出さない幅に抑える。 */
-  --layout-rail-width: 5.25rem;
-  --layout-inspector-width: 19.5rem;
-  --layout-inspector-width-narrow: 16.5rem;
-  --layout-status-min-height: 3.25rem;
-  --layout-header-stripe: 0.3125rem;
+  /* 骨格。編集欄の高さは固定し、開いても盤面の位置と大きさを変えない。 */
   --layout-app-min-height: 36rem;
+  --layout-thumbs-width: 8.75rem;
+  --layout-editor-height: 17rem;
+  --layout-hold-width: 13.5rem;
+  --layout-picker-sets: 6.5rem;
+  --layout-picker-label: 5rem;
+  --layout-picker-row: 2.125rem;
+  --layout-menu-width: 18rem;
+  --layout-toast-width: 34rem;
 
-  /* 画面中央のパネルと Apply の modal。 */
+  /* 画面中央のパネルと 「反映」の modal。 */
   --layout-panel-width: 68rem;
   --layout-panel-height: 46rem;
   --layout-panel-margin: 4rem;
-  --layout-apply-width: 52rem;
+  --layout-apply-width: 36rem;
   --layout-apply-margin: 3rem;
   --layout-gate-width: 30rem;
   --layout-recovery-width: 44rem;
@@ -26,11 +29,6 @@
   --layout-step-min: 18rem;
   --layout-kv-label: 7rem;
   --layout-diag-severity: 5.5rem;
-  --layout-encoder-slot-min: 4.75rem;
-  --layout-picker-row: 1.75rem;
-  --layout-picker-row-narrow: 1.5rem;
-  --layout-stage-dot-gap: 1.125rem;
-  --layout-stage-dot-size: 0.0625rem;
 
   /* 角丸。部品の大きさに合わせて段を分ける。 */
   --radius-card: 1.25rem;
@@ -38,20 +36,12 @@
   --radius-key: 0.55rem;
   --radius-key-small: 0.4rem;
   --radius-mini: 0.25rem;
-  --radius-icon: 0.6rem;
-  --radius-gate: 1.75rem;
 
   /* 小さな部品の大きさ。 */
   --size-dot: 0.55rem;
   --size-logo: 2.25rem;
   --size-logo-large: 4rem;
-  --size-rail-icon: 2rem;
-  --size-rail-btn: 4.75rem;
-  --size-cap: 3.75rem;
-  --size-step-no: 1.6rem;
   --size-badge: 0.95rem;
-  --size-count: 1.25rem;
-  --size-dial: 1.1rem;
   --size-layer-badge: 2.25rem;
 
   /* 機能アイコン（Icon）。sm は 16px、md は 20px。 */
@@ -69,7 +59,6 @@
   --font-size-xs: 0.75rem;
   --font-size-2xs: 0.6875rem;
   --font-size-code: 0.8125rem;
-  --font-size-cap: 1.25rem;
 
   /* modal の影。 */
   --shadow-panel: 0 1.5rem 3.75rem var(--color-shadow);

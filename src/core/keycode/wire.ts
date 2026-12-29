@@ -209,6 +209,16 @@ export function encodeVialKeycode(keycode: string, protocol: number): number {
   throw new KeycodeEncodingError(`keycode ${keycode} をVial protocol 6のwire値へ変換できない`);
 }
 
+/** 実機へ書ける表記か。picker と編集欄が、反映できない keycode を出さないために使う。 */
+export function isVialKeycode(keycode: string): boolean {
+  try {
+    encodeVialKeycode(keycode, 6);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function requireBasic(keycode: string, source: string): number {
   const encoded = encodeVialKeycode(keycode.trim(), 6);
   if (encoded > 0xff) {

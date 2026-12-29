@@ -4,14 +4,13 @@ import { Icon } from "./Icon.tsx";
 export type PanelSize = "window" | "full";
 
 /**
- * 左端の入口から開く作業パネル。native の `<dialog>` を `showModal()` で画面中央に開き、全画面へ広げられる。
+ * 「⋯」から開く作業パネル。native の `<dialog>` を `showModal()` で画面中央に開き、全画面へ広げられる。
  *
- * Esc、×、背景の押下でいつでも閉じられる。途中で閉じられない Apply の modal とはここで区別する。
+ * Esc、×、背景の押下でいつでも閉じられる。途中で閉じられない 「反映」の modal とはここで区別する。
  * 開いている間は背後が inert になるため、閉じた後の focus の移動は呼び出し側が閉じた描画の後で行う。
  */
 export function PanelDialog({
   id,
-  tone,
   title,
   subtitle,
   size,
@@ -20,8 +19,6 @@ export function PanelDialog({
   children,
 }: {
   readonly id: string;
-  /** 見出しの帯の色。`tone-*` の class 名。 */
-  readonly tone: string;
   readonly title: string;
   readonly subtitle: string;
   readonly size: PanelSize;
@@ -46,7 +43,7 @@ export function PanelDialog({
   return (
     <dialog
       ref={dialogRef}
-      className={`sheet ${full ? "is-full" : "is-window"} ${tone}`}
+      className={`sheet ${full ? "is-full" : "is-window"}`}
       data-panel-dialog={id}
       aria-labelledby="sheet-title"
       onCancel={(event) => {

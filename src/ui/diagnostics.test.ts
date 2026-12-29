@@ -6,8 +6,8 @@ import {
   canJumpTo,
   diagnosticSelection,
   groupDiagnostics,
-  subjectLabel,
 } from "./diagnostics.ts";
+import { subjectLabel } from "./place-names.ts";
 
 const key = createDiagnostic(
   "reference/tap-dance",
@@ -83,7 +83,7 @@ test("盤面の印はerrorを優先し、informationと盤面外の対象を出�
   strictEqual(marks.size, 3);
 });
 
-test("対象の文言はencoderの回転方向を日本語で出す", () => {
-  strictEqual(subjectLabel(encoder.subject), "layer 0 / encoder 1 右回し");
-  strictEqual(subjectLabel({ kind: "setting", qsid: 7 }), "settings / qsid 7");
+test("対象は、手元で数えられる位置の言葉にする", () => {
+  strictEqual(subjectLabel(encoder.subject), "レイヤー 0、右のノブを右へ回す");
+  strictEqual(subjectLabel({ kind: "setting", qsid: 7 }), "設定 7");
 });

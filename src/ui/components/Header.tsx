@@ -1,143 +1,187 @@
-import { useRef } from "react";
-import type { ThemePreference } from "../theme.ts";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { DiagnosticSummary } from "../../core/validation/types.ts";
 import type { EditTarget, TargetKey } from "../types.ts";
+import { Icon } from "./Icon.tsx";
 import { Logo } from "./Logo.tsx";
 
 export type TargetLoadState = "ready" | "missing" | "legacy" | "error";
-export type DevicePhase = "disconnected" | "connected" | "reading" | "read";
 
-const TARGETS: readonly {
+export const TARGETS: readonly {
   readonly key: TargetKey;
   readonly label: string;
   readonly target: EditTarget;
 }[] = [
   { key: "cornix", label: "Cornix LP", target: { kind: "cornix" } },
-  { key: "ansi", label: "Mac ANSI", target: { kind: "mac", layout: "ansi" } },
   { key: "jis", label: "Mac JIS", target: { kind: "mac", layout: "jis" } },
+  { key: "ansi", label: "Mac ANSI", target: { kind: "mac", layout: "ansi" } },
 ];
 
-const STATE_VIEW: Readonly<
-  Record<TargetLoadState, { readonly label: string; readonly dot: string }>
-> = {
-  ready: { label: "読込済み", dot: "dot" },
-  missing: { label: "ファイルなし", dot: "dot dot-missing" },
-  legacy: { label: "移行が必要", dot: "dot dot-legacy" },
-  error: { label: "読込失敗", dot: "dot dot-error" },
+/** 使えないキーボードにだけ添える語。読み込めているものには何も足さない。 */
+const STATE_NOTE: Readonly<Record<TargetLoadState, string | undefined>> = {
+  ready: undefined,
+  missing: "未作成",
+  legacy: "移行が必要",
+  error: "読込失敗",
 };
 
+/** 「反映」の状態。 */
+export interface ReflectView {
+  /** 反映前の変更の数。実機を読むまで分からないときは `undefined`。 */
+  readonly count: number | undefined;
+  /** 反映前の変更がある。 */
+  readonly pending: boolean;
+  readonly onReflect: () => void;
+}
+
+/** workspace を開くまでの header。 */
+export function GateHeader({ children }: { readonly children?: ReactNode }): React.JSX.Element {
+  return (
+    <header className="header">
+      <Logo />
+      <strong>KeySync</strong>
+      <span className="spacer" />
+      {children}
+    </header>
+  );
+}
+
 /**
- * 常設の header。brand、編集対象の切替、実機の接続状態、テーマ。
+ * 常設の header。キーボードの切り替え、問題の件数（あるときだけ）、元に戻す、反映、その他。
  *
- * workspace を開くまでは brand とテーマだけを出す。
+ * 保存や接続の状態は、利用者が何かをする必要があるときだけ別の場所に出す。
  */
 export function Header({
-  workspaceRoot,
   targetKey,
   targetStates,
   onTarget,
-  device,
-  productName,
-  theme,
-  onTheme,
+  summary,
+  onIssues,
+  onUndo,
+  reflect,
+  menu,
 }: {
-  /** サーバーが開いた workspace の絶対 path。開くまでは undefined。 */
-  readonly workspaceRoot: string | undefined;
   readonly targetKey: TargetKey;
-  readonly targetStates: Readonly<Record<TargetKey, TargetLoadState>> | undefined;
+  readonly targetStates: Readonly<Record<TargetKey, TargetLoadState>>;
   readonly onTarget: (target: EditTarget) => void;
-  readonly device: DevicePhase;
-  readonly productName: string | undefined;
-  readonly theme: ThemePreference;
-  readonly onTheme: (theme: ThemePreference) => void;
+  readonly summary: DiagnosticSummary;
+  readonly onIssues: () => void;
+  /** 元に戻せる変更が無ければ `undefined`。 */
+  readonly onUndo: (() => void) | undefined;
+  readonly reflect: ReflectView;
+  /** 「⋯」の中身。引数は閉じる操作。 */
+  readonly menu: (close: () => void) => ReactNode;
 }): React.JSX.Element {
   const radios = useRef(new Map<TargetKey, HTMLButtonElement>());
+  const issues = summary.error + summary.warning;
 
   function moveTarget(event: React.KeyboardEvent, index: number): void {
-    const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
-        ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
-          ? -1
-          : 0;
-    if (step === 0) return;
-    event.preventDefault();
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     const next = TARGETS[(index + step + TARGETS.length) % TARGETS.length];
-    if (next === undefined) return;
+    if (step === 0 || next === undefined) return;
+    event.preventDefault();
     onTarget(next.target);
     radios.current.get(next.key)?.focus();
   }
 
-  const deviceText =
-    device === "disconnected"
-      ? "未接続"
-      : device === "reading"
-        ? "読込中"
-        : device === "read"
-          ? "読込済み"
-          : "接続済み";
-
   return (
     <header className="header">
-      <div className="brand">
-        <Logo />
-        <strong>KeySync</strong>
+      <div className="targets" role="radiogroup" aria-label="キーボード">
+        {TARGETS.map((item, index) => {
+          const note = STATE_NOTE[targetStates[item.key]];
+          const checked = item.key === targetKey;
+          return (
+            <button
+              key={item.key}
+              ref={(element) => {
+                if (element === null) radios.current.delete(item.key);
+                else radios.current.set(item.key, element);
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              tabIndex={checked ? 0 : -1}
+              data-target={item.key}
+              className="target"
+              onClick={() => onTarget(item.target)}
+              onKeyDown={(event) => moveTarget(event, index)}
+            >
+              {item.label}
+              {note === undefined ? null : <small>{note}</small>}
+            </button>
+          );
+        })}
       </div>
-      {workspaceRoot === undefined || targetStates === undefined ? null : (
-        <>
-          <div className="targets" role="radiogroup" aria-label="編集対象">
-            {TARGETS.map((item, index) => {
-              const state = STATE_VIEW[targetStates[item.key]];
-              const checked = item.key === targetKey;
-              return (
-                <button
-                  key={item.key}
-                  ref={(element) => {
-                    if (element === null) radios.current.delete(item.key);
-                    else radios.current.set(item.key, element);
-                  }}
-                  type="button"
-                  role="radio"
-                  aria-checked={checked}
-                  tabIndex={checked ? 0 : -1}
-                  data-target={item.key}
-                  className={checked ? "target is-on" : "target"}
-                  onClick={() => onTarget(item.target)}
-                  onKeyDown={(event) => moveTarget(event, index)}
-                >
-                  <span className={state.dot} aria-hidden="true" />
-                  {item.label}
-                  <span className="visually-hidden">（{state.label}）</span>
-                </button>
-              );
-            })}
-          </div>
-          <span className="spacer" />
-          <span
-            className={device === "disconnected" ? "chip is-off" : "chip is-on"}
-            role="status"
-            aria-live="polite"
-            title={productName}
-          >
-            <span aria-hidden="true" className="chip-dot" />
-            {device === "disconnected"
-              ? "Cornix LP 未接続"
-              : `${productName ?? "Cornix LP"} · ${deviceText}`}
-          </span>
-        </>
-      )}
-      {workspaceRoot === undefined ? <span className="spacer" /> : null}
-      <label className="theme">
-        <span className="visually-hidden">テーマ</span>
-        <select
-          aria-label="テーマ"
-          value={theme}
-          onChange={(event) => onTheme(event.target.value as ThemePreference)}
+      <span className="spacer" />
+      {issues === 0 ? null : (
+        <button
+          type="button"
+          className={summary.error > 0 ? "issues is-error" : "issues"}
+          data-issues
+          onClick={onIssues}
         >
-          <option value="system">システム</option>
-          <option value="light">ライト</option>
-          <option value="dark">ダーク</option>
-        </select>
-      </label>
+          <Icon name={summary.error > 0 ? "error" : "warning"} /> 確認 {issues} 件
+        </button>
+      )}
+      {onUndo === undefined ? null : (
+        <button type="button" className="header-btn" data-undo onClick={onUndo}>
+          元に戻す
+        </button>
+      )}
+      <button
+        type="button"
+        className={reflect.pending ? "reflect is-pending" : "reflect"}
+        data-reflect
+        onClick={reflect.onReflect}
+      >
+        {reflect.count === undefined || reflect.count === 0 ? "反映" : `反映 ${reflect.count} 件`}
+      </button>
+      <MoreMenu>{menu}</MoreMenu>
     </header>
+  );
+}
+
+/** 「⋯」。外を押すか Esc で閉じ、項目を選んだら閉じてから開く。 */
+function MoreMenu({
+  children,
+}: {
+  readonly children: (close: () => void) => ReactNode;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (event: PointerEvent): void => {
+      if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", onDown);
+    return () => window.removeEventListener("pointerdown", onDown);
+  }, [open]);
+
+  return (
+    <div
+      className="more"
+      ref={root}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        event.preventDefault();
+        setOpen(false);
+        button.current?.focus();
+      }}
+    >
+      <button
+        ref={button}
+        type="button"
+        className="header-btn"
+        aria-label="その他"
+        aria-expanded={open}
+        data-more
+        onClick={() => setOpen((current) => !current)}
+      >
+        ⋯
+      </button>
+      {open ? <div className="more-list">{children(() => setOpen(false))}</div> : null}
+    </div>
   );
 }
