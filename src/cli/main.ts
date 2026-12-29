@@ -57,6 +57,7 @@ import { validateLinuxKeymap } from "../core/linux-keymap/validate.ts";
 import { applyLinuxPlan, KEYD_GENERATED, planLinuxApplyAt } from "../linux/apply-service.ts";
 import { INPUT_DEVICES_PATH, readLinuxKeyboards } from "../linux/input-devices.ts";
 import { createKeydHost, KEYD_CONFIG_PATH, type KeydHost } from "../linux/keyd.ts";
+import { actionsCommand, profileCommand, schemaCommand } from "./profile.ts";
 import { readLinuxKeymapFor } from "../workspace/linux-keymap-file.ts";
 import { renderPdf, renderSvg } from "../render/keyboard.ts";
 import {
@@ -72,7 +73,8 @@ import {
 import { defaultWorkspaceRoot } from "../workspace/default-root.ts";
 import { parseLabelsYaml, EMPTY_LABELS } from "../workspace/labels.ts";
 import { CORNIX_LP_V112_SETTINGS } from "../workspace/settings.ts";
-import { NodeWorkspaceStore } from "../workspace/node.ts";
+import { openWorkspace } from "../workspace/open.ts";
+import type { WorkspaceFileStore } from "../workspace/types.ts";
 import {
   activeKeymapPath,
   deleteKeymapVariant,
@@ -104,7 +106,7 @@ interface LoadedMacKeymap {
 
 interface LoadedWorkspace {
   readonly root: string;
-  readonly store: NodeWorkspaceStore;
+  readonly store: WorkspaceFileStore;
   readonly keymapText: string;
   readonly parsed: ReturnType<typeof parseKeymapYaml>;
   readonly definitionText: string;
@@ -137,6 +139,9 @@ export async function main(argv = process.argv.slice(2), deps: CliDeps = {}): Pr
     if (command === "linux") return await linux(root, args, deps);
     // 改名前の `cornix/` を指す workspace は loadWorkspace が読めない。その手前で移す（ADR 0036）。
     if (command === "migrate") return await migrate(root);
+    if (command === "profile") return await profileCommand(root, args);
+    if (command === "actions") return await actionsCommand(root, args);
+    if (command === "schema") return schemaCommand(args);
     if (command === "keymaps") return await keymaps(root, { kind: "cornix" }, args);
     const workspace = await loadWorkspace(root);
     switch (command) {
@@ -243,7 +248,7 @@ async function importVil(root: string, input: string, args: ParsedArgs): Promise
   );
   const digest = await definitionDigest(definitionText, webcrypto);
   const definitionRel = definitionPath(digest);
-  const store = new NodeWorkspaceStore(root);
+  const store = openWorkspace(root);
   await store.writeText(definitionRel, definitionText);
   await store.writeText(
     WORKSPACE_LAYOUT.keymap,
@@ -262,7 +267,7 @@ async function importVil(root: string, input: string, args: ParsedArgs): Promise
  * 改名前の管理ディレクトリ `cornix/` を `keysync/` へ移す。旧 `cornix/` は消さない（ADR 0036）。
  */
 async function migrate(root: string): Promise<number> {
-  const store = new NodeWorkspaceStore(root);
+  const store = openWorkspace(root);
   const parsed = parseKeymapYaml(
     required(await store.readText(WORKSPACE_LAYOUT.keymap), WORKSPACE_LAYOUT.keymap),
   );
@@ -341,7 +346,7 @@ async function macDevices(
       );
     }
     const next = addMacDevice(loaded.document, { name });
-    await new NodeWorkspaceStore(root).writeText(loaded.path, serializeMacKeymapYaml(next));
+    await openWorkspace(root).writeText(loaded.path, serializeMacKeymapYaml(next));
     console.log(
       JSON.stringify(
         {
@@ -429,7 +434,7 @@ async function requireLayout(args: ParsedArgs): Promise<MacKeyboardLayout> {
  */
 async function loadMacKeymap(root: string, args: ParsedArgs): Promise<LoadedMacKeymap> {
   const layout = await requireLayout(args);
-  const file = await readMacKeymapFor(new NodeWorkspaceStore(root), layout);
+  const file = await readMacKeymapFor(openWorkspace(root), layout);
   if (file === undefined) {
     throw new Error(`${macKeymapPath(layout)} が見つからない（配列: ${layout}）`);
   }
@@ -443,7 +448,7 @@ async function loadMacKeymap(root: string, args: ParsedArgs): Promise<LoadedMacK
  * 仕様は `docs/specs/workspace-cli.md` の「キーマップの保持」と「CLI」（ADR 0053）。
  */
 async function keymaps(root: string, target: KeymapTarget, args: ParsedArgs): Promise<number> {
-  const store = new NodeWorkspaceStore(root);
+  const store = openWorkspace(root);
   const rest = target.kind === "mac" ? args._.slice(1) : args._;
   const action = rest[0] ?? "list";
   const name = rest[1];
@@ -687,7 +692,7 @@ async function macRecord(
   });
 
   const path = keyLogPath(startedAt, "cli");
-  const store = new NodeWorkspaceStore(root);
+  const store = openWorkspace(root);
   await store.ensureDirectory(TYPING_LOG_DIR);
   await store.writeText(
     path,
@@ -900,10 +905,7 @@ async function macService(
   }
   const binary = await absoluteBinary(kanata);
   const plist = generatedPath(`${KANATA_SERVICE_LABEL}.plist`);
-  await new NodeWorkspaceStore(root).writeText(
-    plist,
-    kanataServicePlist({ kanata: binary, config }),
-  );
+  await openWorkspace(root).writeText(plist, kanataServicePlist({ kanata: binary, config }));
   const install = await service.install(resolve(root, plist));
   const bootstrap = install.ok ? await service.bootstrap() : null;
   console.log(
@@ -957,7 +959,7 @@ interface LoadedLinuxKeymap {
 async function linux(root: string, args: ParsedArgs, deps: CliDeps): Promise<number> {
   const sub = args._[0];
   const host = deps.keydHost ?? createKeydHost();
-  const store = new NodeWorkspaceStore(root);
+  const store = openWorkspace(root);
   const layout = await linuxLayout(store, args);
   const file = await readLinuxKeymapFor(store, layout);
   if (sub === "devices") return await linuxDevices(root, layout, file, args);
@@ -989,7 +991,7 @@ async function linux(root: string, args: ParsedArgs, deps: CliDeps): Promise<num
  * 配列へ倒さないのは Mac 側（ADR 0027）と同じ理由。
  */
 async function linuxLayout(
-  store: NodeWorkspaceStore,
+  store: WorkspaceFileStore,
   args: ParsedArgs,
 ): Promise<MacKeyboardLayout> {
   const explicit = layoutArg(args);
@@ -1036,7 +1038,7 @@ async function linuxDevices(
   const document = file?.document ?? initialLinuxKeymap(layout);
   if (args.add !== undefined) {
     const next = addLinuxDevice(document, parseHexDeviceArg(String(args.add)));
-    await new NodeWorkspaceStore(root).writeText(path, serializeLinuxKeymapYaml(next));
+    await openWorkspace(root).writeText(path, serializeLinuxKeymapYaml(next));
     console.log(
       JSON.stringify(
         { workspace: root, path, layout, created: file === undefined, devices: next.devices },
@@ -1081,7 +1083,7 @@ async function linuxGenerate(root: string, file: LoadedLinuxKeymap): Promise<num
   const result = validateLinuxKeymap(file.document);
   if (result.summary.error === 0) {
     const plan = planLinuxApply(undefined, file.document, file.path);
-    await new NodeWorkspaceStore(root).writeText(KEYD_GENERATED, plan.text);
+    await openWorkspace(root).writeText(KEYD_GENERATED, plan.text);
   }
   console.log(
     JSON.stringify(
@@ -1175,7 +1177,7 @@ function karabinerPath(args: ParsedArgs): string {
 }
 
 async function loadWorkspace(root: string): Promise<LoadedWorkspace> {
-  const store = new NodeWorkspaceStore(root);
+  const store = openWorkspace(root);
   const keymapText = required(
     await store.readText(WORKSPACE_LAYOUT.keymap),
     WORKSPACE_LAYOUT.keymap,
@@ -1220,7 +1222,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
   return result;
 }
 
-type ParsedArgs = { _: string[]; [key: string]: string | boolean | string[] | undefined };
+export type ParsedArgs = { _: string[]; [key: string]: string | boolean | string[] | undefined };
 function required(value: string | undefined, name: string): string {
   if (value === undefined) throw new Error(`${name} が見つからない`);
   return value;
@@ -1230,7 +1232,7 @@ function mapReplacer(_key: string, value: unknown): unknown {
 }
 function printHelp(): void {
   console.log(
-    `keysync validate|analyze|diff|render|export vil\n  --workspace <dir>\n  diff --against <file.vil>\n  render --format svg|pdf --out <file> --layer <n>\n  import vil <file.vil> --definition <definition.json>\n  migrate （改名前の cornix/ を keysync/ へ移す）\n  keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Cornix の keymap.yaml を名前を付けて保持・切り替える）\n  mac generate [--out <file>]\n  mac diff [--config <kanata.kbd>]\n  mac apply [--confirm <fingerprint>] [--config <kanata.kbd>]\n  mac devices [--add <name>] （kanata が見ているキーボードを出し、外付けを適用先に足す）\n  mac keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Mac の設定を名前を付けて保持・切り替える）\n  mac service status|install|restart （kanata を launchd に登録・再起動する。sudo を使う）\n  mac record [--tasks roll|hold|all] （課題を打って記録し keysync/typing-logs/ へ書く）\n  mac record --free [秒数] （課題なしで記録する。既定 30 秒）\n  mac ... --layout ansi|jis （既定は実行中のMacの内蔵配列を検出）\n  linux devices [--devices <file>] [--add <vendor>:<product>]\n  linux generate|diff\n  linux apply [--confirm <fingerprint>] [--config <keysync.conf>]\n  linux ... --layout ansi|jis （linux-keyboard.*.yaml が 1 つだけなら省略可）\n  --workspace の既定は $KEYSYNC_WORKSPACE（未設定ならエラー）`,
+    `keysync validate|analyze|diff|render|export vil\n  --workspace <dir>\n  diff --against <file.vil>\n  render --format svg|pdf --out <file> --layer <n>\n  import vil <file.vil> --definition <definition.json>\n  migrate （改名前の cornix/ を keysync/ へ移す）\n  keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Cornix の keymap.yaml を名前を付けて保持・切り替える）\n  profile import [--name <name>] （今の設定ファイルから配列セットを作る）\n  profile list|save <name> [--overwrite]|check （配列セットの一覧・別名保存・検査）\n  actions [--json] （名前を付けたショートカットと割り当て先の一覧）\n  schema workspace|profile|actions|device-cornix|device-mac|device-linux （ファイルの形を JSON Schema で出す）\n  mac generate [--out <file>]\n  mac diff [--config <kanata.kbd>]\n  mac apply [--confirm <fingerprint>] [--config <kanata.kbd>]\n  mac devices [--add <name>] （kanata が見ているキーボードを出し、外付けを適用先に足す）\n  mac keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Mac の設定を名前を付けて保持・切り替える）\n  mac service status|install|restart （kanata を launchd に登録・再起動する。sudo を使う）\n  mac record [--tasks roll|hold|all] （課題を打って記録し keysync/typing-logs/ へ書く）\n  mac record --free [秒数] （課題なしで記録する。既定 30 秒）\n  mac ... --layout ansi|jis （既定は実行中のMacの内蔵配列を検出）\n  linux devices [--devices <file>] [--add <vendor>:<product>]\n  linux generate|diff\n  linux apply [--confirm <fingerprint>] [--config <keysync.conf>]\n  linux ... --layout ansi|jis （linux-keyboard.*.yaml が 1 つだけなら省略可）\n  --workspace の既定は $KEYSYNC_WORKSPACE（未設定ならエラー）`,
   );
 }
 

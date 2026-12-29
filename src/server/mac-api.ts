@@ -23,7 +23,7 @@ import {
 } from "../mac/apply-service.ts";
 import { macKeymapPath, type Sha256Provider } from "../workspace/layout.ts";
 import { macKeymapDigest, readMacKeymapFor } from "../workspace/mac-keymap-file.ts";
-import { NodeWorkspaceStore } from "../workspace/node.ts";
+import { openWorkspace } from "../workspace/open.ts";
 import {
   MAC_API,
   type MacApplyResponse,
@@ -194,7 +194,7 @@ async function load(
 > {
   const machine = (await deps.detectLayout()) ?? null;
   if (machine !== layout) return { kind: "layout-mismatch", machine, requested: layout };
-  const file = await readMacKeymapFor(new NodeWorkspaceStore(deps.root), layout);
+  const file = await readMacKeymapFor(openWorkspace(deps.root), layout);
   if (file === undefined)
     return { kind: "missing", path: resolve(deps.root, macKeymapPath(layout)) };
   return { path: file.path, document: file.document };
