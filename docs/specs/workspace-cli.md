@@ -226,6 +226,7 @@ kanataの設定ファイルは、記録した時点で効いていた閾値を�
 
 `keysync profile …`、`keysync actions`、`keysync schema`は配列セットのコマンドで、仕様は`profile.md`の「CLI」にある（ADR 0060）。
 `keysync cornix …`はCornix LPとの差分と書き込みで、仕様は`cornix-cli.md`にある（ADR 0064）。
+`keysync use <name>`は配列セットを切り替え、仕様は`profile-switch.md`にある（ADR 0063）。
 `keysync image`は配列の画像を作り、仕様は`keymap-image.md`にある（ADR 0061）。
 `keysync lint`は配列セットを利用者のルールで検査し、仕様は`rules.md`にある（ADR 0062）。
 

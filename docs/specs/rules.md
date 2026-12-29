@@ -80,6 +80,7 @@ export default defineRules([
 | `keysync profile check`                 | 1 で終わる       | 出力に載せる                  |
 | `keysync mac diff`、`mac apply`         | 反映しない       | 確認する内容に載せる          |
 | `keysync linux diff`、`linux apply`     | 反映しない       | 確認する内容に載せる          |
+| `keysync use`                           | 切り替えない     | 確認する内容に載せる          |
 | Web UI で配列を開いたときと、保存した後 | 盤面と検証に出す | 盤面と検証に出す              |
 | Web UI の「反映」                       | 反映できない     | Cornix LP は 1 件ずつ確認する |
 

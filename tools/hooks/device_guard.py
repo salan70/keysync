@@ -20,6 +20,7 @@ CLI_WRITES = (
     ("mac", "apply"),
     ("linux", "apply"),
     ("cornix", "apply"),
+    ("use",),
     ("mac", "service", "install"),
     ("mac", "service", "restart"),
 )

@@ -104,6 +104,7 @@ class DeviceGuardTest(unittest.TestCase):
             "just keysync mac apply",
             "just keysync cornix apply --confirm abc",
             "pnpm run keysync -- cornix apply",
+            "just keysync use trial",
             "pnpm run keysync -- mac apply",
             "pnpm exec tsx src/cli/main.ts linux apply",
             "node src/cli/main.ts mac service restart",
