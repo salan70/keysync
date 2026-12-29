@@ -1,4 +1,4 @@
-/** `keysync image`。使っている配列を、機器ごとの画像にする。 */
+/** `keysync image`。使っている配列か、`--profile` の配列セットを、機器ごとの画像にする。 */
 
 import { webcrypto } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -30,10 +30,14 @@ import { openWorkspace } from "../workspace/open.ts";
 import {
   activeProfileName,
   loadProfileWorkspace,
+  type ProfileWorkspace,
   readImageSettings,
 } from "../workspace/profile-files.ts";
+import { profileReader } from "../workspace/profile-store.ts";
 import type { WorkspaceFileStore } from "../workspace/types.ts";
 import type { ParsedArgs } from "./main.ts";
+
+type Reader = Pick<WorkspaceFileStore, "readText" | "readBytes">;
 
 const STYLES = resolve(import.meta.dirname, "..", "ui", "styles", "tokens");
 /**
@@ -46,21 +50,29 @@ const INDEX_MARK = "<!-- keysync image が作る。直接編集しない -->";
 const VIEW_NAMES = { overview: "全レイヤーを重ねた図", layers: "レイヤーごとの図" } as const;
 
 export async function imageCommand(root: string, args: ParsedArgs): Promise<number> {
-  const store = openWorkspace(root);
+  const files = new NodeWorkspaceStore(root);
+  const active = await activeProfileName(files);
+  const name = args.profile === undefined ? active : String(args.profile);
+  const workspace = name === undefined ? undefined : await loadProfileWorkspace(files, name);
+  const store: Reader =
+    workspace === undefined ? openWorkspace(root) : profileReader(files, workspace);
   const settings = await readImageSettings(store);
   const theme =
     args.theme === undefined
       ? settings.theme
       : IMAGE_THEMES.find((candidate) => candidate === args.theme);
   if (theme === undefined) throw new Error("--theme は light か dark");
-  const out = resolve(root, String(args.out ?? "images"));
+  const out = resolve(
+    root,
+    String(args.out ?? (name === active ? "images" : join("images", String(name)))),
+  );
   const output = new NodeWorkspaceStore(out);
   const index = await output.readText("README.md");
   if (index !== undefined && !index.startsWith(INDEX_MARK)) {
     throw new Error(`${join(out, "README.md")} は keysync が作ったものではないので上書きしない`);
   }
 
-  const labels = await imageLabels(store);
+  const labels = await imageLabels(store, workspace);
   const pictures = (
     await Promise.all(
       (settings.devices ?? DEVICE_IDS).map(async (id) => {
@@ -115,11 +127,14 @@ async function readLettering(): Promise<Lettering> {
 }
 
 /** 表示名。配列セットの layer 名とショートカット名を、`labels.yaml` より優先する。 */
-async function imageLabels(store: WorkspaceFileStore): Promise<WorkspaceLabels> {
+async function imageLabels(
+  store: Reader,
+  workspace: ProfileWorkspace | undefined,
+): Promise<WorkspaceLabels> {
   const text = await store.readText(WORKSPACE_LAYOUT.labels);
   const labels = text === undefined ? EMPTY_LABELS : parseLabelsYaml(text);
-  if ((await activeProfileName(store)) === undefined) return labels;
-  const { profile, actions } = await loadProfileWorkspace(store);
+  if (workspace === undefined) return labels;
+  const { profile, actions } = workspace;
   const layers = profile.layers.flatMap((name, layer): [number, string][] =>
     // 取り込みが補った名前は番号と同じ情報しか持たない。
     name === `layer${layer}` ? [] : [[layer, name]],
@@ -128,7 +143,7 @@ async function imageLabels(store: WorkspaceFileStore): Promise<WorkspaceLabels> 
 }
 
 async function readPicture(
-  store: WorkspaceFileStore,
+  store: Reader,
   id: DeviceId,
   labels: WorkspaceLabels,
 ): Promise<KeymapPicture | undefined> {
@@ -147,7 +162,7 @@ async function readPicture(
 }
 
 async function readCornixPicture(
-  store: WorkspaceFileStore,
+  store: Reader,
   labels: WorkspaceLabels,
 ): Promise<KeymapPicture | undefined> {
   const text = await store.readText(WORKSPACE_LAYOUT.keymap);

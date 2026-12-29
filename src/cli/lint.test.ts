@@ -1,8 +1,9 @@
 import { deepStrictEqual, match, strictEqual } from "node:assert/strict";
-import { copyFile, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import type { KanataHost } from "../kanata/node.ts";
 import { WORKSPACE_API } from "../server/protocol.ts";
 import { createWorkspaceApi } from "../server/workspace-api.ts";
 import { deviceRules } from "../rules/run.ts";
@@ -94,4 +95,44 @@ export default defineRules([
   };
   strictEqual((await deviceRules(root, "mac-jis", other))[0]?.message, "other");
   strictEqual((await deviceRules(root, "mac-jis"))[0]?.message, current.profile.layers.join());
+});
+
+test("--profile で、今使っていない配列セットを検査して画像にできる", async (t) => {
+  const lines = silence(t);
+  const root = await workspace();
+  strictEqual(await main(["profile", "save", "trial", "--workspace", root]), 0);
+  const path = join(root, "profiles/trial.yaml");
+  await writeFile(
+    path,
+    (await readFile(path, "utf8")).replace("layers:", "description: 案\nlayers:"),
+  );
+  await writeFile(
+    join(root, "rules.ts"),
+    `import { defineRules } from "keysync/rules";
+export default defineRules([{ name: "ok", check: () => [] }]);`,
+  );
+  strictEqual(await main(["lint", "--profile", "trial", "--workspace", root]), 0);
+  strictEqual(await main(["lint", "--profile", "none", "--workspace", root]), 1);
+  match(lines.at(-1) ?? "", /profiles\/none\.yaml/);
+  strictEqual(await main(["image", "--profile", "trial", "--workspace", root]), 0);
+  deepStrictEqual(await readdir(join(root, "images")), ["trial"]);
+  match(await readFile(join(root, "images/trial/README.md"), "utf8"), /mac-jis-overview/);
+});
+
+test("generate の --out は絶対 path をそのまま使う", async (t) => {
+  silence(t);
+  const root = await workspace();
+  const out = await mkdtemp(join(tmpdir(), "keysync-out-"));
+  await copyFile(
+    join(import.meta.dirname, "../../fixtures/linux-keyboard/desired.yaml"),
+    join(out, "linux-keyboard.jis.yaml"),
+  );
+  const kanata = join(out, "a", "kanata.kbd");
+  const kanataHost = { check: async () => undefined } as unknown as KanataHost;
+  const mac = ["mac", "generate", "--layout", "jis", "--out", kanata, "--workspace", root];
+  strictEqual(await main(mac, { kanataHost }), 0);
+  match(await readFile(kanata, "utf8"), /deflayermap/);
+  const keyd = join(root, "keyd.conf");
+  strictEqual(await main(["linux", "generate", "--out", keyd, "--workspace", out]), 0);
+  match(await readFile(keyd, "utf8"), /\[main\]/);
 });

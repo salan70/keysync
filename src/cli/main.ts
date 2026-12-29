@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { webcrypto } from "node:crypto";
 import { access, constants, readFile, writeFile } from "node:fs/promises";
-import { isAbsolute, resolve } from "node:path";
+import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { parseDefinition } from "../core/definition/parse.ts";
 import { canonicalDefinitionText } from "../core/definition/identity.ts";
@@ -58,6 +58,7 @@ import { applyLinuxPlan, KEYD_GENERATED, planLinuxApplyAt } from "../linux/apply
 import { INPUT_DEVICES_PATH, readLinuxKeyboards } from "../linux/input-devices.ts";
 import { createKeydHost, KEYD_CONFIG_PATH, type KeydHost } from "../linux/keyd.ts";
 import { actionsCommand, profileCommand, schemaCommand } from "./profile.ts";
+import { NodeWorkspaceStore } from "../workspace/node.ts";
 import { imageCommand } from "./image.ts";
 import { useCommand } from "./use.ts";
 import { lintCommand } from "./lint.ts";
@@ -989,7 +990,7 @@ async function linux(root: string, args: ParsedArgs, deps: CliDeps): Promise<num
     config: args.config === undefined ? KEYD_CONFIG_PATH : resolve(String(args.config)),
     host,
   };
-  if (sub === "generate") return await linuxGenerate(root, file);
+  if (sub === "generate") return await linuxGenerate(root, file, args);
   if (sub === "diff") return await linuxApply(target, undefined);
   return await linuxApply(target, args.confirm === undefined ? undefined : String(args.confirm));
 }
@@ -1090,18 +1091,24 @@ async function linuxDevices(
 }
 
 /** keyd の設定を workspace の `keysync/generated/` へ書き出す。`/etc/keyd/` には触らない。 */
-async function linuxGenerate(root: string, file: LoadedLinuxKeymap): Promise<number> {
+async function linuxGenerate(
+  root: string,
+  file: LoadedLinuxKeymap,
+  args: ParsedArgs,
+): Promise<number> {
+  const output = String(args.out ?? KEYD_GENERATED);
   const result = validateLinuxKeymap(file.document);
   if (result.summary.error === 0) {
     const plan = planLinuxApply(undefined, file.document, file.path);
-    await openWorkspace(root).writeText(KEYD_GENERATED, plan.text);
+    const path = resolve(root, output);
+    await new NodeWorkspaceStore(dirname(path)).writeText(basename(path), plan.text);
   }
   console.log(
     JSON.stringify(
       {
         workspace: root,
         source: file.path,
-        output: result.summary.error === 0 ? KEYD_GENERATED : null,
+        output: result.summary.error === 0 ? output : null,
         summary: result.summary,
         diagnostics: result.diagnostics,
       },
@@ -1243,7 +1250,7 @@ function mapReplacer(_key: string, value: unknown): unknown {
 }
 function printHelp(): void {
   console.log(
-    `keysync validate|analyze|diff|render|export vil\n  --workspace <dir>\n  diff --against <file.vil>\n  render --format svg|pdf --out <file> --layer <n>\n  image [--out <dir>] [--theme light|dark] （使っている layer をすべて描いた画像と一覧を images/ に作る）\n  import vil <file.vil> --definition <definition.json>\n  migrate （改名前の cornix/ を keysync/ へ移す）\n  keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Cornix の keymap.yaml を名前を付けて保持・切り替える）\n  profile import [--name <name>] （今の設定ファイルから配列セットを作る）\n  profile list|save <name> [--overwrite]|check （配列セットの一覧・別名保存・検査）\n  use <name> [--confirm <fingerprint>] （配列セットを切り替え、このマシンのキーボードへ反映する）\n  actions [--json] （名前を付けたショートカットと割り当て先の一覧）\n  lint [--init] （今の配列セットを rules.ts のルールで検査する。--init は見本を作る）\n  schema workspace|profile|actions|device-cornix|device-mac|device-linux （ファイルの形を JSON Schema で出す）\n  cornix diff|apply [--confirm <fingerprint>]|acknowledge <id>... （Cornix LP との差分を出し、確認した差分だけを書き込む）\n  mac generate [--out <file>]\n  mac diff [--config <kanata.kbd>]\n  mac apply [--confirm <fingerprint>] [--config <kanata.kbd>]\n  mac devices [--add <name>] （kanata が見ているキーボードを出し、外付けを適用先に足す）\n  mac keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Mac の設定を名前を付けて保持・切り替える）\n  mac service status|install|restart （kanata を launchd に登録・再起動する。sudo を使う）\n  mac record [--tasks roll|hold|all] （課題を打って記録し keysync/typing-logs/ へ書く）\n  mac record --free [秒数] （課題なしで記録する。既定 30 秒）\n  mac ... --layout ansi|jis （既定は実行中のMacの内蔵配列を検出）\n  linux devices [--devices <file>] [--add <vendor>:<product>]\n  linux generate|diff\n  linux apply [--confirm <fingerprint>] [--config <keysync.conf>]\n  linux ... --layout ansi|jis （linux-keyboard.*.yaml が 1 つだけなら省略可）\n  --workspace の既定は $KEYSYNC_WORKSPACE（未設定ならエラー）`,
+    `keysync validate|analyze|diff|render|export vil\n  --workspace <dir>\n  diff --against <file.vil>\n  render --format svg|pdf --out <file> --layer <n>\n  image [--profile <name>] [--out <dir>] [--theme light|dark] （使っている layer をすべて描いた画像と一覧を images/ に作る）\n  import vil <file.vil> --definition <definition.json>\n  migrate （改名前の cornix/ を keysync/ へ移す）\n  keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Cornix の keymap.yaml を名前を付けて保持・切り替える）\n  profile import [--name <name>] （今の設定ファイルから配列セットを作る）\n  profile list|save <name> [--overwrite]|check （配列セットの一覧・別名保存・検査）\n  use <name> [--confirm <fingerprint>] （配列セットを切り替え、このマシンのキーボードへ反映する）\n  actions [--json] （名前を付けたショートカットと割り当て先の一覧）\n  lint [--profile <name>] [--init] （配列セットを rules.ts のルールで検査する。既定は今使うもの。--init は見本を作る）\n  schema workspace|profile|actions|device-cornix|device-mac|device-linux （ファイルの形を JSON Schema で出す）\n  cornix diff|apply [--confirm <fingerprint>]|acknowledge <id>... （Cornix LP との差分を出し、確認した差分だけを書き込む）\n  mac generate [--out <file>]\n  mac diff [--config <kanata.kbd>]\n  mac apply [--confirm <fingerprint>] [--config <kanata.kbd>]\n  mac devices [--add <name>] （kanata が見ているキーボードを出し、外付けを適用先に足す）\n  mac keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Mac の設定を名前を付けて保持・切り替える）\n  mac service status|install|restart （kanata を launchd に登録・再起動する。sudo を使う）\n  mac record [--tasks roll|hold|all] （課題を打って記録し keysync/typing-logs/ へ書く）\n  mac record --free [秒数] （課題なしで記録する。既定 30 秒）\n  mac ... --layout ansi|jis （既定は実行中のMacの内蔵配列を検出）\n  linux devices [--devices <file>] [--add <vendor>:<product>]\n  linux generate [--out <file>]\n  linux diff\n  linux apply [--confirm <fingerprint>] [--config <keysync.conf>]\n  linux ... --layout ansi|jis （linux-keyboard.*.yaml が 1 つだけなら省略可）\n  --workspace の既定は $KEYSYNC_WORKSPACE（未設定ならエラー）`,
   );
 }
 

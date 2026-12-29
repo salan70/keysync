@@ -148,6 +148,20 @@ export class ProfileWorkspaceStore implements WorkspaceFileStore {
   }
 }
 
+/** 今使っているものに限らず、渡した配列セットを今までのファイル名で読む。書き込みはできない。 */
+export function profileReader(
+  files: Pick<WorkspaceFileStore, "readText" | "readBytes">,
+  workspace: ProfileWorkspace,
+): Pick<WorkspaceFileStore, "readText" | "readBytes"> {
+  return {
+    readText: async (path) => {
+      const device = VIEWS.get(path);
+      return device === undefined ? await files.readText(path) : renderView(workspace, device);
+    },
+    readBytes: (path) => files.readBytes(path),
+  };
+}
+
 /** 今の配列セットを、機器の設定ファイルの形で書き出す。機器のファイルが無ければ `undefined`。 */
 export function renderView(workspace: ProfileWorkspace, id: DeviceId): string | undefined {
   const { profile, actions, devices } = workspace;

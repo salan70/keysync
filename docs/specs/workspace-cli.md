@@ -229,6 +229,7 @@ kanataの設定ファイルは、記録した時点で効いていた閾値を�
 `keysync use <name>`は配列セットを切り替え、仕様は`profile-switch.md`にある（ADR 0063）。
 `keysync image`は配列の画像を作り、仕様は`keymap-image.md`にある（ADR 0061）。
 `keysync lint`は配列セットを利用者のルールで検査し、仕様は`rules.md`にある（ADR 0062）。
+`--out`は、相対pathならworkspaceから、絶対pathならそのまま解決する。`mac generate`、`linux generate`、`render`、`export vil`、`image`で共通である。
 
 exit codeは他のコマンドと揃える。errorが1件でもあれば1、それ以外は0。
 

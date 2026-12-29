@@ -3,7 +3,9 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { summarize } from "../core/validation/types.ts";
-import { checkActiveRules, RULES_FILE } from "../rules/run.ts";
+import { checkActiveRules, checkRules, RULES_FILE } from "../rules/run.ts";
+import { NodeWorkspaceStore } from "../workspace/node.ts";
+import { loadProfileWorkspace } from "../workspace/profile-files.ts";
 import type { ParsedArgs } from "./main.ts";
 
 const SAMPLE = `import { assigned, defineRules, letters } from "keysync/rules";
@@ -22,7 +24,12 @@ export async function lintCommand(root: string, args: ParsedArgs): Promise<numbe
     // 既にあるファイルは上書きしない。
     await writeFile(join(root, RULES_FILE), SAMPLE, { flag: "wx" });
   }
-  const found = await checkActiveRules(root);
+  const found = await (args.profile === undefined
+    ? checkActiveRules(root)
+    : checkRules(
+        root,
+        await loadProfileWorkspace(new NodeWorkspaceStore(root), String(args.profile)),
+      ));
   if (found === undefined) {
     throw new Error(`${RULES_FILE} が無い。keysync lint --init で見本を作る`);
   }

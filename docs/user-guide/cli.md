@@ -74,6 +74,7 @@ Mac につないだ Cornix LP には、まとめて反映します。\
 | `just keysync lint`        | 今の配列セットをルールで検査する |
 
 Web UI でも、変更を保存するたびに検査します。\
+`just keysync lint --profile <名前>` で、今使っていない配列セットも検査できます。\
 `error` のルールに違反している間は、キーボードへ反映できません。\
 ルールの書き方は [配列のルール](../specs/rules.md) にあります。
 
@@ -81,7 +82,8 @@ Web UI でも、変更を保存するたびに検査します。\
 
 `just keysync image` は、使っているレイヤーをすべて描いた画像と、それを並べた `README.md` を workspace の `images/` に作ります。\
 workspace を Git で管理していれば、スマホの GitHub アプリで `images/README.md` を開いて見られます。\
-配列を変えたら、もう一度実行します。
+配列を変えたら、もう一度実行します。\
+`--profile <名前>` を付けると、切り替える前の配列セットを `images/<名前>/` に描けます。
 
 見せ方は `keysync.yaml` で選びます。\
 省いた項目は、下の値になります。

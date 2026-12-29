@@ -7,7 +7,7 @@
  */
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import {
   karabinerGrabsBuiltIn,
   planMacApply,
@@ -110,7 +110,7 @@ export async function applyMacPlan(
 }
 
 /**
- * kanata の設定を workspace へ書き出して check する。
+ * kanata の設定を書き出して check する。`output` は workspace からの相対 path か絶対 path。
  *
  * kanata が入っていない環境では check が `undefined` になり、判定は呼び出し側に委ねる。
  */
@@ -120,8 +120,9 @@ export async function writeAndCheck(
   output: string,
   host: KanataHost,
 ): Promise<KanataResult | undefined> {
-  await new NodeWorkspaceStore(root).writeText(output, text);
-  return await host.check(join(root, output));
+  const path = resolve(root, output);
+  await new NodeWorkspaceStore(dirname(path)).writeText(basename(path), text);
+  return await host.check(path);
 }
 
 /** desired state から kanata の設定を書き出して check する。`mac generate` が使う。 */

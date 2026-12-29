@@ -84,6 +84,6 @@ export default defineRules([
 | Web UI で配列を開いたときと、保存した後 | 盤面と検証に出す | 盤面と検証に出す              |
 | Web UI の「反映」                       | 反映できない     | Cornix LP は 1 件ずつ確認する |
 
-`keysync lint` は今の配列セットだけを、`keysync profile check` は保存してある配列セットをすべて検査します。\
+`keysync lint` は今の配列セット（`--profile <name>` で指定できます）を、`keysync profile check` は保存してある配列セットをすべて検査します。\
 `keysync lint --init` は、`rules.ts` が無いときに見本を作ります。\
 設定ファイルを書き出すだけの `mac generate` と `linux generate` は、ルールを検査しません。
