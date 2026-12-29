@@ -4,7 +4,10 @@ AGENTS.md の「実機操作の安全性」に挙げた操作のうち、シェ�
 見つけたコマンドは bash_guard.py が利用者の承認待ちにする。
 変数や自作のスクリプトを経由した呼び出しと、Web UI の Apply は読まない。
 うっかりを止めるもので、権限の境界ではない。
+hook は macOS 標準の Python 3.9 でも動くため、部品も 3.9 で読める書き方にする。
 """
+
+from __future__ import annotations
 
 import os
 import shlex
