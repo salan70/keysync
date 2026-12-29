@@ -32,8 +32,11 @@ import type { WorkspaceFileStore } from "../workspace/types.ts";
 import type { ParsedArgs } from "./main.ts";
 
 const STYLES = resolve(import.meta.dirname, "..", "ui", "styles", "tokens");
-/** PNG の横幅（px）。スマホで拡大しても文字がにじまない大きさにする。 */
-const PNG_WIDTH = 2000;
+/**
+ * PNG の横幅（px）。重ねた図は文字が小さいので、スマホで拡大してもにじまない幅にする。
+ * 縦に長い図は、Git に置いても重くならないよう（1 枚 500 KB 未満が目安）幅を抑える。
+ */
+const PNG_WIDTH = { overview: 2000, layers: 1300 } as const;
 /** 一覧の先頭に置く印。この印の無い README.md は、人が書いたものとみなして上書きしない。 */
 const INDEX_MARK = "<!-- keysync image が作る。直接編集しない -->";
 const VIEW_NAMES = { overview: "全レイヤーを重ねた図", layers: "レイヤーごとの図" } as const;
@@ -79,7 +82,7 @@ export async function imageCommand(root: string, args: ParsedArgs): Promise<numb
           : output.writeBytes(
               name,
               new Resvg(svg, {
-                fitTo: { mode: "width", value: PNG_WIDTH },
+                fitTo: { mode: "width", value: PNG_WIDTH[view] },
                 font: { loadSystemFonts: false },
               })
                 .render()
