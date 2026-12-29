@@ -58,6 +58,7 @@ import { applyLinuxPlan, KEYD_GENERATED, planLinuxApplyAt } from "../linux/apply
 import { INPUT_DEVICES_PATH, readLinuxKeyboards } from "../linux/input-devices.ts";
 import { createKeydHost, KEYD_CONFIG_PATH, type KeydHost } from "../linux/keyd.ts";
 import { actionsCommand, profileCommand, schemaCommand } from "./profile.ts";
+import { imageCommand } from "./image.ts";
 import { readLinuxKeymapFor } from "../workspace/linux-keymap-file.ts";
 import { renderPdf, renderSvg } from "../render/keyboard.ts";
 import {
@@ -142,6 +143,7 @@ export async function main(argv = process.argv.slice(2), deps: CliDeps = {}): Pr
     if (command === "migrate") return await migrate(root);
     if (command === "profile") return await profileCommand(root, args);
     if (command === "actions") return await actionsCommand(root, args);
+    if (command === "image") return await imageCommand(root, args);
     if (command === "keymaps") return await keymaps(root, { kind: "cornix" }, args);
     const workspace = await loadWorkspace(root);
     switch (command) {
@@ -1232,7 +1234,7 @@ function mapReplacer(_key: string, value: unknown): unknown {
 }
 function printHelp(): void {
   console.log(
-    `keysync validate|analyze|diff|render|export vil\n  --workspace <dir>\n  diff --against <file.vil>\n  render --format svg|pdf --out <file> --layer <n>\n  import vil <file.vil> --definition <definition.json>\n  migrate （改名前の cornix/ を keysync/ へ移す）\n  keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Cornix の keymap.yaml を名前を付けて保持・切り替える）\n  profile import [--name <name>] （今の設定ファイルから配列セットを作る）\n  profile list|save <name> [--overwrite]|check （配列セットの一覧・別名保存・検査）\n  actions [--json] （名前を付けたショートカットと割り当て先の一覧）\n  schema workspace|profile|actions|device-cornix|device-mac|device-linux （ファイルの形を JSON Schema で出す）\n  mac generate [--out <file>]\n  mac diff [--config <kanata.kbd>]\n  mac apply [--confirm <fingerprint>] [--config <kanata.kbd>]\n  mac devices [--add <name>] （kanata が見ているキーボードを出し、外付けを適用先に足す）\n  mac keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Mac の設定を名前を付けて保持・切り替える）\n  mac service status|install|restart （kanata を launchd に登録・再起動する。sudo を使う）\n  mac record [--tasks roll|hold|all] （課題を打って記録し keysync/typing-logs/ へ書く）\n  mac record --free [秒数] （課題なしで記録する。既定 30 秒）\n  mac ... --layout ansi|jis （既定は実行中のMacの内蔵配列を検出）\n  linux devices [--devices <file>] [--add <vendor>:<product>]\n  linux generate|diff\n  linux apply [--confirm <fingerprint>] [--config <keysync.conf>]\n  linux ... --layout ansi|jis （linux-keyboard.*.yaml が 1 つだけなら省略可）\n  --workspace の既定は $KEYSYNC_WORKSPACE（未設定ならエラー）`,
+    `keysync validate|analyze|diff|render|export vil\n  --workspace <dir>\n  diff --against <file.vil>\n  render --format svg|pdf --out <file> --layer <n>\n  image [--out <dir>] [--theme light|dark] （使っている layer をすべて描いた画像と一覧を images/ に作る）\n  import vil <file.vil> --definition <definition.json>\n  migrate （改名前の cornix/ を keysync/ へ移す）\n  keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Cornix の keymap.yaml を名前を付けて保持・切り替える）\n  profile import [--name <name>] （今の設定ファイルから配列セットを作る）\n  profile list|save <name> [--overwrite]|check （配列セットの一覧・別名保存・検査）\n  actions [--json] （名前を付けたショートカットと割り当て先の一覧）\n  schema workspace|profile|actions|device-cornix|device-mac|device-linux （ファイルの形を JSON Schema で出す）\n  mac generate [--out <file>]\n  mac diff [--config <kanata.kbd>]\n  mac apply [--confirm <fingerprint>] [--config <kanata.kbd>]\n  mac devices [--add <name>] （kanata が見ているキーボードを出し、外付けを適用先に足す）\n  mac keymaps list|save <name>|switch <name>|delete <name> [--overwrite] （Mac の設定を名前を付けて保持・切り替える）\n  mac service status|install|restart （kanata を launchd に登録・再起動する。sudo を使う）\n  mac record [--tasks roll|hold|all] （課題を打って記録し keysync/typing-logs/ へ書く）\n  mac record --free [秒数] （課題なしで記録する。既定 30 秒）\n  mac ... --layout ansi|jis （既定は実行中のMacの内蔵配列を検出）\n  linux devices [--devices <file>] [--add <vendor>:<product>]\n  linux generate|diff\n  linux apply [--confirm <fingerprint>] [--config <keysync.conf>]\n  linux ... --layout ansi|jis （linux-keyboard.*.yaml が 1 つだけなら省略可）\n  --workspace の既定は $KEYSYNC_WORKSPACE（未設定ならエラー）`,
   );
 }
 

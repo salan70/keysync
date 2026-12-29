@@ -18,11 +18,14 @@ import {
   cornixDeviceSchema,
   type DeviceFiles,
   EMPTY_ACTIONS,
+  type ImageSettings,
+  imageSettingsSchema,
   linuxDeviceSchema,
   macDeviceSchema,
   type Profile,
   PROFILE_NAME,
   profileSchema,
+  type Workspace,
   workspaceSchema,
 } from "../core/profile/schema.ts";
 import {
@@ -95,10 +98,19 @@ export async function loadProfileWorkspace(
 
 /** 今使っている配列セットの名前。配列セットを使っていない workspace では `undefined`。 */
 export async function activeProfileName(store: Reader): Promise<string | undefined> {
+  return (await readWorkspaceFile(store))?.profile;
+}
+
+/** 画像の見せ方。`keysync.yaml` に無ければ既定の値。 */
+export async function readImageSettings(store: Reader): Promise<ImageSettings> {
+  return (await readWorkspaceFile(store))?.images ?? imageSettingsSchema.parse({});
+}
+
+async function readWorkspaceFile(store: Reader): Promise<Workspace | undefined> {
   const text = await store.readText(PROFILE_LAYOUT.workspace);
   return text === undefined
     ? undefined
-    : parseProfileFile(PROFILE_LAYOUT.workspace, text, workspaceSchema).profile;
+    : parseProfileFile<Workspace>(PROFILE_LAYOUT.workspace, text, workspaceSchema);
 }
 
 export async function readActions(store: Reader): Promise<Actions> {

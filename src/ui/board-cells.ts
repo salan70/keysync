@@ -196,7 +196,7 @@ export function cornixCells(
 
 /** Mac の 1 レイヤー。layer 0 の割り当ての無いキーは、刻印どおりに動くキーとして出す（ADR 0050）。 */
 export function macCells(
-  document: MacKeymapDocument,
+  document: Pick<MacKeymapDocument, "layout" | "layers">,
   layer: number,
   labels: WorkspaceLabels,
 ): readonly BoardCell[] {

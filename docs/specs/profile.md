@@ -21,6 +21,9 @@ devices/<id>.yaml     機器ごとの情報と基準値
 `writeImportedWorkspace` は `keysync.yaml` を最後に書きます。\
 途中で止まっても、元の設定ファイルが有効なまま残ります。
 
+`keysync.yaml` の `images` は、配列の画像の見せ方です。\
+項目は [配列の画像](./keymap-image.md) にあります。
+
 `saveProfileAs` は今の配列セットを別の名前で写します。\
 今使っている名前へは保存できず、既にある名前は `overwrite` が無ければ拒みます。
 

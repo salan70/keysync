@@ -125,10 +125,27 @@ export const actionsSchema = z.strictObject({
   ),
 });
 
-/** `keysync.yaml`。この workspace が使う配列セット。 */
+/** `keysync image` が作る画像の見せ方。省いた項目は既定の値になる。 */
+export const imageSettingsSchema = z.strictObject({
+  theme: z.enum(["light", "dark"]).default("light"),
+  /** `overview` は全 layer を 1 枚に重ね、`layers` は layer ごとの盤面を並べる。 */
+  views: z
+    .array(z.enum(["overview", "layers"]))
+    .min(1)
+    .default(["overview", "layers"]),
+  formats: z
+    .array(z.enum(["png", "svg"]))
+    .min(1)
+    .default(["png"]),
+  /** 描く機器。省くと、設定のある機器すべて。 */
+  devices: z.array(z.enum(DEVICE_IDS)).min(1).optional(),
+});
+
+/** `keysync.yaml`。この workspace が使う配列セットと、画像の見せ方。 */
 export const workspaceSchema = z.strictObject({
   schema: z.literal("keysync/workspace@1"),
   profile: z.string().regex(PROFILE_NAME, "配列セットの名前は英小文字、数字、- だけ"),
+  images: imageSettingsSchema.optional(),
 });
 
 /**
@@ -186,6 +203,7 @@ export type Profile = z.infer<typeof profileSchema>;
 export type ProfileKeys = Profile["keys"];
 export type Actions = z.infer<typeof actionsSchema>;
 export type Workspace = z.infer<typeof workspaceSchema>;
+export type ImageSettings = z.infer<typeof imageSettingsSchema>;
 export type CornixDevice = z.infer<typeof cornixDeviceSchema>;
 export type MacDevice = z.infer<typeof macDeviceSchema>;
 export type LinuxDevice = z.infer<typeof linuxDeviceSchema>;

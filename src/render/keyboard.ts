@@ -106,7 +106,7 @@ function svgKey(key: PhysicalKey, label: string): string {
         `<tspan x="${x + key.width / 2}" dy="${index === 0 ? -(lines.length - 1) * 0.16 : 0.32}">${escapeXml(line)}</tspan>`,
     )
     .join("");
-  return `<g${transform}><rect x="${x}" y="${y}" width="${key.width}" height="${key.height}" rx="0.12" fill="#ffffff" stroke="#69746c"/><text x="${x + key.width / 2}" y="${y + key.height / 2 + 0.12}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="0.28">${text}</text></g>`;
+  return `<g${transform}><rect x="${x}" y="${y}" width="${key.width}" height="${key.height}" rx="0.12" fill="#ffffff" stroke="#69746c" stroke-width="0.02"/><text x="${x + key.width / 2}" y="${y + key.height / 2 + 0.12}" text-anchor="middle" dominant-baseline="middle" font-family="system-ui" font-size="0.28">${text}</text></g>`;
 }
 
 function pdfKey(key: PhysicalKey, label: string): readonly string[] {

@@ -17,7 +17,7 @@ export interface MacBoardEntry {
 }
 
 export function macBoardEntries(
-  document: MacKeymapDocument,
+  document: Pick<MacKeymapDocument, "layout" | "layers">,
   layer: number,
 ): readonly MacBoardEntry[] {
   const assignments = document.layers.get(layer);

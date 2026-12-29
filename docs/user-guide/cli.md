@@ -34,6 +34,25 @@ Cornix LP、Mac、Linux の配列を、名前を付けた 1 つのファイル�
 | `just keysync actions`             | 名前を付けたショートカットと、割り当て先の一覧を出す            |
 | `just keysync schema <種類>`       | ファイルの形を JSON Schema で出す。エディタの補完と AI が使う   |
 
+## 配列の画像
+
+`just keysync image` は、使っているレイヤーをすべて描いた画像と、それを並べた `README.md` を workspace の `images/` に作ります。\
+workspace を Git で管理していれば、スマホの GitHub アプリで `images/README.md` を開いて見られます。\
+配列を変えたら、もう一度実行します。
+
+見せ方は `keysync.yaml` で選びます。\
+省いた項目は、下の値になります。
+
+```yaml
+images:
+  theme: light # dark も選べる
+  views: [overview, layers] # 全レイヤーを重ねた図、レイヤーごとの図
+  formats: [png] # svg も選べる
+```
+
+描くキーボードを絞るときは `devices: [cornix]` のように書きます。\
+一度だけ変えるときは `--theme dark` と `--out <dir>` を使います。
+
 ## Mac
 
 普段の反映は Web UI で行います。
