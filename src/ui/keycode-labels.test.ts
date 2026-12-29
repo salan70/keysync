@@ -4,7 +4,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { parseDefinition } from "../core/definition/parse.ts";
 import { createKeycodeTable } from "../core/keycode/table.ts";
-import { keycodeDisplay, basicLabel } from "./keycode-labels.ts";
+import { basicLabel, keycodeDisplay, modifierSymbol } from "./keycode-labels.ts";
 
 const definition = parseDefinition(
   readFileSync(
@@ -55,7 +55,7 @@ test("複合Shiftはmodifierを残し、hold文言だけを表示しない", () 
   const labels = { layers: new Map<number, string>(), keycodes: new Map<string, string>() };
   assert.deepEqual(keycodeDisplay("SGUI(KC_2)", labels, table), {
     primary: "@\n2",
-    role: "⌘",
+    role: "⇧⌘",
   });
   assert.deepEqual(keycodeDisplay("LSFT_T(KC_SPACE)", labels, table), {
     primary: "Space",
@@ -70,4 +70,14 @@ test("table無しでもbasicとmod-tapを表示できる", () => {
   assert.equal(keycodeDisplay("KC_A", labels).primary, "A");
   assert.deepEqual(keycodeDisplay("LCTL_T(KC_ESC)", labels), { primary: "ESC", role: "⌃" });
   assert.equal(keycodeDisplay("USER00", labels).primary, "USER00");
+});
+
+test("複合 modifier は含む modifier をすべて ⌃⌥⇧⌘ の順で出す", () => {
+  const symbols = { LGUI: "⌘", SGUI: "⇧⌘", LCG: "⌃⌘", LAG: "⌥⌘", LCA: "⌃⌥", RSA: "⌥⇧", C_S: "⌃⇧" };
+  for (const [modifier, symbol] of Object.entries(symbols)) {
+    assert.equal(modifierSymbol(modifier), symbol, modifier);
+  }
+  assert.equal(modifierSymbol("MEH"), "⌃⌥⇧");
+  assert.equal(modifierSymbol("HYPR"), "⌃⌥⇧⌘");
+  assert.equal(modifierSymbol("LCAG"), "⌃⌥⌘");
 });

@@ -1,6 +1,7 @@
 import { describeKeycode } from "../core/diff/describe.ts";
 import { canonicalKeycode, classifyKeycode } from "../core/validation/keycode-vocabulary.ts";
 import type { createKeycodeTable } from "../core/keycode/table.ts";
+import { KARABINER_MODIFIERS } from "../core/mac-keymap/key-codes.ts";
 import { shiftedOf } from "../core/keycode/shifted.ts";
 import { keycodeLabel, layerLabel, type WorkspaceLabels } from "../workspace/labels.ts";
 
@@ -268,14 +269,21 @@ function shorten(label: string): string {
   return label.length <= COMPACT_LABEL_LENGTH ? label : `${label.slice(0, COMPACT_LABEL_LENGTH)}…`;
 }
 
+/** Apple の表記順（⌃⌥⇧⌘）。左右は区別しない。 */
+const MODIFIER_SYMBOLS = [
+  ["control", "⌃"],
+  ["option", "⌥"],
+  ["shift", "⇧"],
+  ["command", "⌘"],
+] as const;
+
+/** modifier 括弧の名前を記号にする。`SGUI` のような複合は、含む modifier をすべて並べる。 */
 export function modifierSymbol(modifier: string): string {
-  if (["LGUI", "RGUI", "SGUI", "LCMD", "RCMD", "SCMD", "SWIN"].includes(modifier)) return "⌘";
-  if (["LALT", "RALT", "LAG", "RAG"].includes(modifier)) return "⌥";
-  if (["LCTL", "RCTL", "LCG", "RCG", "LCA", "RCA"].includes(modifier)) return "⌃";
-  if (["LSFT", "RSFT", "LSA", "RSA"].includes(modifier)) return "⇧";
-  if (modifier === "HYPR") return "⌘⌥⌃⇧";
-  if (modifier === "MEH") return "⌥⌃⇧";
-  return modifier;
+  const keys = KARABINER_MODIFIERS.get(modifier);
+  if (keys === undefined) return modifier;
+  return MODIFIER_SYMBOLS.filter(([name]) => keys.some((key) => key.endsWith(`_${name}`)))
+    .map(([, symbol]) => symbol)
+    .join("");
 }
 
 export function layerActionLabel(action: string): string {

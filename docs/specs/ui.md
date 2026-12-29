@@ -380,6 +380,7 @@ digest が一致しないときは、画面の内容とサーバーが読んだ�
 keycode の表示は wire encode 用の表記とは分離し、`SHORT_LABELS` で Vial の刻印へ寄せる。
 numpad、shift 済み記号、JIS 固有キー（`JYEN`、`KANA`、`HENK`、`MHEN`、`LANG1`、`LANG2`）は刻印を優先する。
 純粋な `LSFT` / `RSFT` wrapper は入力結果の記号だけを表示し、`SGUI` など複合 modifier は既存の modifier 表示を維持する。
+複合 modifier は含む modifier をすべて `⌃⌥⇧⌘` の順で並べる（`SGUI` は `⇧⌘`）。
 mod-tap / layer-tap の Hold 値は下段に示し、`hold` という文字自体は表示しない。
 shift keycode の base / shifted 対応は core の単一定義元から picker と盤面 keycap の両方へ提供し、ラベル表を複製しない。
 workspace の表示名はこの既定表示より優先するが、編集パネル、Apply、SVG / PDF では表示名と raw 式を併記する。

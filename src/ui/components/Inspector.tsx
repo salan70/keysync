@@ -13,7 +13,7 @@ import {
   targetValue,
   type PickTarget,
 } from "../keycode-compose.ts";
-import { keycodeDisplay, kindClass, renderKeycode } from "./keycode-display.tsx";
+import { keycodeDisplay, kindClass, modifierSymbol, renderKeycode } from "./keycode-display.tsx";
 import type { IconName } from "../icons.ts";
 import type { SaveState } from "../save-state.ts";
 import { Button } from "./Button.tsx";
@@ -199,7 +199,11 @@ export function Inspector({
         {PICK_TARGETS.map((option) => {
           const value = slotValue(option.id);
           const shown =
-            option.id === "whole" && keycode === undefined ? unassignedText.short : readable(value);
+            option.id === "whole" && keycode === undefined
+              ? unassignedText.short
+              : option.id === "hold" && lexeme?.kind === "modTap"
+                ? modifierSymbol(lexeme.modifier)
+                : readable(value);
           return (
             <div key={option.id} className="seg-cell">
               <label className={pickTarget === option.id ? "is-on" : ""} title={value}>
