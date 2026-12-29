@@ -5,10 +5,23 @@ workspace は `KEYSYNC_WORKSPACE` を使い、`--workspace <dir>` で別の場�
 
 ## Cornix LP
 
-CLI は Cornix LP へ書き込みません。
+Cornix LP へは、差分を確かめてから `cornix apply` で書き込みます。\
+Web UI とほかの Vial のアプリは、先に接続を切るか閉じてください。
+
+1. キーボードを USB か Bluetooth の片方でつなぎます。
+2. `just keysync cornix apply` で、差分と fingerprint を出します。\
+   この時点では書き込まず、いまの設定を workspace の `keysync/backups/` に控えます。
+3. 差分がよければ、出力の `confirm` にあるコマンドを実行します。\
+   1 件ずつ書いて読み直し、最後に全体を読み直して確かめます。
+
+`warning` が出たら、内容を確かめてから `just keysync cornix acknowledge '<id>'` で承認し、手順 2 からやり直します。\
+途中で止まったら、つなぎ直して手順 2 からやり直します。残りの差分だけが出ます。
 
 | コマンド                                                 | 内容                                                                   |
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `just keysync cornix diff`                               | 実機との差分を出す（書き込まない）                                     |
+| `just keysync cornix apply`                              | 差分と fingerprint を出し、いまの設定を控える（書き込まない）          |
+| `just keysync cornix apply --confirm <fingerprint>`      | 確かめた差分を書き込む                                                 |
 | `just keysync validate`                                  | 設定を検証する。error があれば終了コード 1                             |
 | `just keysync analyze`                                   | 到達できない layer や未使用の定義を探す                                |
 | `just keysync diff --against <file.vil>`                 | `.vil` との差分を出す                                                  |

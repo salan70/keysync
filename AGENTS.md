@@ -122,7 +122,7 @@ direnv の GC root が無い環境で GC すると hook が動かなくなるた
 
 ## 禁止する操作
 
-- 物理キーボードへ設定を直接writeする
+- `keysync cornix apply`、`keysync use`、Web UI の Apply を通さずに、物理キーボードへ設定を write する
 - firmwareをflashする
 - bootloader / UF2状態へ移行・操作する
 - reset、clear-peerなど破壊的な実機操作を行う
@@ -157,6 +157,10 @@ direnv の GC root が無い環境で GC すると hook が動かなくなるた
 シェルから実行するものは `tools/hooks/device_guard.py` が見つけ、Claude Code では承認待ちにし、Codex では止めます。\
 変数や自作のスクリプトを経由した実行と、Web UI の Apply は見つけられないので、hook に頼らず規則を守ります。
 
+- `keysync cornix apply`（Cornix LP へ設定を書く。ADR 0064）\
+  承認を求めるときは、差分、warning、fingerprint を示す。\
+  warning の承認（`keysync cornix acknowledge`）も、ユーザーが認めたものだけに行う。
+- `keysync use`（配列セットを切り替え、このマシンのキーボードへ反映する）
 - `just mac apply`（`keysync mac apply`）
 - `just linux apply`（sudo で keyd の設定を書く）
 - Web UI の Apply の実行（適用 API は CLI と同じ `apply-service.ts` を通る。ADR 0034）

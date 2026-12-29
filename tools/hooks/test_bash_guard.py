@@ -102,6 +102,8 @@ class DeviceGuardTest(unittest.TestCase):
             "just mac --layout=ansi apply",
             "just linux apply",
             "just keysync mac apply",
+            "just keysync cornix apply --confirm abc",
+            "pnpm run keysync -- cornix apply",
             "pnpm run keysync -- mac apply",
             "pnpm exec tsx src/cli/main.ts linux apply",
             "node src/cli/main.ts mac service restart",
@@ -125,6 +127,7 @@ class DeviceGuardTest(unittest.TestCase):
     def test_reads_and_mentions_pass(self):
         for command in (
             "just mac diff",
+            "just keysync cornix diff",
             "just mac service",
             "just mac service status",
             "just mac devices",
