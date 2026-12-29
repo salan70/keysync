@@ -50,8 +50,18 @@
           # tools/devshell.sh（hook 用の再入ラッパー）は KEYSYNC_QUIET=1 で出力を抑える。
           # KEYSYNC_DEVSHELL は「この flake の devShell 内」の目印。他プロジェクトの
           # nix shell（IN_NIX_SHELL）と区別し、ピン留めと違う版を使わないようにする。
+          # Git フックがまだ無い clone（クラウドの新しいコンテナなど）では、ここで入れる。
+          # 入れ忘れると、commit と push の検査が黙って飛ばされるため。
           shellHook = ''
             export KEYSYNC_DEVSHELL=1
+            keysync_root="$(git rev-parse --show-toplevel 2>/dev/null)"
+            if [ -f "$keysync_root/nix/kokoronome.nix" ] && [ -z "$(git config core.hooksPath)" ] &&
+              { [ ! -e "$(git rev-parse --git-path hooks/pre-commit)" ] ||
+                [ ! -e "$(git rev-parse --git-path hooks/pre-push)" ] ||
+                [ ! -e "$(git rev-parse --git-path hooks/commit-msg)" ]; }; then
+              (cd "$keysync_root" && just install-git-hooks) >&2 || echo "Git フックを入れられませんでした。just setup で入れ直してください。" >&2
+            fi
+            unset keysync_root
             if [ -z "''${KEYSYNC_QUIET:-}" ]; then
               echo "KeySync"
               echo "  Node.js: $(node --version 2>/dev/null || echo 'not available')"

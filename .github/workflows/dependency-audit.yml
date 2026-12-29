@@ -1,0 +1,25 @@
+name: dependency audit
+
+# 脆弱性はリポジトリを変えなくても見つかるので、push の CI とは別に毎週調べる。
+# 失敗すると GitHub が通知する。
+on:
+  schedule:
+    - cron: "17 22 * * 0" # 月曜 7:17（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+
+      - name: Audit
+        run: nix develop -c just audit

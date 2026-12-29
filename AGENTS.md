@@ -26,6 +26,8 @@ just lint              # pre-commit を全ファイルへ適用
 just format            # oxfmt
 just test              # pnpm test
 just verify            # 型検査とテストの全量（pre-push と同じ）
+just shoot             # fixture の設定で画面を撮る（UI を変えたら画像を見て確かめる）
+just audit             # 依存パッケージの既知の脆弱性の検査（CI が毎週実行）
 just test-tools        # tools/ の Python（pstack と AI の hook）の test
 just kokoronome-validate  # コードとdocs/specs/のリンク検証
 just kokoronome-unlinked  # リンクのないコードと仕様の節の一覧
@@ -34,7 +36,8 @@ just kokoronome-review    # 変えたコードに結び付く、直していな�
 
 ツールチェーンは必ずピン留め環境経由で呼び出します（direnv 済みシェル、または `nix develop -c <cmd>`）。
 システムの `node` は要件を満たさない場合があるため直接使わないでください。\
-direnv が効かない環境（クラウドなど）では、最初に `nix develop -c just setup` を実行します。
+direnv が効かない環境では、最初に `nix develop -c just setup` を実行します。\
+クラウドで作業するときは、始める前に `docs/development/cloud.md` を読みます。
 
 ## 指示の優先順位
 
@@ -99,7 +102,8 @@ feature branch と pull request は、ユーザーが頼んだときだけ使い
   push 済みの履歴は書き換えません。
 - push のあとに CI の `check` の結果を確かめ、落ちたら直す commit を続けて push します。
 - hook の迂回（`--no-verify`、`SKIP=`）、force push、`git reset --hard`、`git add .` は使いません。\
-  `tools/hooks/git_guard.py` が AI の実行を止めます。
+  `tools/hooks/git_guard.py` が AI の実行を止めます。\
+  main の履歴を消す push は、Git の pre-push でも `tools/check-push.sh` が止めます。
 
 pre-commit の local hook は `tools/devshell.sh` 経由でピン留めした toolchain へ入り直します。\
 direnv 済みシェルでなくても、素の `git commit` と `git push` が検査を通ります。\

@@ -109,6 +109,19 @@ repos:
         always_run: true
         pass_filenames: false
 
+  # main の履歴を消す push（force push で巻き戻すもの）を止める。
+  # AI の hook（git_guard.py）はクラウドのスレッドでは動かないため、Git の側でも止める（ADR 0058）。
+  # ブランチの削除では pre-commit が hook を起動しないため、削除は止められない。
+  - repo: local
+    hooks:
+      - id: protect-main
+        name: protect main history
+        entry: tools/check-push.sh
+        language: system
+        stages: [pre-push]
+        always_run: true
+        pass_filenames: false
+
   # push 前の全量検査 — 型検査とテスト（just verify）
   # 全件で test 約 5 秒・typecheck 約 6 秒のため、差分選択はせず毎回全量を実行する。
   # push 対象の ref は stdin ではなく PRE_COMMIT_FROM_REF / PRE_COMMIT_TO_REF で渡されるが、

@@ -7,8 +7,11 @@ default:
     @just --list
 
 # 依存パッケージと Git フックを入れる（clone か worktree の作成のあとに 1 回）
-setup:
+setup: install-git-hooks
     pnpm install --frozen-lockfile
+
+# Git フックを入れる。フックがない clone では、devShell に入ったときにも自動で走る（flake.nix）
+install-git-hooks:
     pre-commit install --hook-type pre-commit --hook-type pre-push --hook-type commit-msg
 
 # ツールチェーンのバージョンを表示する
@@ -40,6 +43,14 @@ ui:
 # ローカル開発サーバーを起動する
 dev:
     pnpm dev
+
+# 例: just shoot cornix-keymap mac-jis-overview --theme dark --out /tmp/shots
+# 実機と本物の workspace には触れない。Playwright が要る（クラウドには導入済み。docs/development/cloud.md）
+[doc('fixture の設定で画面を撮る（引数なしで全画面）')]
+[positional-arguments]
+shoot *ARGS:
+    pnpm build
+    pnpm exec tsx tools/shoot-ui.ts "$@"
 
 # production buildを作成する
 build:
@@ -104,6 +115,10 @@ kokoronome-review:
 # Markdown 同士の相対リンクと #anchor の実在を検査する
 check-doc-links:
     pnpm exec tsx tools/check-doc-links.ts
+
+# 依存パッケージの既知の脆弱性を調べる（CI が毎週実行する）
+audit:
+    pnpm audit
 
 # 型検査とテストを全量で実行する（pre-push と同じ）
 verify: typecheck test test-tools
