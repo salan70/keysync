@@ -23,8 +23,10 @@ import {
   type KanataReload,
   type KanataResult,
 } from "../kanata/node.ts";
+import { deviceRules } from "../rules/run.ts";
 import { backupPath, generatedPath } from "../workspace/layout.ts";
 import { NodeWorkspaceStore } from "../workspace/node.ts";
+import type { ProfileWorkspace } from "../workspace/profile-files.ts";
 
 /** 生成物の置き場所。workspace からの相対 path。 */
 export const KANATA_GENERATED = generatedPath("kanata.kbd");
@@ -41,6 +43,8 @@ export interface MacApplyTarget {
   /** 内蔵キーボードの扱いを確かめるために読む `karabiner.json`。 */
   readonly karabiner: string;
   readonly host: KanataHost;
+  /** `document` を作った配列セット。省くと、今使っている配列セットをルールで検査する。 */
+  readonly profile?: ProfileWorkspace;
 }
 
 /** 計画フェーズの結果。`invalid` は error があり、生成物を書いていない。 */
@@ -76,6 +80,7 @@ export async function planMacApplyAt(target: MacApplyTarget): Promise<MacApplyPl
   const plan = planMacApply(current, target.document, {
     source: target.path,
     karabinerGrabsBuiltIn: karabiner !== undefined && karabinerGrabsBuiltIn(karabiner),
+    rules: await deviceRules(target.root, `mac-${target.layout}`, target.profile),
   });
   if (plan.validation.summary.error > 0) return { kind: "invalid", plan };
   const check = await writeAndCheck(target.root, plan.text, KANATA_GENERATED, target.host);

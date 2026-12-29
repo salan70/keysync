@@ -3,7 +3,7 @@ import type { WriteTarget } from "../core/apply/targets.ts";
 import type { KeyboardDefinition } from "../core/definition/types.ts";
 import type { DiffEntry } from "../core/diff/diff.ts";
 import { evaluateApplyGate, type ApplyGateWithEvidence } from "../core/validation/gate.ts";
-import { createDiagnostic } from "../core/validation/types.ts";
+import { createDiagnostic, type Diagnostic } from "../core/validation/types.ts";
 import { validateApplyKeymap } from "../core/validation/validate.ts";
 import type { VilDocument } from "../core/vil/types.ts";
 import type { Capacities } from "../core/keycode/table.ts";
@@ -53,7 +53,7 @@ export function toWriteTarget(entry: DiffEntry): WriteTarget | undefined {
 /**
  * 目標状態と実機の読込結果から Apply gate を作る。差分が 0 件なら gate は無い。
  *
- * validation の診断に、definition の不一致と write 未対応の差分を error として足す。
+ * validation の診断に、利用者のルールの違反と、definition の不一致と write 未対応の差分を error として足す。
  * severity と Apply の可否を結ぶのは `evaluateApplyGate` だけで、UI はここで severity を変えない。
  */
 export function buildApplyGate(input: {
@@ -64,6 +64,8 @@ export function buildApplyGate(input: {
   readonly deviceDefinitionDigest: string | undefined;
   readonly changed: readonly DiffEntry[];
   readonly acknowledged: readonly string[];
+  /** 利用者のルール（ADR 0062）の診断。 */
+  readonly rules: readonly Diagnostic[];
 }): ApplyGateWithEvidence | undefined {
   const { document, definition, binding, device, deviceDefinitionDigest, changed } = input;
   if (changed.length === 0) return undefined;
@@ -81,7 +83,7 @@ export function buildApplyGate(input: {
     { path: binding.definitionPath, digest: binding.definitionDigest },
     targets,
   );
-  const diagnostics = [...validation.evidence.diagnostics];
+  const diagnostics = [...validation.evidence.diagnostics, ...input.rules];
   if (deviceDefinitionDigest !== binding.definitionDigest) {
     diagnostics.push(
       createDiagnostic(

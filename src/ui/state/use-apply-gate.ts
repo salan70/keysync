@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { diffDocuments, type DiffEntry } from "../../core/diff/diff.ts";
 import type { ApplyGateWithEvidence } from "../../core/validation/gate.ts";
+import type { Diagnostic } from "../../core/validation/types.ts";
 import type { ReadDeviceResult } from "../../device/webhid.ts";
 import { CORNIX_LP_V112_SETTINGS } from "../../workspace/settings.ts";
 import { buildApplyGate } from "../apply-gate.ts";
@@ -18,11 +19,12 @@ export function useApplyGate(input: {
   readonly deviceRead: ReadDeviceResult | undefined;
   readonly deviceDefinitionDigest: string | undefined;
   readonly acknowledged: readonly string[];
+  readonly rules: readonly Diagnostic[];
 }): {
   readonly changed: readonly DiffEntry[];
   readonly gate: ApplyGateWithEvidence | undefined;
 } {
-  const { cornix, deviceRead, deviceDefinitionDigest, acknowledged } = input;
+  const { cornix, deviceRead, deviceDefinitionDigest, acknowledged, rules } = input;
   const changed = useMemo(() => {
     if (cornix === undefined || deviceRead === undefined) return [];
     return diffDocuments(deviceRead.document, cornix.document, cornix.definition, {
@@ -41,8 +43,9 @@ export function useApplyGate(input: {
             deviceDefinitionDigest,
             changed,
             acknowledged,
+            rules,
           }),
-    [acknowledged, changed, cornix, deviceDefinitionDigest, deviceRead],
+    [acknowledged, changed, cornix, deviceDefinitionDigest, deviceRead, rules],
   );
   return { changed, gate };
 }

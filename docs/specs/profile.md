@@ -196,6 +196,7 @@ GUI が書いた keycode がショートカット 1 つだけと一致すれば�
 - `keysync profile list` は、配列セットの一覧と今使うものを出します。
 - `keysync profile save <name>` は、今の配列セットを別の名前で保存します。
 - `keysync profile check` は、すべての配列セットを読み、機器ごとの設定へ変換して検査します。\
+  `rules.ts` があれば、[配列のルール](./rules.md) でも検査します。\
   error があるか読めないものがあれば 1 で終わります。
 - `keysync actions` は、ショートカットの一覧と割り当て先を出します。`--json` で機械向けの形にします。
 - `keysync schema <種類>` は、ファイルの形を JSON Schema で出します。

@@ -10,7 +10,7 @@ import { createDiagnostic, summarize, type Diagnostic } from "../validation/type
 import { generateKanataConfig, kanataLayerName, TAPPING_TERM_VARIABLE } from "./kanata/generate.ts";
 import { KANATA_KEY_NAMES } from "./kanata/key-names.ts";
 import type { MacKeymapDocument } from "./types.ts";
-import { validateMacKeymap, type MacValidationResult } from "./validate.ts";
+import { validateMacKeymap, withRules, type MacValidationResult } from "./validate.ts";
 
 /**
  * 差分 1 件。キーの割り当ては layer と位置（Karabiner の `key_code` 名）で指す。
@@ -33,6 +33,8 @@ export interface MacApplyEnvironment {
    * Karabiner が入っていなければ `false`。
    */
   readonly karabinerGrabsBuiltIn?: boolean;
+  /** 利用者のルール（ADR 0062）の診断。validation と同じに扱い、error なら適用しない。 */
+  readonly rules?: readonly Diagnostic[];
 }
 
 /** 適用計画。write は行わない。 */
@@ -58,7 +60,7 @@ export function planMacApply(
   document: MacKeymapDocument,
   environment: MacApplyEnvironment = {},
 ): MacApplyPlan {
-  const validation = validateMacKeymap(document);
+  const validation = withRules(validateMacKeymap(document), environment.rules);
   const { text } = generateKanataConfig(document, environment.source);
   const diagnostics = [...validation.diagnostics];
   if (environment.karabinerGrabsBuiltIn === true) {

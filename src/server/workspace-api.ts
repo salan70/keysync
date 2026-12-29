@@ -8,6 +8,7 @@
  * HTTP には依存しない。リクエストの防御は `guard.ts`、配線は `main.ts` が持つ。
  */
 
+import { checkActiveRules } from "../rules/run.ts";
 import { isKeymapFile, isKeymapVariantFile } from "../workspace/keymap-variants.ts";
 import { LEGACY_WORKSPACE_LAYOUT, WORKSPACE_LAYOUT } from "../workspace/layout.ts";
 import { openWorkspace } from "../workspace/open.ts";
@@ -65,6 +66,10 @@ export function createWorkspaceApi(deps: {
           }
           await store.remove(path);
           return { kind: "done" };
+        }
+        case WORKSPACE_API.lint: {
+          const found = await checkActiveRules(deps.root);
+          return { kind: "lint", devices: found === undefined ? null : Object.fromEntries(found) };
         }
         default:
           return undefined;

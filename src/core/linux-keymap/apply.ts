@@ -7,7 +7,7 @@
  */
 
 import { summarize, type Diagnostic } from "../validation/types.ts";
-import type { MacValidationResult } from "../mac-keymap/validate.ts";
+import { withRules, type MacValidationResult } from "../mac-keymap/validate.ts";
 import { generateKeydConfig } from "./generate.ts";
 import type { LinuxKeymapDocument } from "./types.ts";
 import { validateLinuxKeymap } from "./validate.ts";
@@ -42,8 +42,9 @@ export function planLinuxApply(
   current: string | undefined,
   document: LinuxKeymapDocument,
   source: string,
+  rules: readonly Diagnostic[] = [],
 ): LinuxApplyPlan {
-  const validation = validateLinuxKeymap(document);
+  const validation = withRules(validateLinuxKeymap(document), rules);
   const { text } = generateKeydConfig(document, source);
   const entries = diffKeydText(current ?? "", text);
   return {

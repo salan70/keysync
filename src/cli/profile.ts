@@ -16,6 +16,7 @@ import type { DeviceId } from "../core/profile/positions.ts";
 import { PROFILE_FILE_SCHEMAS } from "../core/profile/schema.ts";
 import type { Diagnostic } from "../core/validation/types.ts";
 import { validateKeymap } from "../core/validation/validate.ts";
+import { checkRules } from "../rules/run.ts";
 import { parseLabelsYaml } from "../workspace/labels.ts";
 import {
   linuxKeymapPath,
@@ -35,6 +36,7 @@ import {
   profilePath,
   readActions,
   saveProfileAs,
+  serializeProfile,
   writeImportedWorkspace,
 } from "../workspace/profile-files.ts";
 import { absorbView } from "../workspace/profile-store.ts";
@@ -117,10 +119,12 @@ async function importCommand(
     await layerNames(store),
   );
   // 元のファイルを書き戻しても何も変わらなければ、動作を落とさずに取り込めている。
+  // 空の節の有無は書き出すと消えるので、書き出した形で比べる。
+  const expected = JSON.stringify([serializeProfile(imported.profile), imported.devices]);
   for (const [id, path] of paths) {
     const text = (await store.readText(path)) ?? "";
     const again = absorbView({ name, actions, ...imported }, id, text);
-    if (JSON.stringify(again) !== JSON.stringify(imported)) {
+    if (JSON.stringify([serializeProfile(again.profile), again.devices]) !== expected) {
       throw new Error(`${path} を取り込むと内容が変わるため中止した`);
     }
   }
@@ -161,10 +165,11 @@ async function checkCommand(root: string, store: WorkspaceFileStore): Promise<nu
     names.map(async (name) => {
       try {
         const workspace = await loadProfileWorkspace(store, name);
+        const rules = await checkRules(root, workspace);
         const devices = await Promise.all(
           presentDevices(workspace.devices).map(async (id) => ({
             id,
-            diagnostics: await diagnose(store, workspace, id),
+            diagnostics: [...(await diagnose(store, workspace, id)), ...(rules?.get(id) ?? [])],
           })),
         );
         const ok = devices.every(({ diagnostics }) =>
