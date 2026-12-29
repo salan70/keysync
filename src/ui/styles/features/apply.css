@@ -3,7 +3,9 @@
   .apply {
     width: min(var(--layout-apply-width), calc(100vw - var(--space-1000)));
     max-width: none;
-    max-height: calc(100vh - var(--layout-apply-margin));
+    max-height: calc(100vh - var(--layout-apply-top) - var(--layout-apply-margin));
+    /* 上の端をそろえ、段階が進んで中身が増えても見出しを動かさない。 */
+    margin-block: var(--layout-apply-top) auto;
     padding: 0;
     overflow: hidden;
     border: 0;
@@ -15,6 +17,7 @@
   .apply[open] {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr) auto;
+    animation: sheet-in var(--duration-160) var(--easing-out);
   }
   .apply::backdrop {
     background: var(--color-scrim);
@@ -30,7 +33,7 @@
     display: grid;
     align-content: start;
     gap: var(--space-300);
-    min-height: 0;
+    min-height: var(--layout-apply-body-min);
     padding: var(--space-50) var(--space-600) var(--space-300);
     overflow-y: auto;
   }

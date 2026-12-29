@@ -225,7 +225,7 @@ const editor = (props: Partial<Parameters<typeof c.KeyEditor.KeyEditor>[0]>): Re
     holdable: true,
     supports: isVialKeycode,
     supportsSlots: () => true,
-    layers: [1, 2, 3, 4],
+    layer: 0,
     allLayers: [0, 1, 2, 3, 4],
     labels,
     table,

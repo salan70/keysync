@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { keepFocus } from "../keep-focus.ts";
 import type { SaveState } from "../save-state.ts";
 import { Button } from "./Button.tsx";
 import { Icon } from "./Icon.tsx";
@@ -38,24 +40,30 @@ export function SaveAlert({
   );
 }
 
-/** 操作の結果を少しの間だけ伝える。 */
-export function Toast({
+/** 知らせの置き場。盤面の上に重ね、出ても消えても画面の並びを動かさない。操作の結果は少しの間だけ出す。 */
+export function Notices({
   message,
   onClose,
+  children,
 }: {
   readonly message: string | undefined;
   readonly onClose: () => void;
+  /** 消えない知らせ。 */
+  readonly children: ReactNode;
 }): React.JSX.Element {
   return (
-    <div className="toast-host" role="status" aria-live="polite">
-      {message === undefined ? null : (
-        <div className="toast">
-          <p>{message}</p>
-          <button type="button" className="toast-close" aria-label="閉じる" onClick={onClose}>
-            <Icon name="close" />
-          </button>
-        </div>
-      )}
+    <div className="notices" onMouseDown={keepFocus}>
+      {children}
+      <div role="status" aria-live="polite">
+        {message === undefined ? null : (
+          <div className="toast" key={message}>
+            <p>{message}</p>
+            <button type="button" className="toast-close" aria-label="閉じる" onClick={onClose}>
+              <Icon name="close" />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

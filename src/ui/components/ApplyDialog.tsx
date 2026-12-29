@@ -24,33 +24,33 @@ export function ApplyDialog({
 }): React.JSX.Element {
   const { body } = view;
   const writing = body.kind === "writing";
+  const upToDate = body.kind === "review" && view.changedCount === 0;
   return (
     <ReflectDialog
       title={titleOf(view)}
       phase={body.kind}
       onCancel={writing ? undefined : onCancel}
       footer={
-        <>
-          {body.kind === "completed" || body.kind === "aborted" ? (
-            <Button onClick={onCancel}>閉じる</Button>
-          ) : writing ? (
-            <Button appearance="danger" onClick={onCancel}>
-              中断
-            </Button>
-          ) : (
-            <Button appearance="quiet" onClick={onCancel}>
-              {body.kind === "review" && view.changedCount === 0 ? "閉じる" : "やめる"}
-            </Button>
-          )}
-          {body.kind === "preparing" && body.failure !== undefined ? (
-            <Button onClick={onRetry}>もう一度</Button>
-          ) : null}
-          {body.kind === "review" && view.changedCount > 0 ? (
-            <Button disabled={!view.canWrite} data-write onClick={onWrite}>
-              反映する
-            </Button>
-          ) : null}
-        </>
+        body.kind === "completed" || body.kind === "aborted" || upToDate ? (
+          <CloseButton onClose={onCancel} />
+        ) : (
+          <>
+            {writing ? (
+              <Button appearance="danger" onClick={onCancel}>
+                中断
+              </Button>
+            ) : (
+              <Button appearance="quiet" onClick={onCancel}>
+                やめる
+              </Button>
+            )}
+            {body.kind === "preparing" && body.failure !== undefined ? (
+              <Button onClick={onRetry}>もう一度</Button>
+            ) : (
+              <WriteButton onWrite={view.canWrite ? onWrite : undefined} />
+            )}
+          </>
+        )
       }
     >
       <Body body={body} onAcknowledge={onAcknowledge} />
@@ -58,11 +58,41 @@ export function ApplyDialog({
   );
 }
 
+/**
+ * 「反映する」。押せない段階でも同じ場所に置く。
+ * 段階が進んだときにボタンが入れ替わり、「やめる」のつもりで書き込みを始めたり、二度押しで中断したりするのを防ぐ。
+ */
+export function WriteButton({
+  onWrite,
+}: {
+  readonly onWrite: (() => void) | undefined;
+}): React.JSX.Element {
+  return (
+    <Button disabled={onWrite === undefined} data-write onClick={onWrite}>
+      反映する
+    </Button>
+  );
+}
+
+/** 「閉じる」。「反映する」と同じ場所に出るので、二度押しの 2 回目では閉じない。 */
+export function CloseButton({ onClose }: { readonly onClose: () => void }): React.JSX.Element {
+  return (
+    <Button
+      onClick={(event) => {
+        if (event.detail < 2) onClose();
+      }}
+    >
+      閉じる
+    </Button>
+  );
+}
+
 function titleOf({ body, changedCount }: ApplyDialogView): string {
   switch (body.kind) {
     case "preparing":
       if (body.failure !== undefined) return "反映できない";
-      return body.step === "reading" ? "Cornix LP を読み込んでいる" : "いまの設定を控えている";
+      // 控えの保存は一瞬で終わるので、題を分けずにちらつきを防ぐ。
+      return "いまの Cornix LP を確かめている";
     case "review":
       return changedCount === 0 ? "Cornix LP は最新" : `${changedCount} 件を Cornix LP に反映する`;
     case "writing":

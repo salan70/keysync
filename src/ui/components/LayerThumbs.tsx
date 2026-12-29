@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import type { BoardCell } from "../board-cells.ts";
+import { keepFocus } from "../keep-focus.ts";
 import { MiniBoard } from "./Board.tsx";
 import { layerColor } from "./layer-color.ts";
 
@@ -43,7 +44,7 @@ export function LayerThumbs({
   }
 
   return (
-    <nav className="thumbs" aria-label="レイヤー">
+    <nav className="thumbs" aria-label="レイヤー" onMouseDown={keepFocus}>
       <div className="thumb-list" role="radiogroup" aria-label="レイヤー">
         {thumbs.map((thumb, index) => {
           const checked = thumb.layer === layer;

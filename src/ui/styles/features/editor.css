@@ -23,13 +23,10 @@
   .editor-press,
   .editor-hold {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-200);
     min-width: 0;
-  }
-  /* 左の列だけで足りるときは幅を使い切る（ノブ）。 */
-  .editor-press:only-child {
-    grid-column: 1 / -1;
   }
   .editor-hold {
     padding-inline-start: var(--space-500);
@@ -55,17 +52,32 @@
     display: flex;
     gap: var(--space-100);
   }
+  /* 中身の長さで伸び縮みするのは枠の一覧だけにし、修飾キーのボタンは右端から動かさない。 */
+  .slots {
+    min-width: 0;
+  }
+  .toggles,
+  .editor-head > .slot-chip {
+    flex: none;
+  }
   .slot-chip {
     min-height: var(--size-control-height-sm);
     padding: 0 var(--space-300);
     border: var(--border-width-thick) solid transparent;
     border-radius: var(--radius-control);
     background: none;
+    overflow: hidden;
+  }
+  /* 狭い画面では最後の枠から縮め、「押す」と「2 回押す」の中身を先に見せる。 */
+  .slots > .slot-chip:last-child:not(:first-child) {
+    flex-shrink: 1000;
+    min-width: 6em;
+    text-overflow: ellipsis;
   }
   .slot-chip:hover {
     background: var(--color-surface);
   }
-  .slot-chip[aria-checked="true"] {
+  .slot-chip:is([aria-checked="true"], [aria-pressed="true"]) {
     border-color: var(--color-on-surface);
     background: var(--color-surface);
   }

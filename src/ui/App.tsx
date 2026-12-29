@@ -44,6 +44,7 @@ import {
 import { cellSubjectKey, cornixCells, layerEntrances, macCells } from "./board-cells.ts";
 import { firstChange } from "./changed-key.ts";
 import { boardDiagnosticMarks, boardSubjectKey, diagnosticSelection } from "./diagnostics.ts";
+import { keyText } from "./keycode-labels.ts";
 import { macLayerNumbers, nextMacLayer } from "./mac-board.ts";
 import { buildOverviewModel } from "./overview-model.ts";
 import { chooseSaveCandidate } from "./save-state.ts";
@@ -68,7 +69,7 @@ import { GateHeader, Header, type TargetLoadState } from "./components/Header.ts
 import { KeyEditor } from "./components/KeyEditor.tsx";
 import { LayerThumbs } from "./components/LayerThumbs.tsx";
 import { MoreItems, PANELS, ThemeSelect } from "./components/MoreItems.tsx";
-import { SaveAlert, Toast } from "./components/Notices.tsx";
+import { Notices, SaveAlert } from "./components/Notices.tsx";
 import { PanelDialog, type PanelSize } from "./components/PanelDialog.tsx";
 import { CornixRecovery, MacRecovery, WorkspaceGate } from "./components/Workspace.tsx";
 import { BehaviorsPanel } from "./components/panels/BehaviorsPanel.tsx";
@@ -142,6 +143,7 @@ export function App({
   const reading = useRef<Promise<unknown> | undefined>(undefined);
   const writing = useRef<Promise<void> | undefined>(undefined);
   const editor = useRef<HTMLDivElement>(null);
+  const refocus = useRef(false);
   const afterPanelClose = useRef<(() => void) | undefined>(undefined);
 
   const { workspace, cornix } = ws;
@@ -295,9 +297,13 @@ export function App({
     ws.updateMac(macLayout, (document) => clearMacAssignment(document, layer, selection.keyCode));
   }
 
-  /** 選んでいるキーの上で打った文字を割り当てる。使えないキーは何もしない。 */
+  /** 選んでいるキーの上で打った文字を割り当てる。 */
   function typeKey(keycode: string): void {
-    if (selected === undefined || !supports(keycode)) return;
+    if (selected === undefined) return;
+    if (!supports(keycode)) {
+      say(`${keyText(keycode, labels).main} は ${TARGET_LABEL[cursor.key]} では使えない`);
+      return;
+    }
     const current = selected.slots[cursor.slot];
     const next = pickKey(current, keycode, supports);
     if (next !== current) changeSlots({ ...selected.slots, [cursor.slot]: next });
@@ -312,7 +318,15 @@ export function App({
     if (change === undefined) return;
     cursor.setLayer(change.layer);
     cursor.setSelection(change.selection);
+    refocus.current = true;
   }
+
+  // 元に戻したキーを選んだ描画の後で focus も移し、続けて打てるようにする。
+  useEffect(() => {
+    if (!refocus.current) return;
+    refocus.current = false;
+    focusBoard();
+  });
 
   const undoRef = useRef(undo);
   undoRef.current = undo;
@@ -586,7 +600,7 @@ export function App({
 
   if (workspace === undefined) {
     return (
-      <div className="app is-gate">
+      <div className={ws.connection.kind === "opening" ? "app is-opening" : "app"}>
         <GateHeader>
           <ThemeSelect theme={theme.preference} onTheme={theme.setPreference} />
         </GateHeader>
@@ -684,12 +698,6 @@ export function App({
           />
         )}
       />
-      <SaveAlert
-        state={save.state}
-        path={save.path}
-        onRetry={save.onRetry}
-        onReload={save.onReload}
-      />
       <main className="desk" id="main">
         {cornixRecovery !== undefined ? (
           <CornixRecovery
@@ -751,7 +759,7 @@ export function App({
                       ? assignSlotsAllowed(cornix?.document, cornixPlace(), slots)
                       : directKeycode(slots, supports) !== undefined
                   }
-                  layers={allLayers.filter((number) => number > 0 && number !== layer)}
+                  layer={layer}
                   allLayers={allLayers}
                   labels={labels}
                   table={isCornix ? table : undefined}
@@ -924,7 +932,14 @@ export function App({
           </PanelDialog>
         )}
       </main>
-      <Toast message={status.message} onClose={status.dismiss} />
+      <Notices message={status.message} onClose={status.dismiss}>
+        <SaveAlert
+          state={save.state}
+          path={save.path}
+          onRetry={save.onRetry}
+          onReload={save.onReload}
+        />
+      </Notices>
       {macApply.view.phase !== "closed" && macLayout !== undefined ? (
         <MacApplyDialog
           view={macApply.view}

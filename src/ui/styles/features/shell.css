@@ -10,6 +10,28 @@
     color: var(--color-on-surface);
   }
 
+  /* 開き終わるまでの画面。すぐ開けるときは出さず、入れ替わりのちらつきを防ぐ。 */
+  .is-opening > * {
+    animation: opening var(--duration-120) var(--duration-900) both;
+  }
+  @keyframes opening {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* 押した手応え。並びは動かさず、押した部品だけを沈める。 */
+  :is(.target, .thumb, .header-btn, .issues, .reflect, .slot-chip, .toggle, .pk, .picker-set) {
+    transition:
+      border-color var(--duration-80) var(--easing-standard),
+      scale var(--duration-80) var(--easing-out);
+  }
+  :is(.target, .thumb, .header-btn, .issues, .reflect, .slot-chip, .toggle, .pk, .picker-set):active:not(
+      :disabled
+    ) {
+    scale: 0.96;
+  }
+
   .skip-link {
     position: fixed;
     z-index: 30;
@@ -117,11 +139,14 @@
     border-radius: var(--radius-sm);
     background: none;
     color: var(--color-on-surface-variant);
+    font-weight: var(--font-weight-bold);
+  }
+  .target:hover {
+    color: var(--color-on-surface);
   }
   .target[aria-checked="true"] {
     background: var(--color-surface);
     color: var(--color-on-surface);
-    font-weight: var(--font-weight-bold);
   }
   .target small {
     font-size: var(--font-size-xs);
@@ -141,13 +166,18 @@
   .issues:hover {
     background: var(--color-surface-container);
   }
+  .header-btn.is-reserved {
+    visibility: hidden;
+  }
   .issues {
     color: var(--color-warning);
   }
   .issues.is-error {
     color: var(--color-error);
   }
+  /* 件数が増えても幅を変えず、左のボタンを動かさない。 */
   .reflect {
+    min-width: var(--layout-reflect-min);
     background: var(--color-surface-container);
     color: var(--color-on-surface-variant);
   }
@@ -170,6 +200,14 @@
     border-radius: var(--radius-tile);
     background: var(--color-surface);
     box-shadow: var(--shadow-panel);
+    transform-origin: top right;
+    animation: menu-in var(--duration-120) var(--easing-out);
+  }
+  @keyframes menu-in {
+    from {
+      transform: scale(0.97);
+      opacity: 0;
+    }
   }
   .more-item {
     display: flex;
@@ -196,41 +234,48 @@
     background: var(--color-surface);
   }
 
-  /* ---------- 保存の失敗と通知 ---------- */
+  /* ---------- 保存の失敗と通知。盤面の上に重ね、並びを動かさない ---------- */
 
-  .save-alert {
+  .notices {
+    position: fixed;
+    z-index: 20;
+    inset: var(--layout-notice-top) 0 auto;
+    display: grid;
+    gap: var(--space-200);
+    justify-items: center;
+    pointer-events: none;
+  }
+  .save-alert,
+  .toast {
     display: flex;
-    flex: none;
     gap: var(--space-300);
     align-items: center;
-    margin: 0 var(--space-400) var(--space-300);
+    max-width: min(var(--layout-notice-width), calc(100vw - var(--space-1000)));
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-panel);
+    pointer-events: auto;
+    animation: notice-in var(--duration-160) var(--easing-out);
+  }
+  @keyframes notice-in {
+    from {
+      transform: translateY(-50%);
+      opacity: 0;
+    }
+  }
+  .save-alert {
     padding: var(--space-200) var(--space-400);
     border: var(--border-width-thick) solid var(--color-error);
-    border-radius: var(--radius-md);
+    background: var(--color-surface);
     color: var(--color-error);
   }
   .save-alert p {
     flex: 1;
     color: var(--color-on-surface);
   }
-  .toast-host {
-    position: fixed;
-    z-index: 20;
-    inset: var(--space-300) 0 auto;
-    display: grid;
-    justify-items: center;
-    pointer-events: none;
-  }
   .toast {
-    display: flex;
-    gap: var(--space-300);
-    align-items: center;
-    max-width: min(var(--layout-toast-width), calc(100vw - var(--space-1000)));
     padding: var(--space-200) var(--space-200) var(--space-200) var(--space-400);
-    border-radius: var(--radius-md);
     background: var(--color-on-surface);
     color: var(--color-surface);
-    pointer-events: auto;
   }
   .toast p {
     overflow-wrap: anywhere;
@@ -275,6 +320,8 @@
     min-height: 0;
     padding: 0 var(--space-100) var(--space-400) var(--space-400);
     overflow-y: auto;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
   }
   .thumb-list {
     display: grid;
@@ -290,6 +337,9 @@
     background: var(--layer-bg, var(--color-surface-container));
     color: var(--layer-fg, var(--color-on-surface));
     text-align: start;
+  }
+  .thumb:hover {
+    border-color: var(--color-outline);
   }
   .thumb[aria-checked="true"] {
     border-color: var(--color-on-surface);

@@ -12,8 +12,9 @@ function useFit(): React.RefObject<HTMLElement | null> {
     const box = el?.parentElement;
     if (el === null || el === undefined || box === null || box === undefined) return;
     const style = window.getComputedStyle(box);
+    // 幅は整数に丸めて返るので、端数で「…」が出ないよう 1px 余らせる。
     const availableWidth =
-      box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 1;
     const availableHeight =
       box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
     let scale = 1;

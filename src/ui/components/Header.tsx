@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { DiagnosticSummary } from "../../core/validation/types.ts";
+import { keepFocus } from "../keep-focus.ts";
 import type { EditTarget, TargetKey } from "../types.ts";
 import { Icon } from "./Icon.tsx";
 import { Logo } from "./Logo.tsx";
@@ -65,7 +66,7 @@ export function Header({
   readonly onTarget: (target: EditTarget) => void;
   readonly summary: DiagnosticSummary;
   readonly onIssues: () => void;
-  /** 元に戻せる変更が無ければ `undefined`。 */
+  /** 元に戻せる変更が無ければ `undefined`。場所は空けておき、出ても隣のボタンを動かさない。 */
   readonly onUndo: (() => void) | undefined;
   readonly reflect: ReflectView;
   /** 「⋯」の中身。引数は閉じる操作。 */
@@ -122,15 +123,21 @@ export function Header({
           <Icon name={summary.error > 0 ? "error" : "warning"} /> 確認 {issues} 件
         </button>
       )}
-      {onUndo === undefined ? null : (
-        <button type="button" className="header-btn" data-undo onClick={onUndo}>
-          元に戻す
-        </button>
-      )}
+      <button
+        type="button"
+        className={onUndo === undefined ? "header-btn is-reserved" : "header-btn"}
+        data-undo
+        disabled={onUndo === undefined}
+        onMouseDown={keepFocus}
+        onClick={onUndo}
+      >
+        元に戻す
+      </button>
       <button
         type="button"
         className={reflect.pending ? "reflect is-pending" : "reflect"}
         data-reflect
+        onMouseDown={keepFocus}
         onClick={reflect.onReflect}
       >
         {reflect.count === undefined || reflect.count === 0 ? "反映" : `反映 ${reflect.count} 件`}
