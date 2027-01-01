@@ -92,18 +92,20 @@ JIS の英数 / かなは HID の LANG2 / LANG1 で、Linux では `hanja` / `ha
 desired state から keyd の設定を組み立てます。
 出力の先頭に「生成物なので直接編集しない」というコメントを置きます。
 
-| desired state             | keyd                         |
-| ------------------------- | ---------------------------- |
-| layer 0                   | `[main]`                     |
-| layer n                   | `[layern]`                   |
-| `devices` の 1 件         | `[ids]` の `k:vvvv:pppp`     |
-| `KC_A` など               | `a`                          |
-| `MO(n)`                   | `layer(layern)`              |
-| `LT n(kc)`                | `overloadt2(layern, kc, T)`  |
-| `TG(n)`                   | `toggle(layern)`             |
-| `LCTL_T(kc)` など mod-tap | `overloadt2(control, kc, T)` |
-| `KC_NO`                   | `noop`                       |
-| `KC_TRNS`                 | 書かない                     |
+| desired state                | keyd                         |
+| ---------------------------- | ---------------------------- |
+| layer 0                      | `[main]`                     |
+| layer n                      | `[layern]`                   |
+| `devices` の 1 件            | `[ids]` の `k:vvvv:pppp`     |
+| `KC_A` など                  | `a`                          |
+| `MO(n)`                      | `layer(layern)`              |
+| `LT n(kc)`                   | `overloadt2(layern, kc, T)`  |
+| `TG(n)`                      | `toggle(layern)`             |
+| `LCTL_T(kc)` など mod-tap    | `overloadt2(control, kc, T)` |
+| `LSFT(KC_1)`、`KC_EXLM` など | `S-1`                        |
+| `KC_LCTL` など修飾キー       | `layer(control)`             |
+| `KC_NO`                      | `noop`                       |
+| `KC_TRNS`                    | 書かない                     |
 
 `T` は `tappingTermMs` です。
 `flowTapTermMs` が 0 より大きく、tap 側が Flow Tap の対象なら、`LT` と mod-tap は `lettermod(<layer>, kc, F, T)` にします。
@@ -121,6 +123,12 @@ keyd は存在しない layer を指す設定を読み込まないためです�
 
 mod-tap の hold 側は keyd の修飾 layer（`control` / `shift` / `alt` / `altgr` / `meta`）に落とします。
 右 Alt だけが `altgr` で、他は左右を区別しません。
+修飾付きの keycode は、キーの前に `C-`、`S-`、`A-`、`G-`、`M-` を並べます。
+修飾キー単独は修飾 layer にします。
+keyd は `leftcontrol` などを送るキーとして書くと、`keyd check` で拒むためです。
+右 Alt だけが `G-`（AltGr）で、他は左右を区別しません。
+`LCTL(LSFT(KC_A))` のような入れ子は error です。
+
 `SGUI_T` のような複合 modifier は、keyd の `overloadt2` / `lettermod` が 1 つの layer しか取れないため error です。
 
 `[ids]` の id に `k:` を付けるのは、trackpad と id を共有する機種で trackpad を掴まないためです。

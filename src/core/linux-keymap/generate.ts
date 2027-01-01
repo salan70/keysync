@@ -10,7 +10,13 @@ import { isFlowTapKey } from "../mac-keymap/kanata/generate.ts";
 import { DEFAULT_MAC_FLOW_TAP_TERM_MS, DEFAULT_MAC_TAPPING_TERM_MS } from "../mac-keymap/types.ts";
 import { classifyKeycode } from "../validation/keycode-vocabulary.ts";
 import { createDiagnostic, type Diagnostic } from "../validation/types.ts";
-import { keydKeyName, keydModifierLayer, keydPositionName } from "./key-names.ts";
+import {
+  keydHeldModifier,
+  keydKeyName,
+  keydModifiedKey,
+  keydModifierLayer,
+  keydPositionName,
+} from "./key-names.ts";
 import type { LinuxDeviceIdentifier, LinuxKeymapDocument } from "./types.ts";
 
 /** keyd の設定 1 section。`[ids]` は bindings の代わりに ids を持つ。 */
@@ -210,11 +216,14 @@ function actionFor(
       return undefined;
     case "none":
       return "noop";
-    case "basic":
+    case "basic": {
+      const held = keydHeldModifier(lexeme.name);
+      if (held !== undefined) return `layer(${held})`;
       return (
         keydKeyName(lexeme.name) ??
         fail("linux-keymap/unsupported-keycode", `${keycode} に対応する keyd のキーが無い`)
       );
+    }
     case "layerSwitch": {
       if (lexeme.layer === 0) {
         return fail(
@@ -260,6 +269,10 @@ function actionFor(
       return tapHold(modifier, inner, lexeme.inner, context);
     }
     case "modified":
+      return (
+        keydModifiedKey(lexeme.modifier, lexeme.inner) ??
+        fail("linux-keymap/unsupported-keycode", `${keycode} は keyd へ落とせない`)
+      );
     case "oneShotMod":
     case "tapDance":
     case "macro":

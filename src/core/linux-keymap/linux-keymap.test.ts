@@ -170,12 +170,55 @@ test("devices が空なら error", () => {
   ok(codes({ ...documentOf({ 0: {} }), devices: [] }).includes("linux-keymap/no-target-device"));
 });
 
-test("layer 0 への切り替え・修飾付き keycode・複合 mod-tap は keyd へ落とせない", () => {
+test("layer 0 への切り替え・複合 mod-tap は keyd へ落とせない", () => {
   strictEqual(linuxKeycodeSupport("MO(0)").ok, false);
   strictEqual(linuxKeycodeSupport("SGUI_T(KC_S)").ok, false);
-  strictEqual(linuxKeycodeSupport("LCTL(KC_A)").ok, false);
+  strictEqual(linuxKeycodeSupport("LCTL(LSFT(KC_A))").ok, false);
   strictEqual(linuxKeycodeSupport("LT2(KC_SPC)").ok, true);
   strictEqual(linuxKeycodeSupport("KC_LANG2").ok, true);
+});
+
+test("修飾付きの keycode は keyd の接頭辞にし、shift 済みの記号と同じ結果にする", () => {
+  const { sections, diagnostics } = generateKeydConfig(
+    documentOf(
+      {
+        0: {
+          a: "LSFT(KC_1)",
+          b: "KC_EXLM",
+          c: "C_S(KC_TAB)",
+          d: "RALT(KC_E)",
+          e: "HYPR(KC_F1)",
+          f: "LSFT(KC_EXLM)",
+          g: "LCTL_T(KC_EXLM)",
+        },
+      },
+      { flowTapTermMs: 130 },
+    ),
+  );
+  deepStrictEqual(diagnostics, []);
+  deepStrictEqual(Object.fromEntries(sections[0]?.bindings ?? []), {
+    a: "S-1",
+    b: "S-1",
+    c: "C-S-tab",
+    d: "G-e",
+    e: "C-S-A-M-f1",
+    f: "S-1",
+    g: "overloadt2(control, S-1, 200)",
+  });
+});
+
+test("修飾キー単独は keyd の修飾 layer にし、tap 側には置けない", () => {
+  const { sections, diagnostics } = generateKeydConfig(
+    documentOf({ 0: { a: "KC_LCTL", b: "KC_RALT", c: "KC_RGUI" } }),
+  );
+  deepStrictEqual(diagnostics, []);
+  deepStrictEqual(sections[0]?.bindings, [
+    ["a", "layer(control)"],
+    ["b", "layer(altgr)"],
+    ["c", "layer(meta)"],
+  ]);
+  strictEqual(linuxKeycodeSupport("LT1(KC_LCTL)").ok, false);
+  strictEqual(linuxKeycodeSupport("LSFT(KC_LCTL)").ok, false);
 });
 
 test("international7〜9 を除く Karabiner の位置はすべて keyd の名前を持つ", () => {

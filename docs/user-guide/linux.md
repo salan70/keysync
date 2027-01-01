@@ -43,7 +43,7 @@ Cornix LP と同じ値（180 と 130）にすると、home mod がロール打�
 
 次の keycode は使えません。
 
-- `LCTL(KC_A)` のような修飾付き keycode
+- `LCTL(LSFT(KC_A))` のような入れ子の修飾（`C_S(KC_A)` と書けば使えます）
 - `SGUI_T(KC_S)` のような複数の修飾を持つ mod-tap
 - `MO(0)` のような layer 0 を指す layer 操作
 

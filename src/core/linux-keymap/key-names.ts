@@ -13,7 +13,11 @@
  *   両方を書くと 1 つのキーへの割り当てが 2 つになるため、`generate.ts` が error にする
  */
 
-import { karabinerKeyCode } from "../mac-keymap/key-codes.ts";
+import {
+  KARABINER_MODIFIERS,
+  karabinerKeyCode,
+  karabinerKeyEvent,
+} from "../mac-keymap/key-codes.ts";
 
 function same(names: readonly string[]): [string, string][] {
   return names.map((name) => [name, name]);
@@ -136,11 +140,47 @@ export function keydPositionName(keyCode: string): string | undefined {
 }
 
 /**
- * QMK 表記の keycode に対応する keyd のキー名。
+ * QMK 表記の keycode に対応する keyd のキー。`KC_EXLM` のような shift 済みのものは `S-1` にする。
  */
 export function keydKeyName(keycode: string): string | undefined {
-  const karabiner = karabinerKeyCode(keycode);
-  return karabiner === undefined ? undefined : KEYD_KEY_NAMES.get(karabiner);
+  const event = karabinerKeyEvent(keycode);
+  return event === undefined ? undefined : keydChord(event.modifiers ?? [], event.key_code);
+}
+
+/** `LCTL(KC_TAB)` などの修飾付き keycode に対応する keyd のキー（`C-tab`）。 */
+export function keydModifiedKey(modifier: string, inner: string): string | undefined {
+  const modifiers = KARABINER_MODIFIERS.get(modifier);
+  const event = karabinerKeyEvent(inner);
+  return modifiers === undefined || event === undefined
+    ? undefined
+    : keydChord([...modifiers, ...(event.modifiers ?? [])], event.key_code);
+}
+
+/** 修飾キー（Karabiner 名）→ keyd の接頭辞と修飾 layer。右 Alt 以外は左右を区別しない。 */
+const KEYD_MODIFIERS: ReadonlyMap<string, { readonly prefix: string; readonly layer: string }> =
+  new Map([
+    ["left_control", { prefix: "C", layer: "control" }],
+    ["right_control", { prefix: "C", layer: "control" }],
+    ["left_shift", { prefix: "S", layer: "shift" }],
+    ["right_shift", { prefix: "S", layer: "shift" }],
+    ["left_option", { prefix: "A", layer: "alt" }],
+    ["right_option", { prefix: "G", layer: "altgr" }],
+    ["left_command", { prefix: "M", layer: "meta" }],
+    ["right_command", { prefix: "M", layer: "meta" }],
+  ]);
+
+/** `KC_LCTL` のような修飾キー単独の keycode に対応する keyd の修飾 layer。 */
+export function keydHeldModifier(keycode: string): string | undefined {
+  const keyCode = karabinerKeyCode(keycode);
+  return keyCode === undefined ? undefined : KEYD_MODIFIERS.get(keyCode)?.layer;
+}
+
+function keydChord(modifiers: readonly string[], keyCode: string): string | undefined {
+  // 修飾キーそのものは keyd が送るキーとして受け付けない。`keydHeldModifier` が layer にする。
+  const key = KEYD_MODIFIERS.has(keyCode) ? undefined : KEYD_KEY_NAMES.get(keyCode);
+  const prefixes = modifiers.map((modifier) => KEYD_MODIFIERS.get(modifier)?.prefix);
+  if (key === undefined || prefixes.includes(undefined)) return undefined;
+  return [...new Set(prefixes), key].join("-");
 }
 
 /** mod-tap の `<MOD>`（`LCTL` など）に対応する keyd の修飾 layer。 */
